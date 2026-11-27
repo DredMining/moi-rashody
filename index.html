@@ -2192,6 +2192,8 @@ function localStore(){
   const broken=()=>{try{return Object.keys(localStorage).filter(k=>k===BK||/^expenses-v1-broken-\d+$/.test(k)).sort((a,b)=>(+a.slice(BK.length+1)||0)-(+b.slice(BK.length+1)||0))}catch(e){return []}};
   return {
     get status(){return status},
+    /* the length of the saved text (how full the browser's memory is, memPct) */
+    get size(){return last?last.length:0},
     get healed(){return healed},
     get healedSum(){return healedSum},
     get healedZakat(){return healedZ},
@@ -2551,6 +2553,7 @@ function renderLedger(){
   /* things that need an action — between the month card and the form */
   const al=$('alerts');al.innerHTML=zakatAlert+brokerAlert+renderDataBox();
   if($('bkGo')) $('bkGo').onclick=()=>$('backupBtn').onclick();
+  if($('memGo')) $('memGo').onclick=()=>$('backupBtn').onclick();
   if($('zPay')) $('zPay').onclick=()=>zPaySheet(zLedger(zShown||zset()).owed);
   if($('zDipGo')) $('zDipGo').onclick=openZakat;
   /* «Перевести» opens the transfer on «Деньги» as its «⇄ Перевод между счетами» does: closed, the focus goes back to that link (this button
@@ -5753,6 +5756,11 @@ async function saveFile(filename,data,type){
   try{const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);return true}catch(e){return false}
 }
 const FILE_ERR='Не получилось сохранить файл. Попробуйте ещё раз.';
+/* how full the browser's memory for the records is, in % (audit 27.11.2026): when it is full, a new record is not saved.
+   shortcut: Safari keeps 5 MB per site — about 2,5 million characters (WebKit stores 2 bytes a character; not checked on a live iPhone);
+   only the records' own text is counted (the step-back copy goes first when memory is full; other apps on this address are not seen).
+   Upgrade when the warning on «Учёт» (from 60 %) comes up: move the records to IndexedDB */
+const memPct=()=>Math.round((store?.size||0)/2.5e6*100);
 /* where the records live (seen without opening anything), the CSV button with its month, and a reminder on «Учёт»
    when 10+ records have had no backup for a week. Both say where to keep the copy: iCloud Drive outlives the phone */
 function renderDataBox(){
@@ -5763,9 +5771,11 @@ function renderDataBox(){
   $('brokenDlBtn').hidden=!store.broken().length&&store.status!=='broken';prevLabel();
   /* three lines: where the records are, what to do once a week, when the last copy was */
   $('bkLast').textContent=lb?' · '+dShort.format(new Date(lb)).replace('.',''):' · копии нет';$('bkLast').className=!lb||Date.now()-lb>7*864e5?'old':'';
-  $('storeNote').innerHTML=`<span>Записи хранятся только на этом телефоне.</span><span>${lb?'Последняя копия: '+esc(dayText(iso(new Date(lb)))):'Копию вы ещё не скачивали'}</span>`;
+  const mp=memPct();
+  $('storeNote').innerHTML=`<span>Записи хранятся только на этом телефоне.</span><span>${lb?'Последняя копия: '+esc(dayText(iso(new Date(lb)))):'Копию вы ещё не скачивали'}</span><span>Память для записей занята ${mp<1?'меньше чем на 1':'на '+mp} %</span>`;
   /* the reminder is one short line on «Учёт»: the way to keep the copy is spelled out in «Данные и копия» */
-  return state.items.length>=10&&!(Date.now()-lb<7*864e5)?`<div class="alert"><span>${lb?'Резервной копии не было больше недели':'Резервной копии ещё нет'} — сохраните её в iCloud Drive</span><button class="primary" id="bkGo">Скачать</button></div>`:'';
+  return (mp>=60?`<div class="alert"><span>Память для записей занята на ${mp} % — когда она кончится, новые записи не сохранятся</span><button class="primary" id="memGo">Скачать копию</button></div>`:'')
+    +(state.items.length>=10&&!(Date.now()-lb<7*864e5)?`<div class="alert"><span>${lb?'Резервной копии не было больше недели':'Резервной копии ещё нет'} — сохраните её в iCloud Drive</span><button class="primary" id="bkGo">Скачать</button></div>`:'');
 }
 $('backupBtn').onclick=async()=>{
   /* the saved data didn't read (or its text waits aside) and nothing else is here: an empty file would pass for a real copy (and count as one) — the damaged text is offered instead */
