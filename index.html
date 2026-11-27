@@ -2354,7 +2354,8 @@ const canNext=()=>{const k=monthKey();return state.y*12+state.m<now.getFullYear(
    dated before the day it was typed — a record added later «задним числом» doesn't move it. «Очистить всё» zeros were never typed: saved-before only.
    The broker debt goes by the moment of saving only (brokerOwed) */
 const anchorDay=w=>iso(new Date(w.at||0));
-const inAnchor=(i,w)=>!!w&&((i.created||0)<=(w.at||0)||(!w.reset&&typeof i.date==='string'&&i.date<anchorDay(w)));
+/* dy: anchorDay(w) worked out once by a caller that asks about every record (walletValue) */
+const inAnchor=(i,w,dy)=>!!w&&((i.created||0)<=(w.at||0)||(!w.reset&&typeof i.date==='string'&&i.date<(dy??anchorDay(w))));
 function plural(n,a,b,c){const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c}
 let toastT;
 /* zp: the zakat window that made room at its end for the message */
@@ -3282,9 +3283,10 @@ function brokerOne(st){
 function walletValue(id,upTo,base){
   const w=base||(state.settings.wallets||{})[id];
   if(!w||typeof w.amount!=='number') return null;
-  let v=w.amount;
+  /* the balance's day once, not a new Date for every record (12 500 records: about 4 times faster, audit 27.11.2026) */
+  let v=w.amount;const dy=anchorDay(w);
   for(const i of state.items){
-    if(inAnchor(i,w)) continue;
+    if(inAnchor(i,w,dy)) continue;
     if(upTo&&!(typeof i.date==='string'&&i.date<=upTo)) continue;
     v+=walletDelta(i,id);
   }
@@ -3328,14 +3330,15 @@ const brokerOutOf=list=>sum(list.filter(i=>(typeOf(i)==='tr'&&i.from==='broker')
 const toBroker=list=>brokerIn(list)-brokerOutOf(list);
 function renderWallets(){
   const box=$('wallets'), ws=state.settings.wallets||{};
-  const vals=WALLETS.map(w=>walletValue(w.id)).filter(v=>v!==null), all=r2(vals.reduce((a,b)=>a+b,0));
+  /* each balance once per drawing (the total, its group and its row read it — it was worked out three times) */
+  const V=Object.fromEntries(WALLETS.map(w=>[w.id,walletValue(w.id)])), vals=WALLETS.map(w=>V[w.id]).filter(v=>v!==null), all=r2(vals.reduce((a,b)=>a+b,0));
   $('moneyTotal').innerHTML=vals.length?kop(money(all)):'—';
   /* under the sum: on which day, and on how many accounts */
   $('moneyAsOf').textContent=vals.length?`на ${dayText(iso(now))} · ${vals.length} ${plural(vals.length,'счёт','счёта','счетов')}`:'впишите суммы на счетах';$('moneyTotal').classList.toggle('neg',all<0);
   /* a group's sum, on the right of its name — null while none of its accounts has a balance typed */
-  const part=ids=>{const v=ids.map(id=>walletValue(id)).filter(x=>x!==null);return v.length?r2(v.reduce((a,b)=>a+b,0)):null};
+  const part=ids=>{const v=ids.map(id=>V[id]).filter(x=>x!==null);return v.length?r2(v.reduce((a,b)=>a+b,0)):null};
   const tile=w=>{
-    const v=walletValue(w.id);
+    const v=V[w.id];
     const name=`<span class="wn"${w.color?` style="--wc:${w.color}"`:''}>${w.name}</span>`;
     return v===null
       ?`<button class="wrow" data-w="${w.id}" aria-label="${w.name}: указать сумму">${name}<span class="wv"><b class="none">указать</b></span></button>`

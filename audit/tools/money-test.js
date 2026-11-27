@@ -1,5 +1,5 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
-// затем закят и долги — 8 случаев, каждый на своём наборе записей.
+// затем закят и долги — 8 случаев и счета с переводами — 7 случаев, каждый на своём наборе записей.
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
 // Ожидаемые суммы посчитаны руками в копейках (расчёт — в комментарии у каждой). Тест упал — приложение стало считать иначе.
@@ -89,6 +89,24 @@ const ZGOT = `const z=zset(), y=z.years||[], dp=zDip(z,zModel()), d1=state.debts
   return {years:y.map(x=>x.amount),due:y.map(x=>x.due),owed:zLedger(z).owed,ids:y.flatMap(x=>x.ids||[]),dip:dp?[dp.d,dp.back]:null,
     ret10k:d1?zDebtX(d1,10000)?.amount??0:null,label:(z.extra||[])[0]?.label,retLabel:state.items.find(i=>i.id==='RET')?.label}`;
 
+// Счета и переводы: Сбер 50 000, Т-Банк 10 000, брокерский 100 000, копильник 0 вписаны 1 октября. [что проверяем, набор, что ждём, 'recon' — сверка Сбера]
+const AS = (items, x) => ({ items, debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW, ...x,
+  wallets: Object.fromEntries(Object.entries({ sber: 50000, tbank: 10000, broker: 100000, piggy: 0 }).map(([k, v]) => [k, { amount: v, at: OCT1 }])) } });
+const ACCOUNTS = [
+  ['перевод 5 000,50 со Сбера на Т-Банк: не доход и не трата', AS([tr('2026-11-05', 5000.5, 'sber', 'tbank')]), { sber: 44999.5, tbank: 15000.5, income: 0, spent: 0, total: 160000 }],
+  ['на брокерский 10 000 и обратно 3 000: долг себе 20 000 − 10 000 + 3 000', AS([tr('2026-11-05', 10000, 'sber', 'broker'), tr('2026-11-10', 3000, 'broker', 'sber')],
+    { brokerOwed: { amount: 20000, at: at('2026-11-01') } }), { sber: 43000, broker: 107000, owed: 13000, spent: 0 }],
+  ['старая запись «Брокер» расходом со Сбера: деньги ушли на брокерский, в лимит не идут', AS([rec('2026-11-05', { type: 'out', cat: 'broker', amount: 2000, acc: 'sber' })]), { sber: 48000, broker: 102000, inLimit: 0 }],
+  ['1 000 в копильник: не трата', AS([tr('2026-11-05', 1000, 'sber', 'piggy')]), { sber: 49000, piggy: 1000, spent: 0 }],
+  ['трата за 20 сентября, внесённая после того, как вписан остаток: уже в нём', AS([{ ...rec('2026-09-20', { type: 'out', cat: 'taxi', amount: 700, acc: 'sber' }), created: at('2026-11-02') }]), { sber: 50000 }],
+  ['перевод 60 000 при 50 000 на Сбере: предупреждение «будет −10 000»', AS([]), { overAfter: -10000 }],
+  ['сверка: на Сбере на самом деле 48 765,43 → «Записать как неучтённую трату» 1 234,57', AS([]), { sberAfter: 48765.43, recon: ['out', 1234.57, 'other'] }, 'recon']
+];
+const AGOT = `const num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), n=state.items.find(i=>i.label==='Неучтённое'),
+    o=overdraw({type:'transfer',from:'sber',to:'tbank',amount:60000,date:'2026-11-20',created:Date.now()});
+  return {sber:walletValue('sber'),tbank:walletValue('tbank'),broker:walletValue('broker'),piggy:walletValue('piggy'),income:num($('incomeTotal')._full),spent:num($('allOut')._full),
+    inLimit:num($('limitSpent').textContent),owed:brokerOwed(),total:num($('moneyTotal').textContent),overAfter:o?o.after:null,sberAfter:walletValue('sber'),recon:n?[n.type,n.amount,n.cat]:null}`;
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'moi-rashody-money-test-'));
 const srv = http.createServer((q, s) => { if (q.url === '/') { s.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); s.end(PAGE); } else { s.writeHead(404); s.end(); } }).listen(0, '127.0.0.1');
@@ -119,18 +137,22 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const got = await ev(GOT);
   const bad = Object.keys(EXPECT).filter(k => got[k] !== EXPECT[k]);
   for (const k of Object.keys(EXPECT)) console.log(`${bad.includes(k) ? 'НЕ ТАК' : 'верно '}  ${k}: ${got[k]}${bad.includes(k) ? `, ждали ${EXPECT[k]}` : ''}`);
-  console.log('\nЗакят и долги:');
-  for (const [what, seed, exp, rename] of ZAKAT) {
-    await ev(`localStorage.setItem('expenses-v1',${JSON.stringify(JSON.stringify(seed))});return 1`);
-    await open();
-    if (rename) { await ev(`state.tab='debts';state.editing='de-d1';render();const f=document.querySelector('form[data-deform]');f.elements.who.value=${JSON.stringify(rename)};f.requestSubmit();return 1`); await sleep(800); }
-    const g = await ev(ZGOT), miss = Object.keys(exp).filter(k => JSON.stringify(g[k]) !== JSON.stringify(exp[k]));
-    if (miss.length) bad.push(what);
-    console.log(`${miss.length ? 'НЕ ТАК' : 'верно '}  ${what}${miss.length ? `\n         получили ${JSON.stringify(Object.fromEntries(miss.map(k => [k, g[k]])))}, ждали ${JSON.stringify(Object.fromEntries(miss.map(k => [k, exp[k]])))}` : ''}`);
-  }
-  const total = Object.keys(EXPECT).length + ZAKAT.length;
+  // each case: its own records, the page opened on them, an action through the real screen if it has one, then the figures
+  const block = async (title, cases, got, act) => { console.log(`\n${title}:`);
+    for (const [what, seed, exp, a] of cases) {
+      await ev(`localStorage.setItem('expenses-v1',${JSON.stringify(JSON.stringify(seed))});return 1`);
+      await open();
+      if (a) { await ev(act(a)); await sleep(800); }
+      const g = await ev(got), miss = Object.keys(exp).filter(k => JSON.stringify(g[k]) !== JSON.stringify(exp[k]));
+      if (miss.length) bad.push(what);
+      console.log(`${miss.length ? 'НЕ ТАК' : 'верно '}  ${what}${miss.length ? `\n         получили ${JSON.stringify(Object.fromEntries(miss.map(k => [k, g[k]])))}, ждали ${JSON.stringify(Object.fromEntries(miss.map(k => [k, exp[k]])))}` : ''}`);
+    } };
+  await block('Закят и долги', ZAKAT, ZGOT, name => `state.tab='debts';state.editing='de-d1';render();const f=document.querySelector('form[data-deform]');f.elements.who.value=${JSON.stringify(name)};f.requestSubmit();return 1`);
+  await block('Счета и переводы', ACCOUNTS, AGOT, () => `state.recon={id:'sber',from:walletValue('sber'),to:48765.43};render();document.getElementById('rcAdd').click();return 1`);
+  const total = Object.keys(EXPECT).length + ZAKAT.length + ACCOUNTS.length;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
-  console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки' : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length})`);
+  console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
