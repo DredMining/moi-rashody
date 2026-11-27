@@ -1,6 +1,7 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
-// каждый на своём наборе записей; в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
+// оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, каждый на своём наборе записей;
+// в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
 // Ожидаемые суммы посчитаны руками в копейках (расчёт — в комментарии у каждой). Тест упал — приложение стало считать иначе.
@@ -130,6 +131,39 @@ const TGOT = `const r=repList().pop(), x=state.items.find(i=>['trip_left','trip_
     window:!!r&&!$('sheet').hidden&&$('sheetTitle').textContent===repTitle(r),title:r?nb(repTitle(r)):null}`;
 const END = `setTab('stats');state.statView='trip';render();document.getElementById('tEnd').click();await new Promise(f=>setTimeout(f,700));document.getElementById('tEnd').click();return 1`;
 
+// Оплата закята, «Пересчитать» и кнопки провала ниже нисаба — через настоящие кнопки. Серебро 100 ₽/г — нисаб 59 500;
+// Сбер 100 000 вписан 1 июня 2025, год закята с того же дня, срок 22 мая 2026. [что проверяем, набор, что ждём, что нажать]
+const ZP = (items, zx, w) => ({ items, debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW,
+  wallets: { sber: { amount: 100000, at: at('2025-06-01', 8) }, ...w }, zakat: { metal: 'silver', price: 100, priceAt: at('2026-11-01'), start: '2025-06-01', paidFrom: '2025-06-01', ...zx } } });
+const LATE = at('2026-06-01');  // внесены после срока: про них забыли
+const dip = (a, b) => [rec(a, { type: 'out', cat: 'other', label: 'Покупка', amount: 60000, acc: 'sber', created: LATE }), ...(b ? [rec(b, { type: 'in', cat: 'salary', amount: 60000, acc: 'sber', created: LATE })] : [])];
+const Y0 = { years: [{ due: '2026-05-22', start: '2025-06-01', amount: 2500, base: 100000, price: 100, metal: 'silver', nisab: 59500, ids: [], at: at('2026-05-22') }], start: '2026-05-22' };
+const PAY = (amount, acc) => `openZakat();await w(300);$('zPay2').click();await w(400);${amount ? `$('zAmt').value=${JSON.stringify(amount)};$('zAmt').dispatchEvent(new Event('input',{bubbles:true}));` : ''}
+  $('sheetBody').querySelector('[data-acc="${acc}"]').click();await w(100);$('zPayGo').click();await w(700);const x=$('sheetBody').querySelector('.accwarn');r.warn=x&&!x.hidden?nb(x.textContent):null;
+  if(r.warn){$('zPayGo').click();await w(700)}`;
+const RECOUNT = `openZakat();await w(300);zGo('hist');await w(300);let b=document.querySelector('[data-zre]');b.click();await w(700);r.asked=nb(b.textContent);document.querySelector('[data-zre]').click();await w(900);`;
+const TAP = id => `openZakat();await w(400);const b=$('${id}');r.button=b?nb(b.textContent):null;b?.click();await w(1200);`;
+const ZPAY = [
+  ['оплатил всю сумму 2 500 со Сбера', ZP([], {}), { rec: ['zakat', 2500, 'sber'], owed: 0, sber: 97500 }, PAY(null, 'sber')],
+  ['оплатил частью 1 000: 1 500 остаётся к оплате', ZP([], {}), { rec: ['zakat', 1000, 'sber'], owed: 1500 }, PAY('1000', 'sber')],
+  ['отдал 3 000: долга нет, 500 отдано досрочно', ZP([], {}), { owed: 0, adv: 500 }, PAY('3000', 'sber')],
+  ['с Т-Банка, где 1 000 (он тоже в закяте: 101 000 × 2,5 % = 2 525): сначала «будет −1 525», второе нажатие платит', ZP([], {}, { tbank: { amount: 1000, at: at('2025-06-01', 8) } }),
+    { warn: 'Т-Банк: сейчас 1 000 ₽, после записи будет −1 525 ₽. Проверьте сумму и счёт.', rec: ['zakat', 2525, 'tbank'], owed: 0 }, PAY(null, 'tbank')],
+  ['«Пересчитать» после забытого дохода 20 000 в январе: 2 500 → 3 000', ZP([rec('2026-01-10', { type: 'in', cat: 'side', amount: 20000, acc: 'sber', created: LATE })], Y0),
+    { asked: 'Было 2 500 ₽ → станет 3 000 ₽. Нажмите ещё раз', years: [3000], owed: 3000 }, RECOUNT],
+  ['«Пересчитать» после забытого провала окт.–дек.: год прерван, новый с 1 дек. 2025, его срок сегодня — 2 500', ZP(dip('2025-10-01', '2025-12-01'), Y0),
+    { dues: ['2026-05-22 ниже', '2026-11-20'], years: [0, 2500], owed: 2500 }, RECOUNT],
+  ['провал окт.–дек. → «Ошибка в записях, оставить»: год засчитан, 2 500', ZP(dip('2025-10-01', '2025-12-01'), {}), { button: 'Ошибка в записях, оставить', years: [2500], owed: 2500 }, TAP('zDipOk')],
+  ['провал окт.–дек. → «Начать год с 1 декабря 2025»', ZP(dip('2025-10-01', '2025-12-01'), {}), { button: 'Начать год с 1 декабря 2025', yearStart: '2025-12-01' }, TAP('zRestart')],
+  ['упал 1 октября и не вернулся → «Ждать нисаба»: года нет, ждём', ZP(dip('2025-10-01'), {}), { button: 'Ждать нисаба', years: [], wait: '2025-10-01', start: null }, TAP('zWait')],
+  ['провал апр.–июль через срок → «Начислить всё равно»: 40 000 × 2,5 % = 1 000', ZP(dip('2026-04-01', '2026-07-01'), {}), { years: [1000], forced: [1], owed: 1000 }, TAP('zForce')]
+];
+// what the buttons said is kept on the page (window.__r) between the press and the reading
+const ZPACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' ').replace(/\\s+/g,' ').trim(), r=window.__r={};${a}return 1`;
+const ZPGOT = `const r=window.__r||{}, z=zset(), y=z.years||[], L=zLedger(z), x=state.items.find(i=>i.cat==='zakat');
+  return {...r,rec:x?[x.cat,x.amount,x.acc]:null,owed:L.owed,adv:L.adv,sber:walletValue('sber'),years:y.map(q=>q.amount),forced:y.map(q=>q.forced||0),
+    dues:y.map(q=>q.due+(q.below?' ниже':'')),yearStart:y[0]?.start??z.start??null,start:z.start??null,wait:z.wait??null}`;
+
 // Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
 const KEYS = [
   ['сумма: 0, потом 5 → 5', '#amount', ['0', '5'], '5'],
@@ -194,6 +228,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Закят и долги', ZAKAT, ZGOT, name => `state.tab='debts';state.editing='de-d1';render();const f=document.querySelector('form[data-deform]');f.elements.who.value=${JSON.stringify(name)};f.requestSubmit();return 1`);
   await block('Счета и переводы', ACCOUNTS, AGOT, () => `state.recon={id:'sber',from:walletValue('sber'),to:48765.43};render();document.getElementById('rcAdd').click();return 1`);
   await block('Отчёт командировки', TRIPS.map(c => [...c, 'end']), TGOT, () => END);
+  await block('Оплата и «Пересчитать» закята', ZPAY, ZPGOT, ZPACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -212,10 +247,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
