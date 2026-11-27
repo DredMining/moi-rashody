@@ -78,7 +78,9 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { const { ok, no } = pend.get(m.id); pend.delete(m.id); m.error ? no(new Error(m.error.message)) : ok(m.result); } };
   const send = (method, params = {}) => new Promise((ok, no) => { const i = ++id; pend.set(i, { ok, no }); ws.send(JSON.stringify({ id: i, method, params })); });
   const ev = async expr => { const r = await send('Runtime.evaluate', { expression: `(()=>{${expr}})()`, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
-  const errs = []; ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.method === 'Runtime.exceptionThrown') errs.push(m.params.exceptionDetails.exception?.description); });
+  const errs = []; ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.method === 'Runtime.exceptionThrown') errs.push(m.params.exceptionDetails.exception?.description);
+    // render() catches a part that fails to draw and only logs it: that counts as an error too
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errs.push(m.params.args.map(a => a.description ?? a.value).join(' ')); });
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Moscow' });
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 1, mobile: false });
@@ -89,7 +91,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const bad = Object.keys(EXPECT).filter(k => got[k] !== EXPECT[k]);
   for (const k of Object.keys(EXPECT)) console.log(`${bad.includes(k) ? 'НЕ ТАК' : 'верно '}  ${k}: ${got[k]}${bad.includes(k) ? `, ждали ${EXPECT[k]}` : ''}`);
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
-  console.log(bad.length || errs.length ? `\nНе сошлось: ${bad.length} из ${Object.keys(EXPECT).length}` : `\nВсё сошлось (проверено сумм: ${Object.keys(EXPECT).length})`);
+  console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${Object.keys(EXPECT).length}` : errs.length ? '\nСуммы сошлись, но на странице ошибки' : `\nВсё сошлось (проверено сумм: ${Object.keys(EXPECT).length})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
