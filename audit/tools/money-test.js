@@ -1,5 +1,6 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
-// затем закят и долги — 8 случаев и счета с переводами — 7 случаев, каждый на своём наборе записей.
+// затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
+// каждый на своём наборе записей; в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
 // Ожидаемые суммы посчитаны руками в копейках (расчёт — в комментарии у каждой). Тест упал — приложение стало считать иначе.
@@ -107,6 +108,47 @@ const AGOT = `const num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','
   return {sber:walletValue('sber'),tbank:walletValue('tbank'),broker:walletValue('broker'),piggy:walletValue('piggy'),income:num($('incomeTotal')._full),spent:num($('allOut')._full),
     inLimit:num($('limitSpent').textContent),owed:brokerOwed(),total:num($('moneyTotal').textContent),overAfter:o?o.after:null,sberAfter:walletValue('sber'),recon:n?[n.type,n.amount,n.cat]:null}`;
 
+// Отчёт командировки: отмечено «Началась» 1 ноября, командировочные на Т-Банк; «Закончилась» нажимается дважды, как пальцем. [что проверяем, набор, что ждём]
+const TS = (items, debts) => ({ items, debts, settings: { budget: 30000, limitSet: true, lastBackup: NOW, tripBegun: at('2026-11-01', 8) } });
+const tp = (date, cat, amount, type = 'out') => rec(date, { type, cat, amount, acc: 'tbank', scope: 'trip' });
+const TRIPS = [
+  ['28 500 − 13 000 − 4 321,50: остаток 11 178,50 в доходы', TS([tp('2026-11-01', 't_allow', 28500, 'in'), tp('2026-11-03', 't_flat', 13000), tp('2026-11-05', 't_grocery', 4321.5)], []),
+    { lines: [['Выдано', 28500], ['Потрачено', 17321.5], ['Квартира', 13000], ['Продукты', 4321.5], ['Остаток — в доходы', 11178.5]], rec: ['trip_left', 11178.5],
+      window: true, title: 'Командировка: 1 нояб. — 20 нояб. 2026' }],
+  ['28 500 − 30 000: перерасход 1 500 — ваш расход, в лимите месяца', TS([tp('2026-11-01', 't_allow', 28500, 'in'), tp('2026-11-03', 't_flat', 30000)], []),
+    { lines: [['Выдано', 28500], ['Потрачено', 30000], ['Квартира', 30000], ['Перерасход — докинул', 1500]], rec: ['trip_extra', 1500], inLimit: 1500, window: true }],
+  ['15 000 за двоих, напарник вернул 3 000: своя часть 7 500, «осталось 4 500»', TS([tp('2026-11-01', 't_allow', 28500, 'in'), { ...tp('2026-11-03', 't_flat', 7500), created: at('2026-11-03', 10) },
+      rec('2026-11-03', { type: 'debt', dir: 'out', amount: 7500, acc: 'tbank', label: 'Дал в долг: Ислам', debt: 'p1', created: at('2026-11-03', 10) })],
+    [{ id: 'p1', name: 'Ислам', amount: 7500, returned: 3000, date: '2026-11-03', note: 'командировка: Квартира', trip: 1, created: at('2026-11-03', 10) }]),
+    { lines: [['Выдано', 28500], ['Потрачено', 7500], ['Квартира', 7500], ['Напарник должен', 7500, 'Ислам · вернул 3 000 ₽, осталось 4 500 ₽'], ['Остаток — в доходы', 21000]],
+      rec: ['trip_left', 21000], window: true }]
+];
+// sums on screen keep their no-break spaces: read as plain ones
+const TGOT = `const r=repList().pop(), x=state.items.find(i=>['trip_left','trip_extra'].includes(i.cat)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '),
+    num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.');
+  return {lines:r?repLines(r).map(([n,v,s])=>n.startsWith('Напарник')?[n,v,nb(s)]:[n,v]):null,rec:x?[x.cat,x.amount]:null,inLimit:num($('limitSpent').textContent),
+    window:!!r&&!$('sheet').hidden&&$('sheetTitle').textContent===repTitle(r),title:r?nb(repTitle(r)):null}`;
+const END = `setTab('stats');state.statView='trip';render();document.getElementById('tEnd').click();await new Promise(f=>setTimeout(f,700));document.getElementById('tEnd').click();return 1`;
+
+// Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
+const KEYS = [
+  ['сумма: 0, потом 5 → 5', '#amount', ['0', '5'], '5'],
+  ['сумма: третья цифра после запятой не ставится', '#amount', ['1', '2', ',', '3', '4', '5'], '12,34'],
+  ['сумма, начатая с запятой → 0,5', '#amount', [',', '5'], '0,5'],
+  ['сумма: вторая запятая не ставится', '#amount', ['1', ',', ',', '2'], '1,2'],
+  ['сумма: ⌫ стирает одну цифру', '#amount', ['1', '2', '3', 'del'], '12'],
+  ['имя «Дал в долг»: каждое слово с заглавной', '#dName', [...'али ахмедов'], 'Али Ахмедов'],
+  ['комментарий: заглавная только в начале', '#dNote', [...'за обед'], 'За обед'],
+  ['долгое «е» → «Ё»', '#dNote', [['е', 600], 'ж'], 'Ёж'],
+  ['стёр всё ⌫ — заглавная снова', '#dNote', ['ж', 'del', 'у'], 'У'],
+  ['имя не длиннее 60 знаков', '#dName', [...'я'.repeat(65)], 'Я' + 'я'.repeat(59)]
+];
+// a key pressed as a finger does (pointerdown on it, pointerup on the page); held: ms
+const PRESS = keys => `const pad=document.getElementById('numpad'), pw=t=>new Promise(f=>setTimeout(f,t));
+  for(const q of ${JSON.stringify(keys)}){const [k,hold]=Array.isArray(q)?q:[q,30], b=[...pad.querySelectorAll('[data-k]')].find(b=>b.dataset.k===k&&b.getClientRects().length&&!b.closest('[hidden]'));
+    if(!b)throw new Error('нет клавиши «'+k+'»');const r=b.getBoundingClientRect(), o={bubbles:true,cancelable:true,pointerType:'touch',isPrimary:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2};
+    b.dispatchEvent(new PointerEvent('pointerdown',o));await pw(hold);window.dispatchEvent(new PointerEvent('pointerup',o));await pw(30)}`;
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'moi-rashody-money-test-'));
 const srv = http.createServer((q, s) => { if (q.url === '/') { s.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); s.end(PAGE); } else { s.writeHead(404); s.end(); } }).listen(0, '127.0.0.1');
@@ -122,12 +164,14 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   let id = 0; const pend = new Map();
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { const { ok, no } = pend.get(m.id); pend.delete(m.id); m.error ? no(new Error(m.error.message)) : ok(m.result); } };
   const send = (method, params = {}) => new Promise((ok, no) => { const i = ++id; pend.set(i, { ok, no }); ws.send(JSON.stringify({ id: i, method, params })); });
-  const ev = async expr => { const r = await send('Runtime.evaluate', { expression: `(()=>{${expr}})()`, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+  const ev = async expr => { const r = await send('Runtime.evaluate', { expression: `(async()=>{${expr}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   const errs = []; ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.method === 'Runtime.exceptionThrown') errs.push(m.params.exceptionDetails.exception?.description);
     // render() catches a part that fails to draw and only logs it: that counts as an error too
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errs.push(m.params.args.map(a => a.description ?? a.value).join(' ')); });
   await send('Page.enable'); await send('Runtime.enable');
   await send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Moscow' });
+  // a page without a window gets no focus by itself: the keyboards open only on a focused field
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 1, mobile: false });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: BOOT });
   const url = `http://127.0.0.1:${srv.address().port}/`;
@@ -144,15 +188,34 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
       await open();
       if (a) { await ev(act(a)); await sleep(800); }
       const g = await ev(got), miss = Object.keys(exp).filter(k => JSON.stringify(g[k]) !== JSON.stringify(exp[k]));
-      if (miss.length) bad.push(what);
-      console.log(`${miss.length ? 'НЕ ТАК' : 'верно '}  ${what}${miss.length ? `\n         получили ${JSON.stringify(Object.fromEntries(miss.map(k => [k, g[k]])))}, ждали ${JSON.stringify(Object.fromEntries(miss.map(k => [k, exp[k]])))}` : ''}`);
+      say(!miss.length, what, Object.fromEntries(miss.map(k => [k, g[k]])), Object.fromEntries(miss.map(k => [k, exp[k]])));
     } };
+  const say = (ok, what, got, want) => { if (!ok) bad.push(what); console.log(`${ok ? 'верно ' : 'НЕ ТАК'}  ${what}${ok ? '' : `\n         получили ${JSON.stringify(got)}, ждали ${JSON.stringify(want)}`}`); };
   await block('Закят и долги', ZAKAT, ZGOT, name => `state.tab='debts';state.editing='de-d1';render();const f=document.querySelector('form[data-deform]');f.elements.who.value=${JSON.stringify(name)};f.requestSubmit();return 1`);
   await block('Счета и переводы', ACCOUNTS, AGOT, () => `state.recon={id:'sber',from:walletValue('sber'),to:48765.43};render();document.getElementById('rcAdd').click();return 1`);
-  const total = Object.keys(EXPECT).length + ZAKAT.length + ACCOUNTS.length;
+  await block('Отчёт командировки', TRIPS.map(c => [...c, 'end']), TGOT, () => END);
+  // the keyboards come only under a finger: the page opens again as on a phone
+  console.log('\nКлавиатуры:');
+  await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await ev(`localStorage.setItem('expenses-v1',${JSON.stringify(JSON.stringify(TS([], [])))});return 1`); await open();
+  const on = await ev(`return PAD&&!!document.getElementById('numpad')&&document.getElementById('amount').getAttribute('inputmode')==='none'`);
+  say(on, 'на телефоне поле суммы открывает свою клавиатуру, а не системную', on, true);
+  for (const [what, sel, keys, want] of KEYS) {
+    // a name or a comment is in «Дал в долг» on «Долги»; the field is let go and taken again — a fresh start, as a tap on it
+    const g = await ev(`const w=t=>new Promise(f=>setTimeout(f,t));
+      if(${JSON.stringify(sel)}!=='#amount'&&$('debtAddModal').hidden){setTab('debts');await w(200);$('debtAddOpen').click();await w(300)}
+      const x=document.querySelector(${JSON.stringify(sel)});x.blur();await w(100);x.value='';x.focus();await w(300);${PRESS(keys)}
+      return {value:x.value,open:$('numpad').classList.contains('on')}`);
+    say(g.value === want && g.open, what, g, { value: want, open: true });
+  }
+  const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
+    window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
+  say(done, '«Готово» убирает клавиатуру', done, true);
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
