@@ -5015,7 +5015,10 @@ function bindDebtEdit(list){
         await store.batch(o=>{o.updateDebt(d.id,patch);
           if(rec) o.update(rec.id,{amount,date,label:pre+name});
           for(const r of rets) o.update(r.id,{label:(r.dir==='pay'?'Отдал долг: ':'Возврат долга: ')+name});
-          for(const r of sads) o.update(r.id,{note:'прощён долг: '+name})});
+          for(const r of sads) o.update(r.id,{note:'прощён долг: '+name});
+          /* its «Закят с долга: …» lines too (audit 27.11.2026: the old name stayed in the zakat history) — only those still as the app wrote them */
+          const z=o.settings().zakat, zp=`Закят с долга: ${d.name.trim()} — `, zl=x=>x.debt===d.id&&zxLabel(x).startsWith(zp);
+          if(name!==d.name&&z?.extra?.some(zl)) o.patchSettings({zakat:{...z,extra:z.extra.map(x=>zl(x)?{...x,label:`Закят с долга: ${name} — `+zxLabel(x).slice(zp.length)}:x)}})});
         /* a new date may take its record into a typed balance or out of it: said, with what the account shows now */
         toast(`${name}: ${money(amount)}`+(Math.abs(amount-(+d.amount||0))>0.005?` (было ${money(+d.amount||0)})`:'')+(rec?heldNote({...rec,amount,date},rec):''));
       }catch(x){const v=Object.fromEntries(['who','amount','date','note'].map(k=>[k,f.elements[k].value]));reopen('de-'+d.id,'form[data-deform] input[name=amount]');

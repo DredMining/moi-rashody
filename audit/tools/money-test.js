@@ -1,5 +1,6 @@
-// Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг.
-// Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свой небольшой набор записей,
+// Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
+// затем закят и долги — 8 случаев, каждый на своём наборе записей.
+// Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
 // Ожидаемые суммы посчитаны руками в копейках (расчёт — в комментарии у каждой). Тест упал — приложение стало считать иначе.
 // Запуск:  node audit/tools/money-test.js [путь к index.html]
@@ -62,6 +63,32 @@ const GOT = `const v=id=>$(id)._full??$(id).textContent, num=s=>+String(s).repla
     sber:walletValue('sber'),tbank:walletValue('tbank'),pocket:walletValue('pocket'),brokerAcc:walletValue('broker'),debtLeft:debtLeft(state.debts[0]),
     octIncome:r2(o.inc),octInLimit:r2(o.lim),octBroker:o.broker}`;
 
+// Закят и долги: серебро 100 ₽/г — нисаб 59 500 ₽, на Сбере 100 000 ₽ с начала года закята. [что проверяем, набор, что ждём, новое имя должника]
+const ZS = (items, debts, start, zx) => ({ items, debts, settings: { budget: 30000, limitSet: true, lastBackup: NOW, wallets: { sber: { amount: 100000, at: at(start, 8) } },
+  zakat: { metal: 'silver', price: 100, priceAt: at('2026-11-01'), start, paidFrom: start, ...zx } } });
+const loan = o => ({ id: 'd1', name: 'Тест', amount: 20000, returned: 0, date: '2025-07-01', note: '', created: at('2025-07-01'), ...o });
+const lent = () => rec('2025-07-01', { type: 'debt', dir: 'out', amount: 20000, acc: 'sber', label: 'Дал в долг: Тест', debt: 'd1' });
+const back = () => ({ ...rec('2026-11-10', { type: 'debt', dir: 'back', amount: 10000, acc: 'sber', label: 'Возврат долга: Тест', debt: 'd1' }), id: 'RET' });
+const ZAKAT = [
+  ['100 000 весь год: 2,5 %', ZS([], [], '2025-06-01'), { years: [2500], owed: 2500 }],
+  ['дал в долг 20 000, надёжный: 80 000 на счёте + 20 000 долг', ZS([lent()], [loan()], '2025-06-01'), { years: [2500], owed: 2500 }],
+  ['тот же долг сомнительный: в нисаб входит, в базу нет; с возврата 10 000 за 1 год — 250', ZS([lent()], [loan({ doubtful: true })], '2025-06-01'), { years: [2000], owed: 2000, ids: ['d1'], ret10k: 250 }],
+  ['взял в долг 50 000: свои долги не вычитаются', ZS([rec('2025-07-01', { type: 'debt', dir: 'in', amount: 50000, acc: 'sber', label: 'Взял в долг: Тест', debt: 'm1' })],
+    [{ id: 'm1', name: 'Тест', amount: 50000, returned: 0, date: '2025-07-01', note: '', mine: true, created: at('2025-07-01') }], '2025-06-01'), { years: [3750], owed: 3750 }],
+  // 15.06.2024 — день Арафа 1445 г., 05.06.2025 — 1446 г.
+  ['два года, первый не оплачен: (100 000 − 2 500) × 2,5 %', ZS([], [], '2024-06-15'), { years: [2500, 2437.5], due: ['2025-06-05', '2026-05-26'], owed: 4937.5 }],
+  ['оплачено 2 500 после срока', ZS([rec('2026-06-10', { type: 'out', cat: 'zakat', amount: 2500, acc: 'sber' })], [], '2025-06-01'), { years: [2500], owed: 0 }],
+  ['ниже нисаба с 1 октября по 1 декабря: год не засчитан, приложение спрашивает', ZS([rec('2025-10-01', { type: 'out', cat: 'other', label: 'Покупка', amount: 60000, acc: 'sber' }),
+    rec('2025-12-01', { type: 'in', cat: 'salary', amount: 60000, acc: 'sber' })], [], '2025-06-01'), { years: [], dip: ['2025-10-01', '2025-12-01'] }],
+  ['должника переименовали в «Изменить долг»: строка закята с новым именем', ZS([lent(), back()], [loan({ doubtful: true, returned: 10000 })], '2025-06-01',
+    { years: [{ due: '2026-05-22', start: '2025-06-01', amount: 2000, ids: ['d1'], at: at('2026-05-22') }], start: '2026-05-22',
+      extra: [{ date: '2026-11-10', amount: 250, label: 'Закят с долга: Тест — за 1 год', debt: 'd1', rec: 'RET', n: 1 }] }),
+    { label: 'Закят с долга: Иван Петров — за 1 год', retLabel: 'Возврат долга: Иван Петров' }, 'Иван Петров']
+];
+const ZGOT = `const z=zset(), y=z.years||[], dp=zDip(z,zModel()), d1=state.debts.find(d=>d.id==='d1');
+  return {years:y.map(x=>x.amount),due:y.map(x=>x.due),owed:zLedger(z).owed,ids:y.flatMap(x=>x.ids||[]),dip:dp?[dp.d,dp.back]:null,
+    ret10k:d1?zDebtX(d1,10000)?.amount??0:null,label:(z.extra||[])[0]?.label,retLabel:state.items.find(i=>i.id==='RET')?.label}`;
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'moi-rashody-money-test-'));
 const srv = http.createServer((q, s) => { if (q.url === '/') { s.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); s.end(PAGE); } else { s.writeHead(404); s.end(); } }).listen(0, '127.0.0.1');
@@ -85,13 +112,25 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Moscow' });
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 1, mobile: false });
   await send('Page.addScriptToEvaluateOnNewDocument', { source: BOOT });
-  await send('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/` });
-  for (let i = 0; i < 50 && !(await ev('return typeof state==="object"&&state.ready').catch(() => false)); i++) await sleep(200);
+  const url = `http://127.0.0.1:${srv.address().port}/`;
+  // the page is open on its records and has saved what it saves on start (the zakat year rolled over)
+  const open = async () => { await send('Page.navigate', { url }); for (let i = 0; i < 50 && !(await ev('return typeof state==="object"&&state.ready').catch(() => false)); i++) await sleep(200); await sleep(700); };
+  await open();
   const got = await ev(GOT);
   const bad = Object.keys(EXPECT).filter(k => got[k] !== EXPECT[k]);
   for (const k of Object.keys(EXPECT)) console.log(`${bad.includes(k) ? 'НЕ ТАК' : 'верно '}  ${k}: ${got[k]}${bad.includes(k) ? `, ждали ${EXPECT[k]}` : ''}`);
+  console.log('\nЗакят и долги:');
+  for (const [what, seed, exp, rename] of ZAKAT) {
+    await ev(`localStorage.setItem('expenses-v1',${JSON.stringify(JSON.stringify(seed))});return 1`);
+    await open();
+    if (rename) { await ev(`state.tab='debts';state.editing='de-d1';render();const f=document.querySelector('form[data-deform]');f.elements.who.value=${JSON.stringify(rename)};f.requestSubmit();return 1`); await sleep(800); }
+    const g = await ev(ZGOT), miss = Object.keys(exp).filter(k => JSON.stringify(g[k]) !== JSON.stringify(exp[k]));
+    if (miss.length) bad.push(what);
+    console.log(`${miss.length ? 'НЕ ТАК' : 'верно '}  ${what}${miss.length ? `\n         получили ${JSON.stringify(Object.fromEntries(miss.map(k => [k, g[k]])))}, ждали ${JSON.stringify(Object.fromEntries(miss.map(k => [k, exp[k]])))}` : ''}`);
+  }
+  const total = Object.keys(EXPECT).length + ZAKAT.length;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
-  console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${Object.keys(EXPECT).length}` : errs.length ? '\nСуммы сошлись, но на странице ошибки' : `\nВсё сошлось (проверено сумм: ${Object.keys(EXPECT).length})`);
+  console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки' : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
