@@ -4407,10 +4407,11 @@ function itemRow(i,showDate,af,own,ttl){
   const sg=s=>Math.abs(+i.amount||0)<0.005?'':s;
   if(t==='debt'){cls='tr';what=ttl?`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`:`<b>${esc(i.label||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>`;amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
   else if(t==='tr'){cls='tr';what=`<b>Перевод</b>${sp}${sj(dd,`${accTag(i.from)||'?'} → ${accTag(i.to)||'?'}`)}</span>${i.note?`<span>${esc(i.note)}</span>`:''}`;amt=money(+i.amount||0)}
-  else{cls=inc?'in':'';acls=inc?'pos':'spend';const nt=own&&!i.label&&i.note, sub=sj(dd,af&&i.acc!==af?`${accTag(i.acc)} → ${accTag(af)}`:accTag(i.acc),i.note&&!nt?esc(i.note):'');
-    what=`<b>${esc(own?(i.label||i.note||nameOf(i)):nameOf(i))}${isTrip(i)?'<span class="tag trip">командировка</span>':''}</b>${sub?`${sp}${sub}</span>`:''}`;amt=sg(inc?'+':'−')+money(+i.amount||0)}
+  else{cls=inc?'in':'';acls=inc?'pos':'spend';const pl=i._pt, nn=pl?String(i.note||'').replace(/(^| · )за напарника .*$/,''):i.note, nt=own&&!i.label&&nn;
+    const sub=sj(dd,af&&i.acc!==af?`${accTag(i.acc)} → ${accTag(af)}`:accTag(i.acc),nn&&!nt?esc(nn):'',pl?esc(i._ptn)+' должен '+money(+pl.amount||0):'');
+    what=`<b>${esc(own?(i.label||nn||nameOf(i)):nameOf(i))}${isTrip(i)?'<span class="tag trip">командировка</span>':''}</b>${sub?`${sp}${sub}</span>`:''}`;amt=sg(inc?'+':'−')+money(r2((+i.amount||0)+(pl?+pl.amount||0:0)))}
   /* in Записи with an account chosen the sign is that account's: in or out of it */
-  const dv=af?r2(walletDelta(i,af)):0;if(dv){amt=(dv>0?'+':'−')+money(Math.abs(dv));acls=dv>0?'pos':'spend'}
+  const dv=af?r2(walletDelta(i,af)+(i._pt?walletDelta(i._pt,af):0)):0;if(dv){amt=(dv>0?'+':'−')+money(Math.abs(dv));acls=dv>0?'pos':'spend'}
   const ic=t==='tr'?'⇄':t==='debt'?'🤝':(ICON[catOf(i.cat).id]||'•');
   return `<div class="item ${cls}"${t==='in'||t==='out'?` style="--c:${cvar(i.cat)}"`:''}><span class="ic" aria-hidden="true">${ic}</span>
     <div class="what">${what}</div>
@@ -4459,7 +4460,12 @@ const byNewest=(a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0
    «Изменить / Удалить». Only the showing changes: the records stay as they are. The day's sums count them as before.
    rgRuns: the records in the order shown, such runs of two and more put together into an array */
 const RG=new Set();
-function rgRuns(arr){const out=[];
+/* «Заплатил и за напарника» (owner, 03.12.2026): the expense and the partner's loan shown as one row — the whole sum paid, «Адам должен …»
+   under it; a tap acts on the expense (deleting it takes the loan along, ptDebt). Only the showing: the day's sums count both as before */
+function ptJoin(arr){const gone=new Set();
+  const out=arr.map(i=>{const pd=ptDebt(i), L=pd&&loanRec(pd);if(!L||!arr.includes(L)||L.date!==i.date||L.acc!==i.acc)return i;gone.add(L);return {...i,_pt:L,_ptn:pd.name}});
+  return out.filter(x=>!gone.has(x))}
+function rgRuns(arr){arr=ptJoin(arr);const out=[];
   for(const i of arr){const p=out[out.length-1], last=Array.isArray(p)?p[p.length-1]:p;
     /* the name as «Долги» take it (nk): «Анна» and «анна» are one person */
     const same=last&&typeOf(i)==='debt'&&typeOf(last)==='debt'&&(i.dir==='back'||i.dir==='pay')&&i.dir===last.dir&&nk(i.label)===nk(last.label)&&i.date===last.date
