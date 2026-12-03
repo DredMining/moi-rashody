@@ -16,6 +16,7 @@
  *   /app/…        файлы приложения, только чтение
  *   /simulator/…  страница симулятора (эта папка)
  *   /__sim/…      служебное: сведения о сервере и поток «файл изменился»
+ *   POST /__sim/pick  элемент, выбранный Alt+кликом в телефоне, — пишется в PICK_FILE для Claude
  *
  * Приложение лежит в своей подпапке /app/, поэтому его service worker не касается страницы симулятора.
  */
@@ -38,6 +39,9 @@ const HOST = '127.0.0.1'; // только этот компьютер: из се
 const BOOT = Date.now().toString(36); // по нему страница узнаёт, что сервер перезапускали
 const MOUNTS = [['/app/', APP_DIR], ['/simulator/', SIM_DIR]];
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+const ORIGINS = new Set([...HOSTS].map(host => `http://${host}`));
+// вне репозитория: в git не попадёт и не перезагрузит приложение
+const PICK_FILE = path.join(require('os').tmpdir(), `iphone-simulator-pick-${PORT}.json`);
 const FRESH = has('--fresh');
 const FOLLOW = has('--follow-main') ? (Number(value('--follow-main', 30)) || 30) : 0;
 // вместо service worker приложения: сразу забывает кэши и снимает себя, страница каждый раз берётся с сервера
@@ -132,10 +136,34 @@ const simInsideApp = !!simRel && !simRel.startsWith('..') && !path.isAbsolute(si
 watchTree(APP_DIR, rel => (simInsideApp && (rel + '/').startsWith(simRel + '/')) ? 'simulator' : rel.startsWith('dev-tools/') ? null : 'app');
 if (!simInsideApp) watchTree(SIM_DIR, () => 'simulator');
 
+// ---- выбранные элементы: последние 10, новый первым ----
+function savePick(req, res) {
+  // чужой сайт в браузере тоже может слать запросы на localhost — принимаем только со страницы симулятора
+  if (!ORIGINS.has(String(req.headers.origin || '').toLowerCase())) return sendText(res, 403, 'Запрещено');
+  let body = '';
+  req.setEncoding('utf8');
+  req.on('data', chunk => {
+    body += chunk;
+    if (body.length > 65536) { sendText(res, 413, 'Слишком большой'); req.destroy(); }
+  });
+  req.on('end', () => {
+    if (res.writableEnded) return;
+    let pick;
+    try { pick = JSON.parse(body); } catch { return sendText(res, 400, 'Не JSON'); }
+    if (!pick || typeof pick !== 'object' || Array.isArray(pick)) return sendText(res, 400, 'Не объект');
+    let list = [];
+    try { list = JSON.parse(fs.readFileSync(PICK_FILE, 'utf8')); } catch { /* первый выбор */ }
+    if (!Array.isArray(list)) list = [];
+    list = [{ time: new Date().toISOString(), ...pick }, ...list].slice(0, 10);
+    fs.writeFile(PICK_FILE, JSON.stringify(list, null, 2), err => sendText(res, err ? 500 : 200, err ? 'Не записано' : 'ok'));
+  });
+}
+
 // ---- запросы ----
 const server = http.createServer((req, res) => {
   // страница чужого сайта не сможет обратиться к серверу под подставным именем
   if (!HOSTS.has(String(req.headers.host || '').toLowerCase())) return sendText(res, 403, 'Запрещено');
+  if (req.method === 'POST' && req.url === '/__sim/pick') return savePick(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') return sendText(res, 405, 'Только чтение', { Allow: 'GET, HEAD' });
   const pathname = req.url.split(/[?#]/)[0];
   if (pathname === '/' || pathname === '/simulator') return res.writeHead(302, { Location: '/simulator/' }).end();
@@ -214,6 +242,7 @@ server.listen(PORT, HOST, () => {
     ...(FOLLOW ? [`  main подтягивается каждые ${FOLLOW} с`] : []),
     ...(FRESH ? ['  service worker приложения отключён (--fresh)'] : []),
     '  Сохрани файл приложения — оно перезагрузится в телефоне само.',
+    `  Alt+клик по элементу в телефоне — он запишется в ${PICK_FILE}`,
     '  Остановить: Ctrl+C',
     '',
   ].join('\n'));

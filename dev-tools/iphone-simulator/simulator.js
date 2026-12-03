@@ -9,6 +9,7 @@ import { DEVICE, createDevice } from './components/device.js';
 import { createAppFrame } from './components/app-frame.js';
 import { createSystemUi } from './components/system-ui.js';
 import { createControlPanel } from './components/control-panel.js';
+import { attachPicker } from './components/picker.js';
 
 const byId = id => document.getElementById(id);
 byId('bootNote').hidden = true; // подсказка «запусти через сервер» нужна, только если скрипт не стартовал
@@ -17,6 +18,7 @@ const settings = createSettings();
 let monitorHz = 0;
 
 const app = createAppFrame({ frame: byId('appFrame'), settings, onChange: showConnection });
+byId('appFrame').addEventListener('load', () => attachPicker(app.document())); // Alt+клик — выбрать элемент для Claude
 const system = createSystemUi({ settings, getDocument: app.document, onClock: date => panel?.showTime(date) });
 const panel = createControlPanel({
   settings,
