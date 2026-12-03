@@ -893,9 +893,28 @@ input.num::placeholder{font-family:var(--f-body)}
 .icgrid button{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--inset);font-size:22px;line-height:1;padding:0;color:var(--muted)}
 .icgrid button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
 #ceName{flex:none}
-/* held to be moved: lifted over the others; no text picked, no menu of the long press */
+/* the iPhone's edit mode: no text picked, no menu of the long press; they jiggle (rotate, so a move's transform stays free), «−» in a corner */
 .tiles[data-tg]>.tile,.wlist>.wrow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.lift{position:relative;z-index:2;transform:scale(1.06);box-shadow:var(--shadow-modal);transition:transform .12s ease}
+@keyframes jig{0%,100%{rotate:-1.4deg}50%{rotate:1.4deg}}
+@keyframes jigr{0%,100%{rotate:-.35deg}50%{rotate:.35deg}}
+.jig .tile{position:relative;animation:jig .26s ease-in-out infinite;touch-action:none}
+.jig .wrow{animation:jigr .26s ease-in-out infinite;touch-action:none}
+.jig .tile:nth-child(2n),.jig .wrow:nth-child(2n){animation-delay:-.13s}
+.jig .lift{animation:none;position:relative;z-index:5;pointer-events:none;box-shadow:var(--shadow-modal);opacity:.95}
+.jx{position:absolute;top:-6px;left:-6px;z-index:2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 72%,var(--bg));color:var(--bg);font-size:20px;font-weight:700;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.jx::after{content:'';position:absolute;inset:-10px}
+.wrow .jx{position:relative;top:auto;left:auto;flex:none;margin-right:4px;background:var(--bad);color:#fff}
+.jdone{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:16px;z-index:60;min-height:36px;padding:0 16px;border:0;border-radius:18px;background:var(--accent-btn,var(--accent));color:var(--on-accent,#fff);font:inherit;font-size:16px;font-weight:600;box-shadow:var(--shadow-modal)}
+.ialert{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.45);animation:fade .15s ease-out}
+.ia-box{width:min(290px,100%);border-radius:16px;background:var(--raised,var(--surface));color:var(--ink);text-align:center;overflow:hidden;box-shadow:var(--shadow-modal)}
+.ia-box b{display:block;padding:18px 16px 4px;font-size:17px;font-weight:600}
+.ia-box p{margin:0;padding:0 16px 16px;font-size:13px;color:var(--muted);line-height:1.35}
+.ia-btns{display:flex;border-top:1px solid var(--line)}
+.ia-btns button{flex:1;min-height:46px;border:0;background:none;color:var(--accent);font:inherit;font-size:17px}
+.ia-btns button+button{border-left:1px solid var(--line);font-weight:600}
+.ia-btns .danger{color:var(--bad);font-weight:400}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.jig .tile,.jig .wrow{animation:none}}
 .wallet-edit .accl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-top:4px}
 #aeName{flex:none}
 .accsw{display:flex;gap:10px;flex-wrap:wrap}
@@ -2075,26 +2094,53 @@ function tilesOf(g,all){
   const o=state.settings.cats?.order?.[g]||[], at=c=>{const n=o.indexOf(c.id);return n<0?1e3+base.indexOf(c):n};
   return base.filter(c=>all||!catHidden(c.id)).sort((a,b)=>at(a)-at(b));
 }
-/* hold a tile or a row (450 ms) and move it: the others make room; let go — done(its list) saves the new order (owner, 03.12.2026).
-   A move before the hold is a scroll, as before; the tap of that same press opens nothing */
-function dragSort(box,sel,done){
-  let t=null,el=null,x0=0,y0=0;
-  const stop=()=>{clearTimeout(t);t=null};
-  box.addEventListener('pointerdown',e=>{const it=e.target.closest(sel);if(!it||e.button>0)return;x0=e.clientX;y0=e.clientY;stop();
-    t=setTimeout(()=>{t=null;el=it;el.classList.add('lift');navigator.vibrate?.(15)},450)});
-  box.addEventListener('pointermove',e=>{
-    if(!el){if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>8)stop();return}
-    const o=document.elementFromPoint(e.clientX,e.clientY)?.closest(sel);
-    if(o&&o!==el&&o.parentNode===el.parentNode){const k=[...el.parentNode.children];el.parentNode.insertBefore(el,k.indexOf(o)>k.indexOf(el)?o.nextSibling:o)}});
-  /* while one is held the page doesn't scroll under the finger */
-  box.addEventListener('touchmove',e=>{if(el)e.preventDefault()},{passive:false});
-  box.addEventListener('contextmenu',e=>{if(el||t)e.preventDefault()});
-  const end=()=>{stop();if(!el)return;const it=el;el=null;it.classList.remove('lift');
-    const eat=e=>{e.preventDefault();e.stopPropagation()}, off=()=>document.removeEventListener('click',eat,true);
-    /* a new press is a new tap: it goes through */
-    document.addEventListener('click',eat,{capture:true,once:true});document.addEventListener('pointerdown',off,{capture:true,once:true});setTimeout(off,500);
-    done(it.parentNode)};
+/* an alert as on the iPhone: a title, a line, the buttons side by side (the red one deletes); resolves with the number of the one pressed */
+function iAlert(host,t,msg,btns){return new Promise(ok=>{const d=document.createElement('div');d.className='ialert';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
+  d.innerHTML=`<div class="ia-box"><b>${esc(t)}</b>${msg?`<p>${esc(msg)}</p>`:''}<div class="ia-btns">${btns.map(([l,k],n)=>`<button type="button" data-n="${n}"${k?` class="${k}"`:''}>${esc(l)}</button>`).join('')}</div></div>`;
+  const go=n=>{d.remove();document.removeEventListener('keydown',kd,true);ok(n)}, kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();go(btns.length-1)}};
+  d.onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-n]');if(b)go(+b.dataset.n)};document.addEventListener('keydown',kd,true);
+  host.appendChild(d);d.querySelector('button:last-child').focus({preventScroll:true})})}
+/* the edit mode of the iPhone's Home Screen (owner, 03.12.2026): hold a tile or an account (450 ms) — they all jiggle, a «−» on each that
+   may go, «Готово» at the top. Then any of them is moved by the finger (the others make room), «−» asks «Удалить?», «Готово», Esc or a tap
+   beside them ends it. o: {sel, host() where the alert and «Готово» go, canDel(el), del(el) → true when it went, done(list) saves the order} */
+function jiggle(box,o){
+  const J={on:false};let t=null,el=null,pd=null,gx=0,gy=0,held=0;
+  const items=()=>[...box.querySelectorAll(o.sel)];
+  let db=null;
+  J.redo=()=>{box.classList.toggle('jig',J.on);db?.remove();db=null;if(!J.on)return box.querySelectorAll('.jx').forEach(x=>x.remove());
+    for(const it of items()) if(o.canDel(it)&&!it.querySelector('.jx')) it.insertAdjacentHTML('afterbegin','<span class="jx" role="button" aria-label="Удалить">−</span>');
+    db=document.createElement('button');db.type='button';db.className='jdone';db.textContent='Готово';db.onclick=e=>{e.stopPropagation();J.off()};o.host().appendChild(db)};
+  J.off=()=>{if(!J.on)return;J.on=false;J.redo()};
+  const lift=(it,e)=>{el=it;const r=it.getBoundingClientRect();gx=e.clientX-r.left;gy=e.clientY-r.top;it.classList.add('lift');try{box.setPointerCapture(e.pointerId)}catch(x){}};
+  /* the one held follows the finger; over another, it takes that place and the rest slide over (their old place → new, animated) */
+  const follow=e=>{
+    const o2=document.elementFromPoint(e.clientX,e.clientY)?.closest(o.sel);
+    /* one still sliding to its new place is not a target yet: under the finger is where it was (else the two swap back and forth) */
+    const sliding=x=>x.getAnimations().some(a=>a.effect?.getKeyframes?.().some(k=>k.transform));
+    if(o2&&o2!==el&&o2.parentNode===el.parentNode&&!sliding(o2)){const p=el.parentNode, sib=[...p.children], r0=new Map(sib.map(x=>[x,x.getBoundingClientRect()]));
+      p.insertBefore(el,sib.indexOf(o2)>sib.indexOf(el)?o2.nextSibling:o2);
+      for(const x of sib){if(x===el)continue;const a=r0.get(x), b=x.getBoundingClientRect(), dx=a.left-b.left, dy=a.top-b.top;
+        if(dx||dy) x.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'})}}
+    el.style.transform='none';const r=el.getBoundingClientRect();el.style.transform=`translate(${e.clientX-gx-r.left}px,${e.clientY-gy-r.top}px) scale(1.08)`};
+  box.addEventListener('pointerdown',e=>{const it=e.target.closest(o.sel);if(!it||e.button>0||e.target.closest('.jx'))return;pd={x:e.clientX,y:e.clientY,it};clearTimeout(t);
+    if(!J.on) t=setTimeout(()=>{t=null;J.on=true;J.redo();navigator.vibrate?.(15);lift(it,e)},450)});
+  box.addEventListener('pointermove',e=>{if(!pd)return;
+    if(!el){if(Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>8){if(J.on)lift(pd.it,e);else{clearTimeout(t);t=null;pd=null;return}}else return}
+    follow(e)});
+  /* while one is held, or in the mode on one of them, the page doesn't scroll under the finger */
+  box.addEventListener('touchmove',e=>{if(el||(J.on&&pd))e.preventDefault()},{passive:false});
+  box.addEventListener('contextmenu',e=>{if(t||J.on)e.preventDefault()});
+  /* held: the click of the press that lifted or moved one is that press's own — it ends nothing */
+  const end=()=>{clearTimeout(t);t=null;pd=null;if(!el)return;held=performance.now();const it=el;el=null;it.classList.remove('lift');
+    const tr=it.style.transform;it.style.transform='';if(tr&&tr!=='none')it.animate([{transform:tr},{transform:'none'}],{duration:180,easing:'ease-out'});
+    o.done(it.parentNode)};
   for(const k of ['pointerup','pointercancel']) box.addEventListener(k,end);
+  /* in the mode a tap opens nothing: «−» asks, a tap beside the tiles ends it */
+  box.addEventListener('click',async e=>{if(!J.on)return;e.preventDefault();e.stopPropagation();if(performance.now()-held<400)return;
+    const x=e.target.closest('.jx');if(x){const it=x.closest(o.sel);if(await o.del(it)) it.animate([{transform:'scale(1)',opacity:1},{transform:'scale(.2)',opacity:0}],{duration:180,easing:'ease-in'})}
+    else if(!e.target.closest(o.sel)) J.off()},true);
+  document.addEventListener('keydown',e=>{if(J.on&&e.key==='Escape'&&!document.querySelector('.ialert')){e.preventDefault();e.stopPropagation();J.off()}},true);
+  return J;
 }
 /* «Отдельно» in the owner's order (04.11.2026), on the tiles and in the edit form. CATS keeps its own: it also decides what a typed word picks */
 const SEP_ORDER=['sadaqa','family','broker','invest','zakat'];
@@ -3521,6 +3567,7 @@ function renderWallets(){
   box.querySelectorAll('[data-wclose]').forEach(b=>b.onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet=null;state.accEd=null;render()});
   if(state.accSet) bindAccSet(box);
   box.querySelectorAll('.wrow').forEach(b=>b.onclick=()=>{fresh();state.editing=state.editing==='w-'+b.dataset.w?null:'w-'+b.dataset.w;render();focusEmpty($('wInput'))});
+  jigW?.redo();
   if(ed){
     /* the window closes (or the check question opens) and the next account's row comes up under the finger (fresh) */
     $('wForm').onsubmit=async e=>{e.preventDefault();fresh();const raw=$('wInput').value, v=parseNum(raw);
@@ -3554,8 +3601,8 @@ function catSetHtml(){
   const o=state.accSet.open;
   const gs=Object.keys(GH0).map(g=>{const l=g==='trip'?[...tilesOf(g,1),CAT.t_allow]:tilesOf(g,1), on=o.includes(g);
     return `<div class="accg${on?' open':''}"><button type="button" class="accg-h" data-accg="${g}" aria-expanded="${on}"><span>${esc(GH[g])}</span><small>${l.length}</small><b aria-hidden="true">›</b></button>
-      <div class="accg-b"><div><button type="button" class="accr add" data-cated="g:${g}">✎ Название раздела</button>${l.map(c=>{const hid=catHidden(c.id);return `<button type="button" class="accr${hid?' off':''}" data-cated="${c.id}" aria-label="${esc(c.name)}${hid?', убрана':''}: изменить"><b class="cic" aria-hidden="true">${ICON[c.id]}</b><span>${esc(c.name)}${c.name!==CAT0[c.id]?`<small>было «${esc(CAT0[c.id])}»</small>`:''}${hid?'<small>убрана с плиток</small>':''}</span><em aria-hidden="true">✎</em></button>`}).join('')}</div></div></div>`}).join('');
-  return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="asT"><div class="sheet-bg" data-wclose></div><div class="wallet-edit accset"><div class="dp-head"><div class="dp-t"><b id="asT" tabindex="-1">Категории</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div><p>Названия, значки, убрать лишнее. Порядок плиток — зажмите плитку на «Учёте» и перетащите.</p>${gs}<div class="row"><button class="primary" type="button" data-wclose>Готово</button></div></div></div>`;
+      <div class="accg-b"><div><button type="button" class="accr add" data-cated="g:${g}">✎ Название раздела</button>${l.map(c=>{const hid=catHidden(c.id);return `<button type="button" class="accr${hid?' off':''}" data-cated="${c.id}" aria-label="${esc(c.name)}${hid?', удалена':''}: изменить"><b class="cic" aria-hidden="true">${ICON[c.id]}</b><span>${esc(c.name)}${c.name!==CAT0[c.id]?`<small>было «${esc(CAT0[c.id])}»</small>`:''}${hid?'<small>удалена с плиток</small>':''}</span><em aria-hidden="true">✎</em></button>`}).join('')}</div></div></div>`}).join('');
+  return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="asT"><div class="sheet-bg" data-wclose></div><div class="wallet-edit accset"><div class="dp-head"><div class="dp-t"><b id="asT" tabindex="-1">Категории</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div><p>Названия и значки. Порядок и удаление — зажмите плитку на «Учёте», как значок на iPhone.</p>${gs}<div class="row"><button class="primary" type="button" data-wclose>Готово</button></div></div></div>`;
 }
 /* the icons to pick: one pressed; with none — for an account, which may go without */
 const icGrid=(on,none)=>`<div class="icgrid" role="group" aria-label="Значок">${none?`<button type="button" data-ic="" aria-pressed="${!on}" aria-label="Без значка">—</button>`:''}${ICONS.map(i=>`<button type="button" data-ic="${i}" aria-pressed="${i===on}">${i}</button>`).join('')}</div>`;
@@ -3567,7 +3614,7 @@ function catEdHtml(){
     ${c?`<p class="accl">Значок</p>${icGrid(e.ic??ICON[c.id])}`:''}
     <p class="err" role="alert" id="ceErr" hidden></p>
     <div class="row"><button class="primary" type="submit">Сохранить</button><button class="linkbtn" type="button" data-accback>Отмена</button></div>
-    <div class="accdz"><button type="button" class="linkbtn" id="ceReset">Вернуть как было</button>${canHide(c)?`<button type="button" class="linkbtn${catHidden(c.id)?'':' del'}" id="ceHide">${catHidden(c.id)?'Вернуть на плитки':'Убрать'}</button>`:''}</div>${canHide(c)?'<p>Убранная категория пропадает с плиток, её записи остаются и считаются.</p>':''}</form></div>`;
+    <div class="accdz"><button type="button" class="linkbtn" id="ceReset">Вернуть как было</button>${canHide(c)?`<button type="button" class="linkbtn${catHidden(c.id)?'':' del'}" id="ceHide">${catHidden(c.id)?'Вернуть на плитки':'Удалить'}</button>`:''}</div>${canHide(c)?'<p>Удалённая плитка пропадает, её записи остаются и считаются.</p>':''}</form></div>`;
 }
 function bindCatEd(E){
   const f=$('ceForm');if(!f)return;
@@ -3585,7 +3632,7 @@ function bindCatEd(E){
   $('ceReset').onclick=()=>save(true);
   if($('ceHide')) $('ceHide').onclick=async()=>{fresh();const id=E.cat, c=JSON.parse(JSON.stringify(state.settings.cats||{})), prev=state.settings.cats, hid=catHidden(id), nm=CAT[id].name;
     c.hidden=hid?(c.hidden||[]).filter(x=>x!==id):[...(c.hidden||[]),id];state.accEd=null;
-    if(await saveSettings({cats:c},true)) toast(hid?`«${nm}» снова на плитках`:`«${nm}» убрана. Вернуть — в «Категориях»`,()=>saveSettings({cats:prev}));
+    if(await saveSettings({cats:c},true)) toast(hid?`«${nm}» снова на плитках`:`«${nm}» удалена. Вернуть — в «Категориях»`,()=>saveSettings({cats:prev}));
     else{state.accEd=E;render();const r=$('ceErr');if(r){r.textContent=saveErr(saveSettings.err);r.hidden=false}}};
 }
 function accSetHtml(){
@@ -5326,11 +5373,23 @@ $('oweAddModal').querySelectorAll('[data-oweaddclose]').forEach(b=>b.onclick=clo
 /* the app's own accounts at once; his own come with the saved settings (render) */
 applyAccs({});
 $('accSetOpen').onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet={open:[]};state.accEd=null;render()};
-/* the order of the tiles and of the accounts: held and moved (dragSort) */
-dragSort($('sheetBody'),'.tiles[data-tg]>.tile',box=>{const c=JSON.parse(JSON.stringify(state.settings.cats||{}));
-  c.order={...c.order,[box.dataset.tg]:[...box.children].map(b=>b.dataset.pick)};saveSettings({cats:c})});
-dragSort($('wallets'),'.wlist>.wrow',box=>{const ids=[...box.children].map(b=>b.dataset.w);
-  saveSettings({accounts:{...state.settings.accounts,order:[...ids,...ALL_ACCS.map(w=>w.id).filter(id=>!ids.includes(id))]}})});
+/* the tiles of «На что?» and the accounts on «Деньги»: the iPhone's edit mode (jiggle) */
+var jigT=jiggle($('sheetBody'),{sel:'.tiles[data-tg]>.tile',host:()=>$('sheet'),canDel:it=>canHide(CAT[it.dataset.pick]),
+  done:box=>{const c=JSON.parse(JSON.stringify(state.settings.cats||{}));c.order={...c.order,[box.dataset.tg]:[...box.children].map(b=>b.dataset.pick)};saveSettings({cats:c})},
+  del:async it=>{const id=it.dataset.pick, nm=CAT[id].name;
+    if(await iAlert($('sheet'),`Удалить «${nm}»?`,'Плитка пропадёт. Старые записи с ней останутся и будут считаться. Вернуть — в «Деньги» → «Категории».',[['Удалить','danger'],['Отмена']]))return false;
+    const c=JSON.parse(JSON.stringify(state.settings.cats||{})), prev=state.settings.cats;c.hidden=[...(c.hidden||[]),id];
+    setTimeout(async()=>{if(await saveSettings({cats:c},true)){stepCat(true);toast(`«${nm}» удалена`,()=>{saveSettings({cats:prev});if(!$('sheet').hidden&&state.pend)stepCat(true)})}else toast(saveErr(saveSettings.err))},180);return true}});
+var jigW=jiggle($('wallets'),{sel:'.wlist>.wrow',host:()=>document.body,canDel:it=>{const w=ALL_ACCS.find(x=>x.id===it.dataset.w);return !!w&&!w.fixed&&!accHidden(w.id)},
+  done:box=>{const ids=[...box.children].map(b=>b.dataset.w);saveSettings({accounts:{...state.settings.accounts,order:[...ids,...ALL_ACCS.map(w=>w.id).filter(id=>!ids.includes(id))]}})},
+  del:async it=>{const w=ALL_ACCS.find(x=>x.id===it.dataset.w), v=walletValue(w.id);
+    if(v!==null&&Math.abs(v)>=0.005){await iAlert(document.body,`На счёте «${w.name}» ${money(v)}`,'Сначала переведите деньги на другой счёт.',[['Понятно']]);return false}
+    /* his own account with no records goes for good; one with records (or the app's own) is hidden — its records keep its name */
+    const gone=w.custom&&!state.items.some(i=>i.acc===w.id||i.from===w.id||i.to===w.id);
+    if(await iAlert(document.body,`Удалить «${w.name}»?`,gone?'Счёт удалится.':'Счёт пропадёт из списков, его записи останутся. Вернуть — в «Счета».',[['Удалить','danger'],['Отмена']]))return false;
+    const a=JSON.parse(JSON.stringify(state.settings.accounts||{})), prev=state.settings.accounts, pw=state.settings.wallets, ws={...pw};
+    if(gone){a.custom=(a.custom||[]).filter(c=>c.id!==w.id);a.hidden=(a.hidden||[]).filter(x=>x!==w.id);if(a.icons)delete a.icons[w.id];delete ws[w.id]}else a.hidden=[...(a.hidden||[]),w.id];
+    setTimeout(async()=>{if(await saveSettings({accounts:a,...(gone?{wallets:ws}:{})},true))toast(`«${w.name}» удалён`,()=>saveSettings({accounts:prev,wallets:pw}));else toast(saveErr(saveSettings.err))},180);return true}});
 $('catSetOpen').onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet={open:[],cats:1};state.accEd=null;render()};
 $('debtForm').onsubmit=async e=>{
   e.preventDefault();
@@ -5700,7 +5759,7 @@ document.addEventListener('keydown',e=>{
   if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i<0||i===f.length-1)){e.preventDefault();f[0].focus()}
 });
 /* ---------- step sheets ---------- */
-function closeSheet(){$('sheet').hidden=true;state.pend=null;state.catSheet=null;state.limSheet=null;state.repSheet=null;$('sheet').classList.remove('cats','centered');dlgSync()}
+function closeSheet(){jigT?.off();$('sheet').hidden=true;state.pend=null;state.catSheet=null;state.limSheet=null;state.repSheet=null;$('sheet').classList.remove('cats','centered');dlgSync()}
 $('sheet').querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
 /* a message on screen («Отменить» of the record just saved) doesn't lie over the next record's tiles: when the sheet opens or closes,
    a step makes it taller or shorter, or it has come into place (its animation), the message is placed again above it (toastPlace).
@@ -5722,8 +5781,8 @@ function sheetFrame(title,back){
 }
 /* a category tile goes straight to the next step: a plain button, not a toggle */
 const tile=c=>`<button type="button" class="tile" data-pick="${c.id}" style="--c:${cvar(c.id)}"><span class="ic" aria-hidden="true">${ICON[c.id]||'•'}</span>${esc(c.name).replace(/ и /g,' и ').replace('Связь и подписки','Связь<br>и подписки')}</button>`;
-function stepCat(){
-  const p=state.pend;
+function stepCat(keep){
+  const p=state.pend;if(!keep)jigT?.off();
   const groups=p.scope==='trip'?[['','trip']]:p.type==='in'?[['','in']]:[['','daily'],[GH.sep,'sep']];
   sheetFrame(p.type==='in'?'Что за доход?':'На что?',null);
   /* the tiles in the one fixed order (byRank, «Отдельно» as SEP_ORDER), «Другое» last */
@@ -5732,6 +5791,7 @@ function stepCat(){
     return `${h?`<h3>${esc(h)}</h3>`:''}<div class="tiles" data-tg="${g}">${list.map(c=>tile(c)).join('')}</div>`;
   }).join('');
   $('sheetBody').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{p.cat=b.dataset.pick;afterCat()});
+  jigT?.redo();
 }
 function stepLabel(){
   const p=state.pend;
