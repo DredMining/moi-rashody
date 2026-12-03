@@ -850,9 +850,14 @@ input.num::placeholder{font-family:var(--f-body)}
 #viewMoney .zline .zr2 b{font-size:15px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
 #viewMoney .zline .zr2:last-child b{font-size:16px;font-weight:600}
 #viewMoney .zline .zr2 b.neg{color:var(--bad)}
-.mfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0}
-.mfoot>.moneyacts{margin-left:auto}
-.mfoot>#accSetOpen{flex-basis:100%;display:flex;justify-content:center;font-size:var(--fs-sm);min-height:44px}
+.mfoot{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:0 var(--pad-card)}
+.mfoot>.moneyacts{display:block}
+/* «Деньги», внизу: перевод, настройки счетов, копия — строки одной карточки, как в настройках iPhone */
+.mrow{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:4px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer}
+.mfoot>.mrow:last-child{border-bottom:0}
+.mrow svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mrow .ml{flex:1;min-width:0}
+.mrow::after{content:'›';color:var(--muted);font-size:22px;line-height:1}
 /* «Настройки счетов»: in the middle of the screen; the groups open and close (they grow and shrink) */
 .wmodal.accmod{align-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .wmodal>.accset{max-height:100%;overflow-y:auto;overscroll-behavior:contain;margin:auto 0}
@@ -883,8 +888,7 @@ input.num::placeholder{font-family:var(--f-body)}
 .accdz .del{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){.accg-b,.accg-h b{transition:none}}
 .wmodal>.xfer{position:relative;width:min(440px,100%);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .18s ease-out}
-#bkOpen,.mfoot #xOpen{font-size:var(--fs-sm);min-height:44px}
-#bkLast{color:var(--muted);font-weight:400}
+#bkLast{color:var(--muted);font-size:var(--fs-sm)}
 #bkLast.old{color:var(--warn-ink)}
 /* a dangerous button («Очистить всё»): the outline one in red */
 .ghost.danger{color:var(--bad);border-color:var(--bad)}
@@ -1542,7 +1546,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
    one to a line; a debt window's «Должен 1 239 567,89 ₽» — the sum on a line of its own, split between digit groups if it must;
    «Сравнение»: the two months' sums a half each, «Разница» on a line of its own under them */
 @media (max-width:319px){.panel.mcard,.bar{grid-template-columns:minmax(0,1fr)}#scopeFilter{height:auto}.whead{flex-wrap:wrap}
-  .mfoot{row-gap:24px}.bkgrid{grid-template-columns:minmax(0,1fr)}.dp-sum{flex-wrap:wrap;row-gap:0}.dp-sum b{flex-shrink:1}
+  .bkgrid{grid-template-columns:minmax(0,1fr)}.dp-sum{flex-wrap:wrap;row-gap:0}.dp-sum b{flex-shrink:1}
   .cmp-head,.cmp-row{grid-template-columns:repeat(2,minmax(0,1fr))}.cmp-delta,.cmp-head>span:last-child{grid-column:1/-1}}
 @media (max-width:480px){.form{grid-template-columns:minmax(0,1fr)}.segs{grid-template-columns:1fr}}
 /* ---- sizes and places of both looks: the night-blue look is the black one to the pixel, its colours alone its own (owner,
@@ -1643,9 +1647,9 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   #moneyAsOf{text-transform:uppercase;letter-spacing:.06em}
   #wallets .whead .kop,#wallets .wrow .kop{font-size:12px}
   #wallets .wrow b:not(.none){font-size:16px}
-  #wallets .whead,#wallets .wrow,#wallets .wrow:last-child,#viewMoney .zline .zh,#viewMoney .zline .zr2,#bkOpen,.mfoot #xOpen{min-height:40px}
+  #wallets .whead,#wallets .wrow,#wallets .wrow:last-child,#viewMoney .zline .zh,#viewMoney .zline .zr2{min-height:40px}
   #viewMoney .zline .zr2 b{font-size:16px}
-  #bkOpen,.mfoot #xOpen,#wForm .linkbtn,#xForm .linkbtn,#zakatBox .linkbtn,#zakatSheet .zback{font-size:14px}
+  #wForm .linkbtn,#xForm .linkbtn,#zakatBox .linkbtn,#zakatSheet .zback{font-size:14px}
   .xfer .xswap{font-size:16px}
   .bkpanel .bkgrid>button{font-size:14px}
   #wForm,.bkpanel{gap:8px}
@@ -1797,7 +1801,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
     </section>
     <div class="wallets" id="wallets"></div>
     <button type="button" class="zline" id="zakatLine" hidden></button>
-    <div class="mfoot"><button type="button" class="linkbtn" id="bkOpen" aria-haspopup="dialog">Данные и копия<span id="bkLast"></span></button><div class="moneyacts" id="moneyActs"></div><button type="button" class="linkbtn" id="accSetOpen" aria-haspopup="dialog">⚙ Настройки счетов</button></div>
+    <div class="mfoot"><div class="moneyacts" id="moneyActs"></div><button type="button" class="mrow" id="accSetOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span class="ml">Настройки счетов</span></button><button type="button" class="mrow" id="bkOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ml">Данные и копия</span><span id="bkLast"></span></button></div>
     <!-- «Данные и копия»: a window in the middle of the screen, the note on keeping a copy and the four buttons -->
     <div class="wmodal" id="bkModal" hidden role="dialog" aria-modal="true" aria-labelledby="bkT"><div class="sheet-bg" data-bkclose></div>
       <div class="bkpanel">
@@ -3436,7 +3440,7 @@ function renderWallets(){
   }
   /* the transfer form takes the place of its link, under the zakat card */
   /* the transfer opens as a window in the middle of the screen, over «Деньги» */
-  $('moneyActs').innerHTML='<button class="linkbtn" id="xOpen" aria-haspopup="dialog">⇄ Перевод между счетами</button>'
+  $('moneyActs').innerHTML='<button type="button" class="mrow" id="xOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg><span class="ml">Перевод между счетами</span></button>'
     +(state.xferOpen?`<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="xT"><div class="sheet-bg" data-xclose></div>${xferForm()}</div>`:'');
   $('moneyActs').querySelectorAll('[data-xclose]').forEach(b=>b.onclick=()=>{state.xferOpen=false;render()});
   if($('xOpen')) $('xOpen').onclick=()=>{fresh();state.xfer.amount=0;state.xfer.note='';state.xferOpen=true;render();$('xAmount')?.focus({preventScroll:true});inView($('xForm'))};
@@ -5906,7 +5910,7 @@ function renderDataBox(){
   const lb=+state.settings.lastBackup||0;
   $('brokenDlBtn').hidden=!store.broken().length&&store.status!=='broken';prevLabel();
   /* three lines: where the records are, what to do once a week, when the last copy was */
-  $('bkLast').textContent=lb?' · '+dShort.format(new Date(lb)).replace('.',''):' · копии нет';$('bkLast').className=!lb||Date.now()-lb>7*864e5?'old':'';
+  $('bkLast').textContent=lb?dShort.format(new Date(lb)).replace('.',''):'копии нет';$('bkLast').className=!lb||Date.now()-lb>7*864e5?'old':'';
   const mp=memPct();
   $('storeNote').innerHTML=`<span>Записи хранятся только на этом телефоне.</span><span>${lb?'Последняя копия: '+esc(dayText(iso(new Date(lb)))):'Копию вы ещё не скачивали'}</span><span>Память для записей занята ${mp<1?'меньше чем на 1':'на '+mp} %</span>`;
   /* the reminder is one short line on «Учёт»: the way to keep the copy is spelled out in «Данные и копия» */
