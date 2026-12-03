@@ -850,14 +850,11 @@ input.num::placeholder{font-family:var(--f-body)}
 #viewMoney .zline .zr2 b{font-size:15px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
 #viewMoney .zline .zr2:last-child b{font-size:16px;font-weight:600}
 #viewMoney .zline .zr2 b.neg{color:var(--bad)}
-.mfoot{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:0 var(--pad-card)}
-.mfoot>.moneyacts{display:block}
-/* «Деньги», внизу: перевод, настройки счетов, копия — строки одной карточки, как в настройках iPhone */
-.mrow{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:4px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;font-size:var(--fs-md);text-align:left;cursor:pointer}
-.mfoot>.mrow:last-child{border-bottom:0}
-.mrow svg{flex:none;width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.mrow .ml{flex:1;min-width:0}
-.mrow::after{content:'›';color:var(--muted);font-size:22px;line-height:1}
+.mfoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+/* «Деньги», внизу: Копия, Перевод, Счета — три равные кнопки в ряд */
+.mrow{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:6px 8px;background:none;border:1px solid var(--line);border-radius:14px;color:var(--ink);font:inherit;font-size:var(--fs-md);font-weight:600;cursor:pointer}
+.mrow svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mrow .ml{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
 /* «Настройки счетов»: in the middle of the screen; the groups open and close (they grow and shrink) */
 .wmodal.accmod{align-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .wmodal>.accset{max-height:100%;overflow-y:auto;overscroll-behavior:contain;margin:auto 0}
@@ -888,7 +885,7 @@ input.num::placeholder{font-family:var(--f-body)}
 .accdz .del{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){.accg-b,.accg-h b{transition:none}}
 .wmodal>.xfer{position:relative;width:min(440px,100%);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .18s ease-out}
-#bkLast{color:var(--muted);font-size:var(--fs-sm)}
+#bkLast{color:var(--muted);font-size:var(--fs-xs);font-weight:400}
 #bkLast.old{color:var(--warn-ink)}
 /* a dangerous button («Очистить всё»): the outline one in red */
 .ghost.danger{color:var(--bad);border-color:var(--bad)}
@@ -1801,7 +1798,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
     </section>
     <div class="wallets" id="wallets"></div>
     <button type="button" class="zline" id="zakatLine" hidden></button>
-    <div class="mfoot"><div class="moneyacts" id="moneyActs"></div><button type="button" class="mrow" id="accSetOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span class="ml">Настройки счетов</span></button><button type="button" class="mrow" id="bkOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ml">Данные и копия</span><span id="bkLast"></span></button></div>
+    <div class="mfoot"><button type="button" class="mrow" id="bkOpen" aria-haspopup="dialog" title="Данные и копия"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ml">Копия<span id="bkLast"></span></span></button><div class="moneyacts" id="moneyActs"></div><button type="button" class="mrow" id="accSetOpen" aria-haspopup="dialog" aria-label="Настройки счетов"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="ml">Счета</span></button></div>
     <!-- «Данные и копия»: a window in the middle of the screen, the note on keeping a copy and the four buttons -->
     <div class="wmodal" id="bkModal" hidden role="dialog" aria-modal="true" aria-labelledby="bkT"><div class="sheet-bg" data-bkclose></div>
       <div class="bkpanel">
@@ -3440,7 +3437,7 @@ function renderWallets(){
   }
   /* the transfer form takes the place of its link, under the zakat card */
   /* the transfer opens as a window in the middle of the screen, over «Деньги» */
-  $('moneyActs').innerHTML='<button type="button" class="mrow" id="xOpen" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg><span class="ml">Перевод между счетами</span></button>'
+  $('moneyActs').innerHTML='<button type="button" class="mrow" id="xOpen" aria-haspopup="dialog" aria-label="Перевод между счетами"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg><span class="ml">Перевод</span></button>'
     +(state.xferOpen?`<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="xT"><div class="sheet-bg" data-xclose></div>${xferForm()}</div>`:'');
   $('moneyActs').querySelectorAll('[data-xclose]').forEach(b=>b.onclick=()=>{state.xferOpen=false;render()});
   if($('xOpen')) $('xOpen').onclick=()=>{fresh();state.xfer.amount=0;state.xfer.note='';state.xferOpen=true;render();$('xAmount')?.focus({preventScroll:true});inView($('xForm'))};
