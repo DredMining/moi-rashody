@@ -338,6 +338,9 @@ button{cursor:pointer}
 #tripStat:has(#tEnd)>span{grid-column:1;grid-row:1;align-self:end}
 #tripStat:has(#tEnd)>small{grid-column:1;grid-row:2;align-self:start;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 #tripStat:has(#tEnd)>b{grid-column:2;grid-row:1/3;justify-self:center;margin-inline:6px}
+/* «командировочные не внесены» and «идёт с …» both: the second line goes under the first, not over it */
+#tripStat:has(#tEnd)>small+small{grid-row:3}
+#tripStat:has(#tEnd):has(>small+small)>b{grid-row:1/4}
 #tripStat:has(#tEnd)>.trows,#tripStat:has(#tEnd)>.tacts{grid-column:1/-1}
 /* the rows across the card never widen its columns: the question of «Закончилась» wraps inside the card, not past the screen (owner, 18.11.2026) */
 #tripStat:has(#tEnd)>.trows,#tripStat:has(#tEnd)>.tacts{contain:inline-size}
