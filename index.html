@@ -3399,7 +3399,10 @@ const toBroker=list=>brokerIn(list)-brokerOutOf(list);
 function renderWallets(){
   const box=$('wallets'), ws=state.settings.wallets||{};
   /* each balance once per drawing (the total, its group and its row read it — it was worked out three times) */
-  const V=Object.fromEntries(WALLETS.map(w=>[w.id,walletValue(w.id)])), vals=WALLETS.map(w=>V[w.id]).filter(v=>v!==null), all=r2(vals.reduce((a,b)=>a+b,0));
+  /* a hidden account that has money again (a record of it deleted or changed — audit 03.12.2026) comes back with «скрыт»:
+     else «Всего денег» would leave its money out while zakat counts it */
+  const L=ALL_ACCS.filter(w=>!accHidden(w.id)||Math.abs(walletValue(w.id)||0)>=0.005);
+  const V=Object.fromEntries(L.map(w=>[w.id,walletValue(w.id)])), vals=L.map(w=>V[w.id]).filter(v=>v!==null), all=r2(vals.reduce((a,b)=>a+b,0));
   $('moneyTotal').innerHTML=vals.length?kop(money(all)):'—';
   /* under the sum: on which day, and on how many accounts */
   $('moneyAsOf').textContent=vals.length?`на ${dayText(iso(now))} · ${vals.length} ${plural(vals.length,'счёт','счёта','счетов')}`:'впишите суммы на счетах';$('moneyTotal').classList.toggle('neg',all<0);
@@ -3407,16 +3410,16 @@ function renderWallets(){
   const part=ids=>{const v=ids.map(id=>V[id]).filter(x=>x!==null);return v.length?r2(v.reduce((a,b)=>a+b,0)):null};
   const tile=w=>{
     const v=V[w.id];
-    const name=`<span class="wn"${w.color?` style="--wc:${w.color}"`:''}>${w.name}</span>`;
+    const name=`<span class="wn"${w.color?` style="--wc:${w.color}"`:''}>${w.name}${accHidden(w.id)?' · скрыт':''}</span>`;
     return v===null
       ?`<button class="wrow" data-w="${w.id}" aria-label="${w.name}: указать сумму">${name}<span class="wv"><b class="none">указать</b></span></button>`
       :`<button class="wrow" data-w="${w.id}" aria-label="${w.name}: ${money(v)}, изменить">${name}<span class="wv"><b${v<0?' class="neg"':''}>${kop(money(v))}</b></span></button>`;
   };
-  const W=Object.fromEntries(WALLETS.map(w=>[w.id,w]));
+  const W=Object.fromEntries(L.map(w=>[w.id,w]));
   /* nothing typed yet: one line on what to do, right above the accounts */
-  let html=(vals.length?'':'<p class="whint">Нажмите на счёт и впишите, сколько там сейчас — дальше сумма будет меняться сама.</p>')+ACC_G.map(([g,h])=>[h,WALLETS.filter(w=>w.g===g).map(w=>w.id)]).filter(([,ids])=>ids.length)
+  let html=(vals.length?'':'<p class="whint">Нажмите на счёт и впишите, сколько там сейчас — дальше сумма будет меняться сама.</p>')+ACC_G.map(([g,h])=>[h,L.filter(w=>w.g===g).map(w=>w.id)]).filter(([,ids])=>ids.length)
     .map(([h,ids])=>{const g=part(ids);return `<div class="wgroup"><div class="whead"><h3>${h}</h3>${g===null?'':`<b>${kop(money(g))}</b>`}</div><div class="wlist" style="--n:${ids.length}">${ids.map(id=>tile(W[id])).join('')}</div></div>`}).join('');
-  const ed=WALLETS.find(w=>state.editing==='w-'+w.id);
+  const ed=L.find(w=>state.editing==='w-'+w.id);
   /* «Настройки счетов»: the list, or one account's window in its place */
   if(state.accSet&&!ed&&!state.recon) html+=state.accEd?accEdHtml():accSetHtml();
   if(ed){

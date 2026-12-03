@@ -150,11 +150,14 @@ const SETS = [
   ['ВТБ переименован в «Озон»: новое имя в списках, записи те же', ACCSET([], {}), { vtbName: 'Озон', names: { vtb: 'Озон' }, err: '' }, ED('vtb', NAME('Озон'))],
   ['ВТБ с 500 ₽ не скрывается', ACCSET([], {}), { hidden: [], err: 'На счёте 500 ₽. Сначала переведите деньги на другой счёт.' }, ED('vtb', `$('aeHide').click();`)],
   ['пустой Т-Банк скрывается: пропал из «Откуда?»', ACCSET([], {}), { hidden: ['tbank'], inPick: false }, ED('tbank', `$('aeHide').click();`)],
-  ['«Альфа» с записью не удаляется', ACCSET(SPENT, ALFA), { custom: ['Альфа:card'], err: 'По этому счёту есть записи — удалить нельзя, только скрыть.' }, ED('aalfa01', `$('aeDel').click();`)]
+  ['«Альфа» с записью не удаляется', ACCSET(SPENT, ALFA), { custom: ['Альфа:card'], err: 'По этому счёту есть записи — удалить нельзя, только скрыть.' }, ED('aalfa01', `$('aeDel').click();`)],
+  // аудит 03.12: скрыт пустым, потом его трату удалили — на нём снова 500, «Всего денег» их видит (ВТБ 500 + Т-Банк 500)
+  ['скрытый Т-Банк, на котором снова 500 ₽: в списке и в «Всего денег»', ACCSET([], { hidden: ['tbank'] }, { tbank: { amount: 500, at: at('2026-11-01', 8) } }), { total: 1000, tbankRow: true }, null]
 ];
 const SETACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), r=window.__r={};setTab('money');await w(200);$('accSetOpen').click();await w(300);${a}r.err=(r.err||'').replace(/[\u00a0\u202f]/g,' ');return 1`;
 const SETGOT = `const r=window.__r||{}, a=state.settings.accounts||{};return {...r,custom:(a.custom||[]).map(c=>c.name+':'+c.g),accs:ACCS.map(x=>x[1]),hidden:a.hidden||[],names:a.names||{},
-  alfa:walletValue('aalfa01'),inTotal:WALLETS.some(x=>x.id==='aalfa01'),vtbName:WNAME.vtb,inPick:ACCS.some(x=>x[0]==='tbank')}`;
+  alfa:walletValue('aalfa01'),inTotal:WALLETS.some(x=>x.id==='aalfa01'),vtbName:WNAME.vtb,inPick:ACCS.some(x=>x[0]==='tbank'),
+  total:+$('moneyTotal').textContent.replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'),tbankRow:!!document.querySelector('#wallets [data-w="tbank"]')}`;
 const GGOT = `const r=window.__r||{}, x=state.items.find(i=>i.cat==='t_allow');return {...r,rec:x?[x.type,x.cat,x.scope,x.amount,x.acc,x.note]:null,amount:$('amount').value}`;
 // sums on screen keep their no-break spaces: read as plain ones
 const TGOT = `const r=repList().pop(), x=state.items.find(i=>['trip_left','trip_extra'].includes(i.cat)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '),
