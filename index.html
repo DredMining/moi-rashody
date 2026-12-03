@@ -446,6 +446,18 @@ input[type="date"]::-webkit-date-and-time-value{color:var(--ink);-webkit-text-fi
 .xfer .row{grid-column:1/-1;display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
 /* narrower than 440px two names side by side are cut («Брокерский сч»): «Откуда» over «Куда», «⇄» on the right between them; the type stays 16px */
 @media (max-width:439px){.xfer{grid-template-columns:minmax(0,1fr) auto}.xfer .xswap{grid-row:span 2;align-self:center}}
+/* the two account cards (variant 4): always side by side, «⇄» in a circle between them */
+#xForm.xfer{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr);gap:10px 6px}
+#xForm .xacc{position:relative;align-items:center;text-align:center;gap:4px;padding:12px 8px;border:1px solid var(--line);border-radius:18px;color:var(--ink);cursor:pointer}
+#xForm .xacc .xcap{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+#xForm .xacc .am{width:40px;height:40px;margin:2px 0}
+#xForm .xacc .xnm{font-size:var(--fs-md);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#xForm .xacc .xbal{font-size:var(--fs-xs);color:var(--muted)}
+#xForm .xacc select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px}
+#xForm .xacc:has(select:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+#xForm .xacc:has(select[aria-invalid="true"]){border-color:var(--bad)}
+#xForm .xswap.ghost{grid-row:auto;align-self:center;width:34px;height:34px;min-height:34px;border-radius:50%;padding:0;font-size:16px;color:var(--accent)}
+#xForm .xafter{margin:-4px 0 0;font-size:var(--fs-xs);color:var(--muted)}
 .moneyacts{display:flex;justify-content:flex-end}
 .item.tr .amt{color:var(--muted)}
 input::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted)}
@@ -3539,24 +3551,39 @@ function bindAccSet(box){
 function xferForm(){
   const opt=sel=>WALLETS.map(w=>`<option value="${w.id}" ${sel===w.id?'selected':''}>${w.name}</option>`).join('');
   return `<form class="xfer" id="xForm" novalidate><div class="dp-head"><div class="dp-t"><b id="xT" tabindex="-1">Перевод между счетами</b></div><button type="button" class="dp-x" data-xclose aria-label="Закрыть">✕</button></div>
-    <label>Откуда<select id="xFrom">${opt(state.xfer.from)}</select></label>
+    ${xAcc('Откуда','xFrom',state.xfer.from,opt)}
     <button type="button" class="ghost xswap" id="xSwap" aria-label="Поменять местами">⇄</button>
-    <label>Куда<select id="xTo">${opt(state.xfer.to)}</select></label>
+    ${xAcc('Куда','xTo',state.xfer.to,opt)}
     <label class="full">Сумма<input id="xAmount" class="num" inputmode="decimal" placeholder="0" autocomplete="off" value="${esc(state.xfer.amount||'')}"></label>
+    <p class="full xafter" id="xAfter" aria-live="polite"></p>
     <label class="full">Комментарий<input id="xNote" maxlength="80" placeholder="Необязательно" autocomplete="off" value="${esc(state.xfer.note||'')}"></label>
     <p class="err full" role="alert" id="xErr" hidden></p>
     <div class="row"><button class="linkbtn" type="button" id="xCancel">Отмена</button><button class="primary" type="submit">Перевести</button></div>
     </form>`;
 }
+/* «Откуда» and «Куда» side by side (owner, 03.12.2026, variant 4): a card with the mark, the name and the balance; the select lies over it unseen,
+   so a tap opens the phone's own list and everything that read the select (same-account, overspend, errors) works as before */
+const xBal=id=>{const v=walletValue(id);return v===null?'остаток не вписан':money(v)};
+function xAcc(cap,id,sel,opt){return `<label class="xacc"><span class="xcap">${cap}</span><span class="am" aria-hidden="true">${accMark(sel)}</span><b class="xnm">${esc(WNAME[sel]||'')}</b><small class="xbal">${xBal(sel)}</small><select id="${id}" aria-label="${cap}">${opt(sel)}</select></label>`}
+/* the cards follow their selects; under the sum: what both accounts will hold after it */
+function xPaint(){
+  for(const id of ['xFrom','xTo']){const s=$(id), l=s?.closest('.xacc');if(!l)continue;
+    l.querySelector('.am').innerHTML=accMark(s.value);l.querySelector('.xnm').textContent=WNAME[s.value]||'';l.querySelector('.xbal').textContent=xBal(s.value)}
+  const f=$('xFrom')?.value, t=$('xTo')?.value, v=parseNum($('xAmount')?.value||''), a=$('xAfter');if(!a)return;
+  const after=(id,d)=>{const w=walletValue(id);return w===null?'':`${WNAME[id]} ${money(r2(w+d))}`};
+  const txt=f&&t&&f!==t&&v>0&&v<=MAX_ENTRY?[after(f,-v),after(t,v)].filter(Boolean).join(' · '):'';
+  a.textContent=txt?'После: '+txt:'';a.hidden=!txt;
+}
 function bindXfer(){
   $('xFrom').onchange=e=>state.xfer.from=e.target.value;
   $('xTo').onchange=e=>state.xfer.to=e.target.value;
+  [$('xFrom'),$('xTo')].forEach(x=>x.addEventListener('change',xPaint));xPaint();
   sameWatch($('xFrom'),$('xTo'),$('xErr'));
   /* «⇄»: the two accounts change places — as if both were picked by hand (the same change handlers; the overspend warning goes) */
   $('xSwap').onclick=()=>{const f=$('xFrom'),t=$('xTo'),a=f.value;f.value=t.value;t.value=a;[f,t].forEach(s=>s.dispatchEvent(new Event('change',{bubbles:true})))};
   $('xCancel').onclick=()=>{state.xferOpen=false;render()};
   /* typing the sum again takes the old message away (an overspend warning went with it already — overOff) */
-  $('xAmount').oninput=e=>{state.xfer.amount=e.target.value;$('xErr').hidden=true};
+  $('xAmount').oninput=e=>{state.xfer.amount=e.target.value;$('xErr').hidden=true;xPaint()};
   $('xNote').oninput=e=>state.xfer.note=e.target.value;
   const xb=$('xForm').querySelector('button[type=submit]');overWatch($('xForm'),xb,$('xErr'));
   $('xForm').onsubmit=async e=>{
