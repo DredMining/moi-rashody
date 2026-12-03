@@ -143,6 +143,9 @@ const ALFA = { custom: [{ id: 'aalfa01', name: 'Альфа', g: 'card', color: '
 const SPENT = [rec('2026-11-10', { type: 'out', cat: 'taxi', amount: 250, acc: 'aalfa01' })];
 const ED = (id, a) => `document.querySelector('[data-acced="${id}"]').click();await w(300);${a}await w(500);r.err=$('aeErr')?.textContent||'';`;
 const NAME = v => `const i=$('aeName');i.value=${JSON.stringify(v)};i.dispatchEvent(new Event('input',{bubbles:true}));$('aeForm').requestSubmit();`;
+// режим дрожания на «Деньгах», «−» у счёта id, в вопросе — первая кнопка («Удалить» или «Понятно»)
+const JIG = id => `jigW.on=true;jigW.redo();document.querySelector('#wallets [data-w="${id}"] .jx').click();await w(300);r.alert=document.querySelector('.ialert b')?.textContent.replace(/[  ]/g,' ');
+  document.querySelector('.ialert [data-n="0"]').click();await w(600);`;
 const SETS = [
   ['«+ Добавить карту» «Альфа»: появляется среди карт и в «Откуда?»', ACCSET([], {}), { custom: ['Альфа:card'], accs: ['Сбербанк', 'Т-Банк', 'ВТБ', 'Альфа', 'Наличка', 'Подушка'] },
     `document.querySelector('[data-accnew="card"]').click();await w(300);${NAME('Альфа')}await w(500);`],
@@ -152,12 +155,20 @@ const SETS = [
   ['пустой Т-Банк скрывается: пропал из «Откуда?»', ACCSET([], {}), { hidden: ['tbank'], inPick: false }, ED('tbank', `$('aeHide').click();`)],
   ['«Альфа» с записью не удаляется', ACCSET(SPENT, ALFA), { custom: ['Альфа:card'], err: 'По этому счёту есть записи — удалить нельзя, только скрыть.' }, ED('aalfa01', `$('aeDel').click();`)],
   // аудит 03.12: скрыт пустым, потом его трату удалили — на нём снова 500, «Всего денег» их видит (ВТБ 500 + Т-Банк 500)
-  ['скрытый Т-Банк, на котором снова 500 ₽: в списке и в «Всего денег»', ACCSET([], { hidden: ['tbank'] }, { tbank: { amount: 500, at: at('2026-11-01', 8) } }), { total: 1000, tbankRow: true }, null]
+  ['скрытый Т-Банк, на котором снова 500 ₽: в списке и в «Всего денег»', ACCSET([], { hidden: ['tbank'] }, { tbank: { amount: 500, at: at('2026-11-01', 8) } }), { total: 1000, tbankRow: true }, null],
+  // «−» на «Деньгах» (режим как на iPhone, аудит 03.12): с деньгами — не удаляет; с записями — прячет; пустой свой без записей — удаляет совсем
+  ['«−» у ВТБ с 500 ₽: не удаляет', ACCSET([], {}), { hidden: [], alert: 'На счёте «ВТБ» 500 ₽' }, JIG('vtb')],
+  ['«−» у «Альфы» с записью (остаток 0): прячет, записи на месте', ACCSET(SPENT, ALFA, { aalfa01: { amount: 250, at: at('2026-11-01', 8) } }), { custom: ['Альфа:card'], hidden: ['aalfa01'], alfaW: true }, JIG('aalfa01')],
+  ['«−» у пустой «Альфы» без записей: удаляет со счётом и остатком', ACCSET([], ALFA, { aalfa01: { amount: 0, at: at('2026-11-01', 8) } }), { custom: [], hidden: [], alfaW: false }, JIG('aalfa01')],
+  // «Категории»: два одинаковых названия не различить в «Итогах»
+  ['категорию «Бензин» не назвать «Такси»: такая уже есть', ACCSET([], {}), { err: 'Категория с таким названием уже есть.', catNames: {} },
+    `$('catSetOpen').click();await w(300);document.querySelector('[data-cated="fuel"]').click();await w(300);const i=$('ceName');i.value='такси';i.dispatchEvent(new Event('input',{bubbles:true}));$('ceForm').requestSubmit();await w(500);const e=$('ceErr');r.err=e&&!e.hidden?e.textContent:'';`]
 ];
 const SETACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), r=window.__r={};setTab('money');await w(200);$('accSetOpen').click();await w(300);${a}r.err=(r.err||'').replace(/[\u00a0\u202f]/g,' ');return 1`;
 const SETGOT = `const r=window.__r||{}, a=state.settings.accounts||{};return {...r,custom:(a.custom||[]).map(c=>c.name+':'+c.g),accs:ACCS.map(x=>x[1]),hidden:a.hidden||[],names:a.names||{},
   alfa:walletValue('aalfa01'),inTotal:WALLETS.some(x=>x.id==='aalfa01'),vtbName:WNAME.vtb,inPick:ACCS.some(x=>x[0]==='tbank'),
-  total:+$('moneyTotal').textContent.replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'),tbankRow:!!document.querySelector('#wallets [data-w="tbank"]')}`;
+  total:+$('moneyTotal').textContent.replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'),tbankRow:!!document.querySelector('#wallets [data-w="tbank"]'),
+  alfaW:!!state.settings.wallets?.aalfa01,catNames:state.settings.cats?.names||{}}`;
 const GGOT = `const r=window.__r||{}, x=state.items.find(i=>i.cat==='t_allow');return {...r,rec:x?[x.type,x.cat,x.scope,x.amount,x.acc,x.note]:null,amount:$('amount').value}`;
 // sums on screen keep their no-break spaces: read as plain ones
 const TGOT = `const r=repList().pop(), x=state.items.find(i=>['trip_left','trip_extra'].includes(i.cat)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '),

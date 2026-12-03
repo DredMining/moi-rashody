@@ -3628,6 +3628,8 @@ function bindCatEd(E){
   /* one write; «Отменить» puts back what was there. A failed save: the window stays as it was, and says why */
   const save=async reset=>{fresh();const c=JSON.parse(JSON.stringify(state.settings.cats||{})), id=E.cat||E.gh, k=E.cat?'names':'groups', def=E.cat?CAT0[id]:GH0[id];
     const nm=reset?'':accName($('ceName').value), prev=state.settings.cats;
+    /* two tiles with one name can't be told apart in «Итоги» and the edit form (as with accounts); the app's own two «Другое» stay */
+    if(E.cat&&nm&&nm!==def&&CATS.some(x=>x.id!==id&&x.name.toLowerCase()===nm.toLowerCase())){const r=$('ceErr');r.textContent='Категория с таким названием уже есть.';r.hidden=false;$('ceName').focus({preventScroll:true});return}
     c[k]={...c[k]};if(nm&&nm!==def)c[k][id]=nm;else delete c[k][id];
     if(E.cat){const ic=reset?ICON0[id]:E.ic??ICON[id];c.icons={...c.icons};if(ic!==ICON0[id])c.icons[id]=ic;else delete c.icons[id]}
     state.accEd=null;
