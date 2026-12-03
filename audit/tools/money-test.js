@@ -1,6 +1,6 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
-// оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, каждый на своём наборе записей;
+// оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получил» командировочные — 2, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -124,6 +124,18 @@ const TRIPS = [
     { lines: [['Выдано', 28500], ['Потрачено', 7500], ['Квартира', 7500], ['Напарник должен', 7500, 'Ислам · вернул 3 000 ₽, осталось 4 500 ₽'], ['Остаток — в доходы', 21000]],
       rec: ['trip_left', 21000], window: true }]
 ];
+// «+ Получил» на Итогах (03.12.2026): сумма (28 500 — можно поменять) → «Далее» → «Куда пришли?», счёт не выбран, комментария нет.
+// [что проверяем, набор, что ждём, [сумма в поле или null — не трогать, плитка]]
+const GETS = [
+  ['28 500 как есть → ВТБ: запись командировочных на ВТБ, без комментария', TS([], []),
+    { picked: 0, note: false, button: 'Записать +28 500 ₽ · ВТБ', rec: ['in', 't_allow', 'trip', 28500, 'vtb', ''], amount: '' }, [null, 'vtb']],
+  ['сумма изменена на 30 000,50 → Сбер', TS([], []), { picked: 0, note: false, button: 'Записать +30 000,50 ₽ · Сбербанк', rec: ['in', 't_allow', 'trip', 30000.5, 'sber', ''], amount: '' }, ['30000,5', 'sber']]
+];
+const GACT = ([v, acc]) => `const w=t=>new Promise(f=>setTimeout(f,t)), nb=s=>String(s).replace(/[\u00a0\u202f]/g,' '), r=window.__r={};
+  state.editing='allow';render();await w(200);if(${JSON.stringify(v)}!==null)$('aInput').value=${JSON.stringify(v)};$('aForm').requestSubmit();await w(300);
+  r.picked=document.querySelectorAll('#sheetBody [data-acc][aria-pressed="true"]').length;r.note=!!$('accNote');
+  document.querySelector('#sheetBody [data-acc="'+${JSON.stringify(acc)}+'"]').click();r.button=nb($('accGo').textContent);$('accGo').click();return 1`;
+const GGOT = `const r=window.__r||{}, x=state.items.find(i=>i.cat==='t_allow');return {...r,rec:x?[x.type,x.cat,x.scope,x.amount,x.acc,x.note]:null,amount:$('amount').value}`;
 // sums on screen keep their no-break spaces: read as plain ones
 const TGOT = `const r=repList().pop(), x=state.items.find(i=>['trip_left','trip_extra'].includes(i.cat)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '),
     num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.');
@@ -229,6 +241,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Счета и переводы', ACCOUNTS, AGOT, () => `state.recon={id:'sber',from:walletValue('sber'),to:48765.43};render();document.getElementById('rcAdd').click();return 1`);
   await block('Отчёт командировки', TRIPS.map(c => [...c, 'end']), TGOT, () => END);
   await block('Оплата и «Пересчитать» закята', ZPAY, ZPGOT, ZPACT);
+  await block('Командировочные «+ Получил»', GETS, GGOT, GACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -247,10 +260,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {

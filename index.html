@@ -305,6 +305,8 @@ button{cursor:pointer}
 #tripStat .tacts .linkbtn{font-size:12px;min-height:var(--h-m)}
 /* the trip window's field is one line high (in .wallet-edit a field normally stands in a row) */
 #tripWinHost .wmodal input{flex:none}
+/* «Получил командировочные»: the sum and «Далее» on one line, as in the window of an account */
+#tripWinHost .wmodal .row>input{flex:1 1 140px}
 /* The stats panels move like a horizontal gallery; vertical page scrolling stays native. */
 #viewStats,#statsViewport,#scroller.stats-swipe{touch-action:pan-y pinch-zoom}
 #statsViewport{width:100%;min-width:0;overflow:hidden;transition:height .28s cubic-bezier(.22,.61,.36,1)}
@@ -2011,8 +2013,6 @@ const ACCS=[['sber','Сбербанк'],['tbank','Т-Банк'],['vtb','ВТБ']
 const ACC_SHORT={tbank:'Т-Банк',sber:'Сбер',vtb:'ВТБ',pocket:'Наличка',cash:'Подушка',broker:'Брокер'};
 /* one name for an account: the full one in buttons and messages («Записать … · Сбербанк»); ACC_SHORT only on small tiles and chips */
 const ACC_NAME=Object.fromEntries(ACCS);
-/* командировочные come to Т-Банк («+ Пришли командировочные» on Итоги) */
-const TRIP_ACC='tbank';
 const isTrip=i=>i.scope==='trip'||['trip','tripin'].includes(catOf(i.cat).g);
 const cvar=id=>`var(--${catOf(id).c})`;
 const fmt=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
@@ -2919,7 +2919,7 @@ function renderTrip(trip){
   box.innerHTML=`${!got&&spent>0?`<span>Потрачено в командировке</span><b>${money(spent)}</b><small>командировочные не внесены</small>`
     :bal<0?`<span>Перерасход командировочных</span><b class="neg">${money(-bal)}</b>`:`<span>Осталось командировочных</span><b>${any?money(bal):'—'}</b>`}
     ${on?`<small>идёт с ${dayText(anchorDay({at:on}))}</small>`:''}${avail>0&&spent>0?`<div class="trows"><div class="tr2"><span>Выдано</span><b>${money(avail)}</b></div><div class="tr2"><span>Потрачено</span><b>${money(spent)}</b></div></div>`:''}
-    <div class="acts tacts"><button class="linkbtn" id="tEdit" aria-haspopup="dialog">${st?'Сверить':'Указать остаток'}</button><button class="linkbtn" id="tAllow" aria-haspopup="dialog" aria-label="Пришли командировочные">+ Пришли</button>${on?'<button class="linkbtn" id="tEnd" aria-label="Командировка закончилась">Закончилась</button>':'<button class="linkbtn" id="tBegin" aria-label="Командировка началась">Началась</button>'}${rb}</div>`;
+    <div class="acts tacts"><button class="linkbtn" id="tEdit" aria-haspopup="dialog">${st?'Сверить':'Указать остаток'}</button><button class="linkbtn" id="tAllow" aria-haspopup="dialog" aria-label="Получил командировочные">+ Получил</button>${on?'<button class="linkbtn" id="tEnd" aria-label="Командировка закончилась">Закончилась</button>':'<button class="linkbtn" id="tBegin" aria-label="Командировка началась">Началась</button>'}${rb}</div>`;
   rOn();
   /* a field gets the cursor only when he opens its form with a tap (never on a redraw), and the page doesn't move for it */
   $('tEdit').onclick=()=>{fresh();state.editing='trip';render();focusEmpty($('tInput'))};
@@ -2974,7 +2974,7 @@ function renderTrip(trip){
   /* «Указать остаток» / «+ Пришли командировочные»: a window over the page, high enough that the keyboard doesn't cover it */
   const win=(id,title,field,btn,note)=>`<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="${id}T"><div class="sheet-bg" data-tclose></div>
     <form class="wallet-edit" id="${id}Form" novalidate><div class="dp-head"><div class="dp-t"><b id="${id}T" tabindex="-1">${title}</b></div><button type="button" class="dp-x" data-tclose aria-label="Закрыть">✕</button></div>${field}<p class="err" role="alert" id="${id}Err" hidden></p>${note?`<p>${note}</p>`:''}
-    <div class="row"><button class="primary" type="submit">${btn}</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div></form></div>`;
+    ${btn?`<div class="row"><button class="primary" type="submit">${btn}</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`:''}</form></div>`;
   if(state.editing==='trip'){
     /* an overspend (his own money, counted in the limit) doesn't vanish with a typed balance: said here, and kept as «Докинул на командировку» */
     const ov=got&&bal<0?r2(-bal):0;
@@ -2993,18 +2993,16 @@ function renderTrip(trip){
   if(state.editing==='allow'){
     /* the last trip ended with his own money put in: money coming now may be for it — ticked at once only when surely so (lateTrip) */
     const {px,p0}=lateTrip();
-    host.insertAdjacentHTML('beforeend',win('a','Пришли командировочные на Т\u2011Банк',`<input id="aInput" class="num" inputmode="decimal" value="${TRIP_ALLOWANCE}" aria-label="Сумма командировочных">`
-      +(px?`<label class="echk"><input type="checkbox" id="aPast"${p0?' checked':''}>Это за прошлую командировку: закончилась ${dayText(anchorDay({at:+state.settings.tripEnd}))}, докинули из своих ${money(+px.amount)}</label>`:''),'Записать'));
+    /* the sum (28 500, changed by a tap) with «Далее» on its right — then «Куда пришли?»: the account tiles of a record, none picked,
+       no comment (owner, 03.12.2026) */
+    host.insertAdjacentHTML('beforeend',win('a','Получил командировочные',`<div class="row"><input id="aInput" class="num" inputmode="decimal" value="${TRIP_ALLOWANCE}" aria-label="Сумма командировочных"><button class="primary" type="submit">Далее</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`
+      +(px?`<label class="echk"><input type="checkbox" id="aPast"${p0?' checked':''}>Это за прошлую командировку: закончилась ${dayText(anchorDay({at:+state.settings.tripEnd}))}, докинули из своих ${money(+px.amount)}</label>`:''),''));
     $('aInput').oninput=()=>$('aErr').hidden=true;selIn($('aInput'));
-    $('aForm').onsubmit=async e=>{e.preventDefault();const day=today(), raw=$('aInput').value, v=parseNum(raw);if(!(v>0)||v>MAX_ENTRY){const er=$('aErr');er.textContent=v>MAX_ENTRY?BIG_ERR():raw.trim()&&isNaN(v)?NUM_ERR+'.':'Введите сумму больше нуля.';er.hidden=false;fieldErr($('aInput'),er);$('aInput').focus({preventScroll:true});return}
-      const r0={type:'in',amount:Math.round(v*100)/100,cat:'t_allow',scope:'trip',acc:TRIP_ACC,date:day,note:'',created:Date.now()};
-      /* that trip takes it as a record dated back into it does (pastTrip): its result and report follow in the same write —
-         only when its result is found, else the money would belong to no trip */
-      const tc=px&&$('aPast')?.checked?tripClosed({...r0,pastTrip:px.created||0}):null, tc0=tc&&{...tc}, rec=tc?{...r0,pastTrip:px.created||0}:r0, rp0=state.settings.tripReports;
-      state.editing=null;
-      try{const [id,tn]=await store.batch(o=>{const r=[o.add(rec),tc?tripCloseFix(o,tc,tripVal(rec)):''];if(tc)repFix(o,tc,null,rec);return r});
-        toast('Командировочные: '+money(v)+(tc?` · за прошлую командировку, её итог теперь ${tn}`:''),id?()=>store.batch(o=>{o.remove(id);if(tc0){closeBack(o,tc0);o.patchSettings({tripReports:rp0})}}):null)}
-      catch(x){reopen('allow','#aInput',raw);toast(saveErr(x))}};
+    $('aForm').onsubmit=e=>{e.preventDefault();const raw=$('aInput').value, v=parseNum(raw);if(!(v>0)||v>MAX_ENTRY){const er=$('aErr');er.textContent=v>MAX_ENTRY?BIG_ERR():raw.trim()&&isNaN(v)?NUM_ERR+'.':'Введите сумму больше нуля.';er.hidden=false;fieldErr($('aInput'),er);$('aInput').focus({preventScroll:true});return}
+      /* for the last trip (ticked): saveEntry puts it into that trip only when its result is found (opt.past) */
+      const past=px&&$('aPast')?.checked?px:null;
+      state.editing=null;render();toastOff();
+      state.pend={type:'in',scope:'trip',cat:'t_allow',amount:r2(v),word:'',date:today(),past,fromTrip:true};stepAcc()};
   }
   host.querySelectorAll('[data-tclose]').forEach(x=>x.onclick=()=>{fresh();state.editing=null;render()});
 }
@@ -3793,7 +3791,7 @@ function renderZakat(){
     const cards=['sber','tbank','vtb','pocket','cash'].filter(id=>!M.missing.includes(id)), pg=M.missing.includes('piggy')?null:r2(M.piggy(T));
     /* trip money left now (as «Осталось командировочных» on Итоги): counted with the cards while the trip goes on (his choice) — only said apart.
        Never more than the cards and cash hold (a balance typed lower, the trip's not checked since): the trip's own figure is said under it */
-    const tl=cards.includes(TRIP_ACC)?r2(tripBalance()):0, tv=r2(Math.min(tl,Math.max(0,cur.cash-(pg||0))));
+    const tl=cards.length?r2(tripBalance()):0, tv=r2(Math.min(tl,Math.max(0,cur.cash-(pg||0))));
     /* an account in minus counts as 0 (his own debt is not subtracted): said under its line, so the sum differs from «Деньги» for a reason */
     const ng=Object.fromEntries(M.neg(T).map(x=>[x.id,x.v])), negSub=ids=>{const l=ids.filter(id=>id in ng);
       return l.length?`${l.map(id=>`${WNAME[id]} ${money(ng[id])}`).join(', ')} в минусе — ${l.length>1?'считаются':'считается'} как 0: свои долги не вычитаются`:''};
@@ -5472,9 +5470,9 @@ function afterCat(labelDone){
   const p=state.pend;
   if(CAT[p.cat].custom&&!labelDone){stepLabel();return}
   if(p.type==='in'&&p.cat==='dividends'){saveEntry('broker');return}
-  /* командировочные come to Т-Банк, as «+ Пришли командировочные» on Итоги records them; the last trip closed before any of its money came
+  /* командировочные: «Куда пришли?» as on «+ Получил» on Итоги (owner, 03.12.2026). The last trip closed before any of its money came
      and nothing goes on since: they are for it (lateTrip) — as that window ticks it */
-  if(p.cat==='t_allow'){const l=lateTrip();saveEntry(TRIP_ACC,l.p0?{past:l.px}:{});return}
+  if(p.cat==='t_allow'){const l=lateTrip();p.past=l.p0?l.px:null}
   stepAcc();
 }
 /* account marks drawn here (no internet needed): Сбер green with a tick, Т-Банк yellow shield «Т», ВТБ blue, cash, a pillow */
@@ -5522,7 +5520,10 @@ function entryNote(p){const w=CAT[p.cat].custom?'':p.hit&&p.hit.id===p.cat?p.hit
 function stepAcc(){
   const p=state.pend;
   /* ‹ always: a wrong guess («победа» is not food) is changed right here */
-  sheetFrame(p.type==='in'?'Куда пришли?':'Откуда?',()=>CAT[p.cat].custom?stepLabel():stepCat());
+  /* from «+ Получил» on Итоги: no tiles to go back to — ✕ closes */
+  sheetFrame(p.type==='in'?'Куда пришли?':'Откуда?',p.fromTrip?null:()=>CAT[p.cat].custom?stepLabel():stepCat());
+  /* командировочные have no comment (owner, 03.12.2026) */
+  const nn=p.cat==='t_allow';
   /* the name typed for «Другое» only while «Другое» is picked (‹ back to the tiles keeps it for its field) */
   $('sheetSub').textContent+=' · '+(CAT[p.cat].custom&&p.label||CAT[p.cat].name);
   const sign=p.type==='in'?'+':'−';
@@ -5537,8 +5538,8 @@ function stepAcc(){
     <div class="ptwo" id="ptBox"${pt.on?'':' hidden'}><label>Имя напарника<input id="ptName" maxlength="60" autocomplete="off" enterkeyhint="next" value="${esc(pt.name)}" aria-describedby="ptErr"></label>
     <label>Его часть, ₽<input id="ptPart" class="num" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(pt.part)}" aria-describedby="ptErr ptHint"></label>
     <p class="err" role="alert" id="ptErr" hidden></p><p class="phint" id="ptHint"></p></div></div>`:'')
-    +`<input id="accNote" maxlength="80" enterkeyhint="done" placeholder="Комментарий — необязательно" autocomplete="off" aria-label="Комментарий" value="${esc(p.sheetNote)}">`);
-  $('accNote').oninput=e=>{p.sheetNote=e.target.value;p.noteTyped=true};
+    +(nn?'':`<input id="accNote" maxlength="80" enterkeyhint="done" placeholder="Комментарий — необязательно" autocomplete="off" aria-label="Комментарий" value="${esc(p.sheetNote)}">`));
+  if(!nn) $('accNote').oninput=e=>{p.sheetNote=e.target.value;p.noteTyped=true};
   /* Enter in a field: the iPhone keyboard goes (the field loses the focus) and the focus goes on to «Записать», not to the page's start;
      «Записать» not ready yet (no account picked, his part doesn't read) — to the account picked, else to the first one.
      Enter held down there: its repeats now reach «Записать» — a held key doesn't press it, a second press does */
@@ -5551,7 +5552,7 @@ function stepAcc(){
   const NAME_ERR='Впишите имя напарника.', er=pt&&$('ptErr'), hint=pt&&$('ptHint'), say1=t=>{er.textContent=t;er.hidden=!t;hint.hidden=!!t||!hint.textContent};
   const rf=bindAccPicker('accGo',acc=>{const v=pt?.on?part():null;
       return !pt?.on?`Записать ${sign}${money(p.amount)} · ${ACC_NAME[acc]}`:v?`Записать −${money(r2(p.amount-v))} · ${ACC_NAME[acc]} · + долг ${money(v)}`:`Записать · ${ACC_NAME[acc]}`},
-    acc=>saveEntry(acc,{note:$('accNote').value.trim(),partner:pt?.on?{name:pt.name.trim(),part:part()}:null}),
+    acc=>saveEntry(acc,{note:nn?'':$('accNote').value.trim(),partner:pt?.on?{name:pt.name.trim(),part:part()}:null,past:p.past,keepForm:p.fromTrip}),
     /* more than the account holds is asked about the whole sum: his part and the partner's both leave it */
     acc=>p.type==='out'&&!inAnchor({date:p.date,created:Date.now()},(state.settings.wallets||{})[acc])?p.amount:0,
     ()=>!pt?.on||!!part(),
