@@ -865,8 +865,8 @@ input.num::placeholder{font-family:var(--f-body)}
 #viewMoney .zline .zr2 b{font-size:15px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
 #viewMoney .zline .zr2:last-child b{font-size:16px;font-weight:600}
 #viewMoney .zline .zr2 b.neg{color:var(--bad)}
-.mfoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-/* «Деньги», внизу: Копия, Перевод, Счета — три равные кнопки в ряд */
+.mfoot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* «Деньги», внизу: Копия, Перевод, Счета, Категории — четыре равные кнопки, по две в ряд */
 .mrow{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:6px 8px;background:none;border:1px solid var(--line);border-radius:14px;color:var(--ink);font:inherit;font-size:var(--fs-md);font-weight:600;cursor:pointer}
 .mrow svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mrow .ml{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
@@ -888,6 +888,11 @@ input.num::placeholder{font-family:var(--f-body)}
 .accr em{font-style:normal;color:var(--accent)}
 .accr.add{color:var(--accent)}
 .accr.off span{color:var(--muted)}
+.accr .cic{font-size:20px;line-height:1;width:26px;text-align:center;flex:none}
+.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;max-height:208px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.icgrid button{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--inset);font-size:22px;line-height:1;padding:0;color:var(--muted)}
+.icgrid button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+#ceName{flex:none}
 .wallet-edit .accl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-top:4px}
 #aeName{flex:none}
 .accsw{display:flex;gap:10px;flex-wrap:wrap}
@@ -1813,7 +1818,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
     </section>
     <div class="wallets" id="wallets"></div>
     <button type="button" class="zline" id="zakatLine" hidden></button>
-    <div class="mfoot"><button type="button" class="mrow" id="bkOpen" aria-haspopup="dialog" title="Данные и копия"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ml">Копия<span id="bkLast"></span></span></button><div class="moneyacts" id="moneyActs"></div><button type="button" class="mrow" id="accSetOpen" aria-haspopup="dialog" aria-label="Настройки счетов"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="ml">Счета</span></button></div>
+    <div class="mfoot"><button type="button" class="mrow" id="bkOpen" aria-haspopup="dialog" title="Данные и копия"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ml">Копия<span id="bkLast"></span></span></button><div class="moneyacts" id="moneyActs"></div><button type="button" class="mrow" id="accSetOpen" aria-haspopup="dialog" aria-label="Настройки счетов"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="ml">Счета</span></button><button type="button" class="mrow" id="catSetOpen" aria-haspopup="dialog" aria-label="Категории: названия и значки"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="ml">Категории</span></button></div>
     <!-- «Данные и копия»: a window in the middle of the screen, the note on keeping a copy and the four buttons -->
     <div class="wmodal" id="bkModal" hidden role="dialog" aria-modal="true" aria-labelledby="bkT"><div class="sheet-bg" data-bkclose></div>
       <div class="bkpanel">
@@ -1920,19 +1925,19 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
       <div id="statsTrack" class="stats-track">
         <div class="stats-page" data-stat-page="out">
           <section id="breakdown" data-sv="out" aria-label="Куда ушли деньги" class="bdwrap">
-            <div class="bd" id="bdDaily"><h3>Повседневные</h3><div class="bars" id="barsDaily"></div></div>
-            <div class="bd" id="bdSep"><h3>Отдельно</h3><div class="bars" id="barsSep"></div></div>
+            <div class="bd" id="bdDaily"><h3 data-gh="daily">Повседневные</h3><div class="bars" id="barsDaily"></div></div>
+            <div class="bd" id="bdSep"><h3 data-gh="sep">Отдельно</h3><div class="bars" id="barsSep"></div></div>
           </section>
         </div>
         <div class="stats-page" data-stat-page="in">
           <section id="incomeBreakdown" data-sv="in" aria-labelledby="incH" class="bdwrap">
-            <h2 id="incH">Доходы по источникам</h2>
+            <h2 id="incH" data-gh="in">Доходы по источникам</h2>
             <div class="bd" id="bdIn"><div class="bars" id="barsIn"></div></div>
           </section>
         </div>
         <div class="stats-page" data-stat-page="trip">
           <section class="bdwrap" id="tripBreakdown" aria-label="Траты в командировке">
-            <div class="bd" id="bdTrip"><h3>Траты в командировке</h3><div class="bars" id="barsTrip"></div></div>
+            <div class="bd" id="bdTrip"><h3 data-gh="trip">Траты в командировке</h3><div class="bars" id="barsTrip"></div></div>
           </section>
           <section class="bdwrap" id="tripCard" data-sv="trip" aria-labelledby="tripH">
             <h2 id="tripH">Командировка</h2>
@@ -2041,6 +2046,20 @@ const LEGACY={ai:'subs',food:'grocery',cafe:'lunch',transport:'taxi',fun:'other'
 const ICON={bus:'🚌',taxi:'🚕',fuel:'⛽',lunch:'🍽️',clothing:'👕',leisure:'🎉',fine:'🚨',snack:'🥤',wb:'🛍️',grocery:'🛒',health:'💊',subs:'📱',family:'👨‍👩‍👦',broker:'📈',invest:'🪙',sadaqa:'🤲',zakat:'🌙',
   salary:'💼',stipend:'🎓',side:'🛠️',bonus:'🎁',dividends:'📊',interest:'💰',gift:'💝',trip_left:'🧳',trip_extra:'🧳',in_other:'➕',t_taxi:'🚕',t_grocery:'🛒',t_flat:'🏠',t_fuel:'⛽',t_other:'➕',t_allow:'✈️',other:'➕'};
 const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
+/* names and icons of his own («Деньги» → «Категории», settings.cats, owner, 03.12.2026): names {id}, icons {id}, groups — the headings
+   {daily, sep, in, trip}. The records keep the category's id, so old records show the new name; the words typed in «Учёт» stay as they were */
+const CAT0=Object.fromEntries(CATS.map(c=>[c.id,c.name])), ICON0={...ICON};
+const GH0={daily:'Повседневные',sep:'Отдельно',in:'Доходы по источникам',trip:'Траты в командировке'}, GH={...GH0};
+/* the icons to pick from (categories and accounts): only these are kept — nothing typed by hand gets into the page */
+const ICONS=[...new Set([...Object.values(ICON0),'🚗','🚆','✈️','🚲','🅿️','🍔','🍕','☕','🍰','🥩','🍎','🛍️','👟','💄','💇','🏋️','⚽','🎮','🎬','🎵','📚','✏️','💻','🔌','💡','🔧','🏠','🛋️','🧺','🐾','👶','🎂','💐','🕌','📿','❤️','🏥','🦷','💳','🏦','💵','💶','🪙','💎','🏷️','📦','🧾','🎯','⭐','🔥','🌿','☀️'])];
+let catSig=null;
+function applyCats(c=state.settings.cats||{}){
+  const sig=JSON.stringify(c);if(sig===catSig)return;catSig=sig;
+  const own=(o,k)=>o&&hasOwn(o,k)?o[k]:undefined;
+  for(const x of CATS){x.name=accName(own(c.names,x.id))||CAT0[x.id];const i=own(c.icons,x.id);ICON[x.id]=ICONS.includes(i)?i:ICON0[x.id]}
+  for(const g of Object.keys(GH0)) GH[g]=accName(own(c.groups,g))||GH0[g];
+  document.querySelectorAll('[data-gh]').forEach(h=>h.textContent=GH[h.dataset.gh]);
+}
 /* «Отдельно» in the owner's order (04.11.2026), on the tiles and in the edit form. CATS keeps its own: it also decides what a typed word picks */
 const SEP_ORDER=['sadaqa','family','broker','invest','zakat'];
 /* a category's place in that order: by group (personal spending, «Отдельно», income, trip), as CATS lists them («Отдельно» as SEP_ORDER), «Другое» last */
@@ -2079,10 +2098,10 @@ const accOk=c=>!!c&&typeof c.id==='string'&&/^a[0-9a-z]{4,16}$/.test(c.id)&&!!ac
 let accSig=null;
 function applyAccs(a=state.settings.accounts||{}){
   const sig=JSON.stringify(a);if(sig===accSig)return;accSig=sig;
-  const own=(o,k)=>o&&hasOwn(o,k)?o[k]:undefined, nm=a.names||{}, co=a.colors||{}, hid=a.hidden||[], gi=g=>ACC_G.findIndex(x=>x[0]===g);
+  const own=(o,k)=>o&&hasOwn(o,k)?o[k]:undefined, nm=a.names||{}, co=a.colors||{}, hid=a.hidden||[], gi=g=>ACC_G.findIndex(x=>x[0]===g), ic=id=>{const v=own(a.icons,id);return ICONS.includes(v)?v:''};
   const all=[...BASE_ACCS.map(b=>{const n=accName(own(nm,b.id)), c=own(co,b.id);
-      return {...b,name:n||b.name,short:n||b.short||b.name,gen:n?'':b.gen,acc:n?'':b.acc,renamed:!!n,color:ACC_COLORS.includes(c)?c:b.color}}),
-    ...(Array.isArray(a.custom)?a.custom:[]).filter(accOk).map(c=>({id:c.id,name:accName(c.name),short:accName(c.name),g:c.g,color:c.color,custom:1,renamed:1}))]
+      return {...b,name:n||b.name,short:n||b.short||b.name,gen:n?'':b.gen,acc:n?'':b.acc,renamed:!!n,color:ACC_COLORS.includes(c)?c:b.color,ic:ic(b.id)}}),
+    ...(Array.isArray(a.custom)?a.custom:[]).filter(accOk).map(c=>({id:c.id,name:accName(c.name),short:accName(c.name),g:c.g,color:c.color,custom:1,renamed:1,ic:ic(c.id)}))]
     .map((w,n)=>({w,n})).sort((x,y)=>gi(x.w.g)-gi(y.w.g)||x.n-y.n).map(x=>x.w);
   const put=(o,e)=>{for(const k of Object.keys(o))delete o[k];Object.assign(o,Object.fromEntries(e))};
   ALL_ACCS.splice(0,Infinity,...all);WALLETS.splice(0,Infinity,...all.filter(w=>!hid.includes(w.id)));
@@ -2582,6 +2601,7 @@ function render(){
   const fo=document.activeElement;
   /* one part that fails to draw (damaged saved data) doesn't leave the other tabs at «Загружаю…» */
   try{applyAccs()}catch(e){console.error(e)}
+  try{applyCats()}catch(e){console.error(e)}
   for(const f of [renderTabs,renderSys,scopeFollow,renderLedger,renderDebts]) try{f()}catch(e){console.error(e)}
   try{renderItemEditor()}catch(e){console.error(e)}
   if(fo&&fo!==document.body&&!fo.isConnected){const n=refind(fo);if(n&&n.getClientRects().length)n.focus({preventScroll:true})}
@@ -3410,7 +3430,7 @@ function renderWallets(){
   const part=ids=>{const v=ids.map(id=>V[id]).filter(x=>x!==null);return v.length?r2(v.reduce((a,b)=>a+b,0)):null};
   const tile=w=>{
     const v=V[w.id];
-    const name=`<span class="wn"${w.color?` style="--wc:${w.color}"`:''}>${w.name}${accHidden(w.id)?' · скрыт':''}</span>`;
+    const name=`<span class="wn"${w.color?` style="--wc:${w.color}"`:''}>${w.ic?`<span aria-hidden="true">${w.ic}</span>`:''}${w.name}${accHidden(w.id)?' · скрыт':''}</span>`;
     return v===null
       ?`<button class="wrow" data-w="${w.id}" aria-label="${w.name}: указать сумму">${name}<span class="wv"><b class="none">указать</b></span></button>`
       :`<button class="wrow" data-w="${w.id}" aria-label="${w.name}: ${money(v)}, изменить">${name}<span class="wv"><b${v<0?' class="neg"':''}>${kop(money(v))}</b></span></button>`;
@@ -3490,17 +3510,56 @@ function renderWallets(){
 /* ---------- «Настройки счетов» (owner, 03.12.2026) ----------
    A window in the middle of the screen: the groups closed, a tap opens one (it grows and shrinks); ✎ — the account's own window,
    «+ Добавить …» — a new one in that group. state.accSet {open:[groups]}; state.accEd {id} or {g} (new) and what is typed in it */
+/* «Категории» (owner, 03.12.2026): the same window as «Настройки счетов» (state.accSet.cats). A group's heading and each category's
+   name and icon; state.accEd {cat} or {gh} and what is picked in it */
+const CAT_GS=[['daily',c=>c.g==='daily'],['sep',c=>c.g==='sep'],['in',c=>c.g==='in'],['trip',c=>c.g==='trip'||c.g==='tripin']];
+function catSetHtml(){
+  const o=state.accSet.open;
+  const gs=CAT_GS.map(([g,f])=>{const l=CATS.filter(c=>f(c)&&!c.auto).sort((a,b)=>byRank(a.id,b.id)), on=o.includes(g);
+    return `<div class="accg${on?' open':''}"><button type="button" class="accg-h" data-accg="${g}" aria-expanded="${on}"><span>${esc(GH[g])}</span><small>${l.length}</small><b aria-hidden="true">›</b></button>
+      <div class="accg-b"><div><button type="button" class="accr add" data-cated="g:${g}">✎ Название раздела</button>${l.map(c=>`<button type="button" class="accr" data-cated="${c.id}" aria-label="${esc(c.name)}: изменить"><b class="cic" aria-hidden="true">${ICON[c.id]}</b><span>${esc(c.name)}${c.name!==CAT0[c.id]?`<small>было «${esc(CAT0[c.id])}»</small>`:''}</span><em aria-hidden="true">✎</em></button>`).join('')}</div></div></div>`}).join('');
+  return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="asT"><div class="sheet-bg" data-wclose></div><div class="wallet-edit accset"><div class="dp-head"><div class="dp-t"><b id="asT" tabindex="-1">Категории</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div><p>Названия и значки. Записи остаются в своих категориях.</p>${gs}<div class="row"><button class="primary" type="button" data-wclose>Готово</button></div></div></div>`;
+}
+/* the icons to pick: one pressed; with none — for an account, which may go without */
+const icGrid=(on,none)=>`<div class="icgrid" role="group" aria-label="Значок">${none?`<button type="button" data-ic="" aria-pressed="${!on}" aria-label="Без значка">—</button>`:''}${ICONS.map(i=>`<button type="button" data-ic="${i}" aria-pressed="${i===on}">${i}</button>`).join('')}</div>`;
+const icBind=(f,E)=>f.querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{E.ic=b.dataset.ic;f.querySelectorAll('[data-ic]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+function catEdHtml(){
+  const e=state.accEd, c=e.cat&&CAT[e.cat], def=c?CAT0[c.id]:GH0[e.gh], cur=c?c.name:GH[e.gh];
+  return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="aeT"><div class="sheet-bg" data-accback></div><form class="wallet-edit accset" id="ceForm" novalidate><div class="dp-head"><div class="dp-t"><b id="aeT" tabindex="-1">${c?'Категория':'Раздел'} «${esc(cur)}»</b></div><button type="button" class="dp-x" data-accback aria-label="Назад">✕</button></div>
+    <p class="accl">Название</p><input id="ceName" maxlength="24" autocomplete="off" placeholder="${esc(def)}" value="${esc(e.name??cur)}" aria-label="Название" aria-describedby="ceErr"><p>Пусто — вернётся «${esc(def)}».</p>
+    ${c?`<p class="accl">Значок</p>${icGrid(e.ic??ICON[c.id])}`:''}
+    <p class="err" role="alert" id="ceErr" hidden></p>
+    <div class="row"><button class="primary" type="submit">Сохранить</button><button class="linkbtn" type="button" data-accback>Отмена</button></div>
+    <div class="accdz"><button type="button" class="linkbtn" id="ceReset">Вернуть как было</button></div></form></div>`;
+}
+function bindCatEd(E){
+  const f=$('ceForm');if(!f)return;
+  $('ceName').oninput=e=>{E.name=e.target.value;$('ceErr').hidden=true};
+  icBind(f,E);
+  /* one write; «Отменить» puts back what was there. A failed save: the window stays as it was, and says why */
+  const save=async reset=>{fresh();const c=JSON.parse(JSON.stringify(state.settings.cats||{})), id=E.cat||E.gh, k=E.cat?'names':'groups', def=E.cat?CAT0[id]:GH0[id];
+    const nm=reset?'':accName($('ceName').value), prev=state.settings.cats;
+    c[k]={...c[k]};if(nm&&nm!==def)c[k][id]=nm;else delete c[k][id];
+    if(E.cat){const ic=reset?ICON0[id]:E.ic??ICON[id];c.icons={...c.icons};if(ic!==ICON0[id])c.icons[id]=ic;else delete c.icons[id]}
+    state.accEd=null;
+    if(await saveSettings({cats:c},true)) toast(reset?`«${def}» — как было`:`«${nm||def}» сохранено`,()=>saveSettings({cats:prev}));
+    else{state.accEd=E;render();const r=$('ceErr');if(r){r.textContent=saveErr(saveSettings.err);r.hidden=false}}};
+  f.onsubmit=e=>{e.preventDefault();save(false)};
+  $('ceReset').onclick=()=>save(true);
+}
 function accSetHtml(){
+  if(state.accSet.cats) return catSetHtml();
   const o=state.accSet.open;
   const gs=ACC_G.map(([g,h,one])=>{const l=ALL_ACCS.filter(w=>w.g===g), on=o.includes(g);
     return `<div class="accg${on?' open':''}"><button type="button" class="accg-h" data-accg="${g}" aria-expanded="${on}"><span>${h}</span><small>${l.filter(w=>!accHidden(w.id)).length}</small><b aria-hidden="true">›</b></button>
-      <div class="accg-b"><div>${l.map(w=>{const hid=accHidden(w.id);return `<button type="button" class="accr${hid?' off':''}" data-acced="${w.id}" aria-label="${w.name}${hid?', скрыт':''}: изменить"><i style="background:${w.color||'var(--muted)'}"></i><span>${w.name}${hid?'<small>скрыт</small>':''}</span><em aria-hidden="true">✎</em></button>`}).join('')}
+      <div class="accg-b"><div>${l.map(w=>{const hid=accHidden(w.id);return `<button type="button" class="accr${hid?' off':''}" data-acced="${w.id}" aria-label="${w.name}${hid?', скрыт':''}: изменить"><i style="background:${w.color||'var(--muted)'}"></i><span>${w.ic?w.ic+' ':''}${w.name}${hid?'<small>скрыт</small>':''}</span><em aria-hidden="true">✎</em></button>`}).join('')}
       <button type="button" class="accr add" data-accnew="${g}">+ Добавить ${one}</button></div></div></div>`}).join('');
   return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="asT"><div class="sheet-bg" data-wclose></div><div class="wallet-edit accset"><div class="dp-head"><div class="dp-t"><b id="asT" tabindex="-1">Настройки счетов</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div>${gs}<div class="row"><button class="primary" type="button" data-wclose>Готово</button></div></div></div>`;
 }
 function accEdHtml(){
+  if(state.accSet.cats) return catEdHtml();
   const e=state.accEd, w=e.id?ALL_ACCS.find(x=>x.id===e.id):null, base=w&&BASE_ACCS.find(b=>b.id===w.id), g=e.g||w.g, col=e.color||w?.color;
-  const gn=ACC_G.find(x=>x[0]===g), name=e.name??(w?w.name:''), hid=w&&accHidden(w.id);
+  const gn=ACC_G.find(x=>x[0]===g), name=e.name??(w?w.name:''), hid=w&&accHidden(w.id), ic=e.ic??(w?.ic||'');
   const sw=ACC_COLORS.map(c=>`<button type="button" data-acccol="${c}" style="background:${c}" aria-pressed="${c===col}" aria-label="Цвет ${c}"></button>`).join('');
   const grp=!base?`<p class="accl">Группа</p><div class="accseg" role="group" aria-label="Группа">${ACC_G.map(([k,h])=>`<button type="button" data-accgrp="${k}" aria-pressed="${k===g}">${h}</button>`).join('')}</div>`:'';
   const dz=!w?'':w.fixed?`<p>${w.id==='broker'?'Этот счёт нельзя скрыть: на него идут 10 % с дохода.':'Этот счёт нельзя скрыть: на него идут записи «Копильник».'}</p>`
@@ -3508,6 +3567,7 @@ function accEdHtml(){
   return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="aeT"><div class="sheet-bg" data-accback></div><form class="wallet-edit accset" id="aeForm" novalidate><div class="dp-head"><div class="dp-t"><b id="aeT" tabindex="-1">${w?`Счёт «${w.name}»`:'Новый счёт · '+gn[1].toLowerCase()}</b></div><button type="button" class="dp-x" data-accback aria-label="Назад">✕</button></div>
     <p class="accl">Название</p><input id="aeName" maxlength="24" autocomplete="off" placeholder="${base?base.name:'Например, Альфа'}" value="${esc(name)}" aria-label="Название" aria-describedby="aeErr">${base?`<p>Пусто — вернётся «${base.name}».</p>`:''}
     <p class="accl">Цвет</p><div class="accsw" role="group" aria-label="Цвет">${sw}</div>${grp}
+    <p class="accl">Значок</p>${icGrid(ic,true)}
     <p class="err" role="alert" id="aeErr" hidden></p>
     <div class="row"><button class="primary" type="submit">${w?'Сохранить':'Добавить'}</button><button class="linkbtn" type="button" data-accback>Отмена</button></div>${dz}</form></div>`;
 }
@@ -3517,16 +3577,19 @@ function bindAccSet(box){
   box.querySelectorAll('[data-accg]').forEach(b=>b.onclick=()=>{const g=b.dataset.accg, d=b.parentElement, on=!d.classList.contains('open');
     d.classList.toggle('open',on);b.setAttribute('aria-expanded',on);S.open=on?[...S.open,g]:S.open.filter(x=>x!==g)});
   box.querySelectorAll('[data-acced]').forEach(b=>b.onclick=()=>{fresh();state.accEd={id:b.dataset.acced};render()});
+  box.querySelectorAll('[data-cated]').forEach(b=>b.onclick=()=>{fresh();const v=b.dataset.cated;state.accEd=v.startsWith('g:')?{gh:v.slice(2)}:{cat:v};render();$('ceName')?.focus({preventScroll:true})});
   box.querySelectorAll('[data-accnew]').forEach(b=>b.onclick=()=>{fresh();const g=b.dataset.accnew;
     state.accEd={g,color:ACC_COLORS.find(c=>!ALL_ACCS.some(w=>w.color===c))||ACC_COLORS[5]};render();$('aeName')?.focus({preventScroll:true})});
   if(!E) return;
+  box.querySelectorAll('[data-accback]').forEach(b=>b.onclick=()=>{fresh();state.accEd=null;render()});
+  if(S.cats) return bindCatEd(E);
   const w=E.id?ALL_ACCS.find(x=>x.id===E.id):null, base=w&&BASE_ACCS.find(b=>b.id===w.id), f=$('aeForm'), er=$('aeErr');
   if(!f) return;
   const say=t=>{er.textContent=t;er.hidden=!t;$('aeName').setAttribute('aria-invalid',!!t)};
   $('aeName').oninput=e=>{E.name=e.target.value;say('')};
   f.querySelectorAll('[data-acccol]').forEach(b=>b.onclick=()=>{E.color=b.dataset.acccol;f.querySelectorAll('[data-acccol]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  icBind(f,E);
   f.querySelectorAll('[data-accgrp]').forEach(b=>b.onclick=()=>{E.g=b.dataset.accgrp;f.querySelectorAll('[data-accgrp]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-  box.querySelectorAll('[data-accback]').forEach(b=>b.onclick=()=>{fresh();state.accEd=null;render()});
   const cp=o=>JSON.parse(JSON.stringify(o||{}));
   /* one write; «Отменить» puts back what was there. A failed save: the window stays as it was, and says why */
   const done=async(next,msg,extra={})=>{const prev=state.settings.accounts, pw=state.settings.wallets;state.accEd=null;
@@ -3537,9 +3600,10 @@ function bindAccSet(box){
     const shown=nm||base.name;
     if(ALL_ACCS.some(x=>x.id!==E.id&&x.name.toLowerCase()===shown.toLowerCase())){say('Счёт с таким названием уже есть.');$('aeName').focus({preventScroll:true});return}
     if(!w){const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      a.custom=[...(Array.isArray(a.custom)?a.custom:[]),{id,name:nm,g:E.g,color:E.color||ACC_COLORS[5]}];done(a,`Счёт «${nm}» добавлен`);return}
+      a.custom=[...(Array.isArray(a.custom)?a.custom:[]),{id,name:nm,g:E.g,color:E.color||ACC_COLORS[5]}];if(E.ic)a.icons={...a.icons,[id]:E.ic};done(a,`Счёт «${nm}» добавлен`);return}
     if(w.custom) a.custom=(a.custom||[]).map(c=>c.id===w.id?{...c,name:nm,g:E.g||c.g,color:E.color||c.color}:c);
     else{a.names={...a.names};if(nm&&nm!==base.name)a.names[w.id]=nm;else delete a.names[w.id];if(E.color)a.colors={...a.colors,[w.id]:E.color}}
+    if('ic' in E){a.icons={...a.icons};if(E.ic)a.icons[w.id]=E.ic;else delete a.icons[w.id]}
     done(a,`Счёт «${shown}» сохранён`)};
   /* hidden only when there is no money on it: else it would leave «Всего денег» unseen */
   const empty=()=>{const v=walletValue(w.id);if(v!==null&&Math.abs(v)>=0.005){say(`На счёте ${money(v)}. Сначала переведите деньги на другой счёт.`);return false}return true};
@@ -3551,7 +3615,7 @@ function bindAccSet(box){
     if(!empty())return;
     if(!b.dataset.armed){b.dataset.armed=Date.now();b.textContent='Точно удалить?';return}
     if(Date.now()-b.dataset.armed<600)return;
-    const a=cp(state.settings.accounts), ws={...state.settings.wallets};a.custom=(a.custom||[]).filter(c=>c.id!==w.id);a.hidden=(a.hidden||[]).filter(x=>x!==w.id);delete ws[w.id];
+    const a=cp(state.settings.accounts), ws={...state.settings.wallets};a.custom=(a.custom||[]).filter(c=>c.id!==w.id);a.hidden=(a.hidden||[]).filter(x=>x!==w.id);if(a.icons)delete a.icons[w.id];delete ws[w.id];
     done(a,`Счёт «${w.name}» удалён`,{wallets:ws})};
 }
 function xferForm(){
@@ -4233,7 +4297,7 @@ function catOpts(type,scope,sel){
   const pool=poolFor(type,scope).filter(c=>!c.auto||c.id===sel), on=pool.some(c=>c.id===sel)?sel:pool.find(c=>c.id===SCOPE_TWIN[sel])?.id||'';
   const o=c=>`<option value="${c.id}" ${c.id===on?'selected':''}>${esc(c.name)}</option>`, sep=pool.filter(c=>c.g==='sep');
   return (on?'':'<option value="" selected disabled>Выберите</option>')+pool.filter(c=>c.g!=='sep').sort((a,b)=>!!a.custom-!!b.custom).map(o).join('')
-    +(sep.length?`<optgroup label="Отдельно">${[...SEP_ORDER,...sep.map(c=>c.id)].filter((id,n,a)=>a.indexOf(id)===n&&sep.some(c=>c.id===id)).map(id=>o(CAT[id])).join('')}</optgroup>`:'');
+    +(sep.length?`<optgroup label="${esc(GH.sep)}">${[...SEP_ORDER,...sep.map(c=>c.id)].filter((id,n,a)=>a.indexOf(id)===n&&sep.some(c=>c.id===id)).map(id=>o(CAT[id])).join('')}</optgroup>`:'');
 }
 function editRow(i){
   const t=typeOf(i), opt=(list,sel)=>list.map(([v,n])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(n)}</option>`).join('');
@@ -5221,6 +5285,7 @@ $('oweAddModal').querySelectorAll('[data-oweaddclose]').forEach(b=>b.onclick=clo
 /* the app's own accounts at once; his own come with the saved settings (render) */
 applyAccs({});
 $('accSetOpen').onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet={open:[]};state.accEd=null;render()};
+$('catSetOpen').onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet={open:[],cats:1};state.accEd=null;render()};
 $('debtForm').onsubmit=async e=>{
   e.preventDefault();
   const err=$('debtErr'), name=$('dName').value.trim(), amount=parseNum($('dAmount').value);
@@ -5610,15 +5675,15 @@ function sheetFrame(title,back){
   $('sheet').querySelector('.sheet-panel').scrollTop=0;
 }
 /* a category tile goes straight to the next step: a plain button, not a toggle */
-const tile=c=>`<button type="button" class="tile" data-pick="${c.id}" style="--c:${cvar(c.id)}"><span class="ic" aria-hidden="true">${ICON[c.id]||'•'}</span>${esc(c.custom?(state.pend.type==='in'?'Другой доход':'Другое'):c.name).replace(/ и /g,' и ').replace('Связь и подписки','Связь<br>и подписки')}</button>`;
+const tile=c=>`<button type="button" class="tile" data-pick="${c.id}" style="--c:${cvar(c.id)}"><span class="ic" aria-hidden="true">${ICON[c.id]||'•'}</span>${esc(c.name).replace(/ и /g,' и ').replace('Связь и подписки','Связь<br>и подписки')}</button>`;
 function stepCat(){
   const p=state.pend;
-  const groups=p.scope==='trip'?[['','trip']]:p.type==='in'?[['','in']]:[['','daily'],['Отдельно','sep']];
+  const groups=p.scope==='trip'?[['','trip']]:p.type==='in'?[['','in']]:[['','daily'],[GH.sep,'sep']];
   sheetFrame(p.type==='in'?'Что за доход?':'На что?',null);
   /* the tiles in the one fixed order (byRank, «Отдельно» as SEP_ORDER), «Другое» last */
   $('sheetBody').innerHTML=groups.map(([h,g])=>{
     const list=g==='sep'?SEP_ORDER.map(id=>CAT[id]):CATS.filter(c=>c.g===g&&!c.auto).sort((a,b)=>byRank(a.id,b.id));
-    return `${h?`<h3>${h}</h3>`:''}<div class="tiles">${list.map(c=>tile(c)).join('')}</div>`;
+    return `${h?`<h3>${esc(h)}</h3>`:''}<div class="tiles">${list.map(c=>tile(c)).join('')}</div>`;
   }).join('');
   $('sheetBody').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{p.cat=b.dataset.pick;afterCat()});
 }
@@ -6047,7 +6112,12 @@ function normBackup(d){
     set(a,'colors',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>isB(k)&&ACC_COLORS.includes(x))));
     set(a,'custom',c=>list(c,w).filter(accOk).map(x=>({id:x.id,name:accName(x.name),g:x.g,color:x.color})));
     set(a,'hidden',h=>list(h,w).filter(x=>typeof x==='string'&&x!=='broker'&&x!=='piggy'));
+    set(a,'icons',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>(isB(k)||/^a[0-9a-z]{4,16}$/.test(k))&&ICONS.includes(x))));
     return a});
+  /* his category names and icons: what doesn't read is left out */
+  set(st,'cats',v=>{const w='настроек категорий', c={...obj(v,w)}, nm=(o,ok)=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>ok(k)&&accName(x)).map(([k,x])=>[k,accName(x)]));
+    set(c,'names',o=>nm(o,k=>hasOwn(CAT0,k)));set(c,'groups',o=>nm(o,k=>hasOwn(GH0,k)));
+    set(c,'icons',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>hasOwn(CAT0,k)&&ICONS.includes(x))));return c});
   set(st,'tripStart',v=>anc(v,'остатка командировочных'));set(st,'brokerOwed',v=>anc(v,'долга себе на брокер'));
   set(st,'brokerPctHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.pct=N(h.pct,sw,'неверный процент на брокер');tm(h,['from'],sw);return h}));
   set(st,'zakat',v=>{const w='настроек закята', z={...obj(v,w)};
