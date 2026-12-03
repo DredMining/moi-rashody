@@ -852,6 +852,36 @@ input.num::placeholder{font-family:var(--f-body)}
 #viewMoney .zline .zr2 b.neg{color:var(--bad)}
 .mfoot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:0}
 .mfoot>.moneyacts{margin-left:auto}
+.mfoot>#accSetOpen{flex-basis:100%;display:flex;justify-content:center;font-size:var(--fs-sm);min-height:44px}
+/* «Настройки счетов»: in the middle of the screen; the groups open and close (they grow and shrink) */
+.wmodal.accmod{align-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.wmodal>.accset{max-height:100%;overflow-y:auto;overscroll-behavior:contain;margin:auto 0}
+.accg{border:1px solid var(--line);border-radius:14px;background:var(--inset);overflow:hidden;flex:none}
+.accg-h{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 14px;background:none;border:0;color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase;text-align:left}
+.accg-h span{flex:1}.accg-h small{color:var(--muted);font-weight:500;letter-spacing:0}
+.accg-h b{color:var(--accent);font-size:20px;line-height:1;transition:transform .25s ease}
+.accg.open .accg-h b{transform:rotate(90deg)}
+.accg-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.accg.open .accg-b{grid-template-rows:1fr}
+.accg-b>div{overflow:hidden;min-height:0}
+.accr{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 14px;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);font:inherit;font-size:15px;font-weight:500;text-align:left}
+.accr i{width:9px;height:9px;border-radius:50%;flex:none}
+.accr span{flex:1;min-width:0;overflow-wrap:anywhere}
+.accr small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.accr em{font-style:normal;color:var(--accent)}
+.accr.add{color:var(--accent)}
+.accr.off span{color:var(--muted)}
+.wallet-edit .accl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-top:4px}
+#aeName{flex:none}
+.accsw{display:flex;gap:10px;flex-wrap:wrap}
+.accsw button{width:34px;height:34px;border-radius:50%;border:0;padding:0}
+.accsw button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.accseg{display:flex;background:var(--inset);border-radius:10px;padding:3px}
+.accseg button{flex:1;min-height:36px;border:0;border-radius:8px;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:500}
+.accseg button[aria-pressed="true"]{background:var(--raised);color:var(--ink)}
+.accdz{display:flex;justify-content:space-between;gap:var(--sp-2);border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.accdz .del{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.accg-b,.accg-h b{transition:none}}
 .wmodal>.xfer{position:relative;width:min(440px,100%);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .18s ease-out}
 #bkOpen,.mfoot #xOpen{font-size:var(--fs-sm);min-height:44px}
 #bkLast{color:var(--muted);font-weight:400}
@@ -1767,7 +1797,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
     </section>
     <div class="wallets" id="wallets"></div>
     <button type="button" class="zline" id="zakatLine" hidden></button>
-    <div class="mfoot"><button type="button" class="linkbtn" id="bkOpen" aria-haspopup="dialog">Данные и копия<span id="bkLast"></span></button><div class="moneyacts" id="moneyActs"></div></div>
+    <div class="mfoot"><button type="button" class="linkbtn" id="bkOpen" aria-haspopup="dialog">Данные и копия<span id="bkLast"></span></button><div class="moneyacts" id="moneyActs"></div><button type="button" class="linkbtn" id="accSetOpen" aria-haspopup="dialog">⚙ Настройки счетов</button></div>
     <!-- «Данные и копия»: a window in the middle of the screen, the note on keeping a copy and the four buttons -->
     <div class="wmodal" id="bkModal" hidden role="dialog" aria-modal="true" aria-labelledby="bkT"><div class="sheet-bg" data-bkclose></div>
       <div class="bkpanel">
@@ -2007,12 +2037,49 @@ const catOf=id=>(hasOwn(CAT,id)&&CAT[id])||(hasOwn(LEGACY,id)&&CAT[LEGACY[id]])|
 /* «tr»: a transfer saved from «Учёт» by a version that spelled it so — read as the transfer it is */
 const typeOf=i=>i.type==='in'?'in':i.type==='transfer'||(i.type==='tr'&&i.from&&i.to)?'tr':i.type==='debt'?'debt':'out';
 const nameOf=i=>i.label||catOf(i.cat).name;
-/* one order of accounts everywhere (the sheet, «Деньги», the filter on «Записи», every list): Сбербанк, Т-Банк, ВТБ, Наличка, Подушка,
-   then Брокерский счёт and Копильник (WALLETS) */
-const ACCS=[['sber','Сбербанк'],['tbank','Т-Банк'],['vtb','ВТБ'],['pocket','Наличка'],['cash','Подушка']];
-const ACC_SHORT={tbank:'Т-Банк',sber:'Сбер',vtb:'ВТБ',pocket:'Наличка',cash:'Подушка',broker:'Брокер'};
-/* one name for an account: the full one in buttons and messages («Записать … · Сбербанк»); ACC_SHORT only on small tiles and chips */
-const ACC_NAME=Object.fromEntries(ACCS);
+/* the accounts. The app's own seven, then those he added on «Деньги» → «Настройки счетов» (settings.accounts, owner, 03.12.2026):
+   names / colors — his own for any of them; hidden — gone from every list (only with nothing on it), its records keep its name;
+   custom — [{id,name,g,color}]. One order everywhere (the sheet, «Деньги», the filter on «Записи», every list): by group — cards, cash,
+   savings — the app's own first. Брокерский счёт and Копильник (fixed) are never hidden: the 10 % and «Копильник» records go there */
+const ACC_G=[['card','Карты','карту'],['cash','Наличные','наличные'],['save','Накопления','накопление']];
+const ACC_COLORS=['#3DBE79','#E6BE55','#5B9BFF','#EEF1F6','#C4A7FF','#FF8A5B','#4FD1C5','#C34E6C'];
+const BASE_ACCS=[
+  {id:'sber',name:'Сбербанк',short:'Сбер',g:'card',color:'var(--sber)',gen:'со Сбербанка'},
+  {id:'tbank',name:'Т-Банк',g:'card',color:'var(--tbank)',gen:'с Т-Банка'},
+  {id:'vtb',name:'ВТБ',g:'card',color:'var(--vtb)',gen:'с ВТБ'},
+  {id:'pocket',name:'Наличка',g:'cash',color:'var(--pocket)',gen:'с Налички',acc:'Наличку'},
+  {id:'cash',name:'Подушка',g:'cash',color:'var(--pillow)',gen:'с Подушки',acc:'Подушку'},
+  {id:'broker',name:'Брокерский счёт',short:'Брокер',g:'save',gen:'с Брокерского счёта',fixed:1},
+  {id:'piggy',name:'Копильник',g:'save',gen:'с Копильника',fixed:1}
+];
+/* ALL_ACCS: every account, hidden ones too (old records name them); WALLETS: the ones in the lists; ACCS: [id, name] of those a record
+   is picked from (no Брокерский счёт / Копильник — money gets there by a transfer); ACC_SHORT: on small tiles and chips */
+const ALL_ACCS=[], WALLETS=[], ACCS=[], ACC_SHORT={}, ACC_NAME={}, WNAME={}, WFROM={}, WTO={}, ZAKAT_ACCS=[];
+const accHidden=id=>(state.settings.accounts?.hidden||[]).includes(id);
+/* a name as it is kept and shown: no characters that mean something in a page, 24 at most (it fits a tile) */
+const accName=s=>typeof s==='string'?s.replace(/[<>&"'`]/g,'').replace(/\s+/g,' ').trim().slice(0,24):'';
+/* an account of his own as it may be kept: its id never one of the app's own nor a part of every object */
+const accOk=c=>!!c&&typeof c.id==='string'&&/^a[0-9a-z]{4,16}$/.test(c.id)&&!!accName(c.name)&&ACC_G.some(([g])=>g===c.g)&&ACC_COLORS.includes(c.color);
+let accSig=null;
+function applyAccs(a=state.settings.accounts||{}){
+  const sig=JSON.stringify(a);if(sig===accSig)return;accSig=sig;
+  const own=(o,k)=>o&&hasOwn(o,k)?o[k]:undefined, nm=a.names||{}, co=a.colors||{}, hid=a.hidden||[], gi=g=>ACC_G.findIndex(x=>x[0]===g);
+  const all=[...BASE_ACCS.map(b=>{const n=accName(own(nm,b.id)), c=own(co,b.id);
+      return {...b,name:n||b.name,short:n||b.short||b.name,gen:n?'':b.gen,acc:n?'':b.acc,renamed:!!n,color:ACC_COLORS.includes(c)?c:b.color}}),
+    ...(Array.isArray(a.custom)?a.custom:[]).filter(accOk).map(c=>({id:c.id,name:accName(c.name),short:accName(c.name),g:c.g,color:c.color,custom:1,renamed:1}))]
+    .map((w,n)=>({w,n})).sort((x,y)=>gi(x.w.g)-gi(y.w.g)||x.n-y.n).map(x=>x.w);
+  const put=(o,e)=>{for(const k of Object.keys(o))delete o[k];Object.assign(o,Object.fromEntries(e))};
+  ALL_ACCS.splice(0,Infinity,...all);WALLETS.splice(0,Infinity,...all.filter(w=>!hid.includes(w.id)));
+  ACCS.splice(0,Infinity,...WALLETS.filter(w=>!w.fixed).map(w=>[w.id,w.name]));
+  ZAKAT_ACCS.splice(0,Infinity,...all.filter(w=>w.id!=='broker').map(w=>w.id));
+  put(ACC_SHORT,all.map(w=>[w.id,w.short]));put(ACC_NAME,all.map(w=>[w.id,w.name]));put(WNAME,all.map(w=>[w.id,w.name]));
+  /* «со Сбербанка», «с Налички» / «на Наличку»; a name of his own: «со счёта «Альфа»» — its case is not known */
+  put(WFROM,all.map(w=>[w.id,w.gen||`со счёта «${w.name}»`]));put(WTO,all.map(w=>[w.id,'на '+(w.acc||(w.renamed?`счёт «${w.name}»`:w.name))]));
+  /* the forms on «Долги» list the accounts too: drawn again, the account picked stays (gone — the first one) */
+  for(const [id,def,none] of [['oAcc','tbank','Не зачислять — уже учтено'],['dAcc','cash','Не списывать — уже учтено']]){const s=$(id);if(!s)continue;
+    const v=s.options.length?s.value:def;s.innerHTML=[...ACCS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`),`<option value="">${none}</option>`].join('');
+    s.value=v===''||ACCS.some(([k])=>k===v)?v:(ACCS[0]?.[0]||'')}
+}
 const isTrip=i=>i.scope==='trip'||['trip','tripin'].includes(catOf(i.cat).g);
 const cvar=id=>`var(--${catOf(id).c})`;
 const fmt=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
@@ -2498,6 +2565,7 @@ function render(){
   /* a redraw that replaces the focused button (the save landing a moment later draws the zakat window again) puts the focus on its new copy */
   const fo=document.activeElement;
   /* one part that fails to draw (damaged saved data) doesn't leave the other tabs at «Загружаю…» */
+  try{applyAccs()}catch(e){console.error(e)}
   for(const f of [renderTabs,renderSys,scopeFollow,renderLedger,renderDebts]) try{f()}catch(e){console.error(e)}
   try{renderItemEditor()}catch(e){console.error(e)}
   if(fo&&fo!==document.body&&!fo.isConnected){const n=refind(fo);if(n&&n.getClientRects().length)n.focus({preventScroll:true})}
@@ -3218,24 +3286,10 @@ function limSheet(edit){
   $('sheet').querySelector('.sheet-panel').scrollTop=0;
 }
 
-/* Money on hand: cards and cash are typed by hand; broker and piggy bank start from a typed amount and grow with entries added after it */
-const WALLETS=[
-  {id:'sber',name:'Сбербанк',color:'var(--sber)'},
-  {id:'tbank',name:'Т-Банк',color:'var(--tbank)'},
-  {id:'vtb',name:'ВТБ',color:'var(--vtb)'},
-  {id:'pocket',name:'Наличка',color:'var(--pocket)'},
-  {id:'cash',name:'Подушка',color:'var(--pillow)'},
-  {id:'broker',name:'Брокерский счёт'},
-  {id:'piggy',name:'Копильник'}
-];
 const WHELP='Впишите, сколько там сейчас. Дальше сумма будет меняться сама: доходы и расходы с этого счёта и переводы. Записи с более ранней датой считаются уже учтёнными в ней.';
-const WNAME=Object.fromEntries(WALLETS.map(w=>[w.id,w.name]));
 /* an account's name, '' for one the app doesn't know (a hand-made copy) — never a part of every object («constructor», «toString») */
 const wName=x=>hasOwn(WNAME,x)?WNAME[x]:'';
-const WGEN={tbank:'Т-Банка',sber:'Сбербанка',vtb:'ВТБ',pocket:'Налички',cash:'Подушки',broker:'Брокерского счёта',piggy:'Копильника'};
-/* «со Сбербанка», «с Налички» / «на Наличку», «на Подушку» — an account after a preposition in toasts */
-const WACC={pocket:'Наличку',cash:'Подушку'};
-const fromAcc=id=>WGEN[id]?(id==='sber'?'со ':'с ')+WGEN[id]:'', toAcc=id=>WNAME[id]?'на '+(WACC[id]||WNAME[id]):'';
+const fromAcc=id=>hasOwn(WFROM,id)?WFROM[id]:'', toAcc=id=>hasOwn(WTO,id)?WTO[id]:'';
 /* savings accounts: a typed amount that differs is a change in value, not income or spending */
 const SAVE_ACCS=['broker','piggy'];
 /* start amount + every record after it: its own account, transfers, and money sent to broker / piggy bank */
@@ -3294,7 +3348,7 @@ function walletValue(id,upTo,base){
    What a typed balance already holds (dated before the day it was typed) takes nothing; the old version gives its money back */
 function overdraw(nw,old){
   const ws=state.settings.wallets||{};
-  for(const {id} of WALLETS){const a=ws[id];if(!a||typeof a.amount!=='number')continue;
+  for(const {id} of ALL_ACCS){const a=ws[id];if(!a||typeof a.amount!=='number')continue;
     const eff=i=>i&&!inAnchor(i,a)?walletDelta(i,id):0, d=r2(eff(nw)-eff(old));
     if(d<0){const v=walletValue(id);if(r2(v+d)<0)return {id,v,after:r2(v+d)}}}
   return null;
@@ -3315,7 +3369,7 @@ const dayText=s=>s.slice(0,4)===String(now.getFullYear())?shortDate.format(isoTo
 /* the typed balances that already hold this record (it is dated before the day they were typed) — said in the toast, so a balance that doesn't move is no surprise.
    old (a changed record, called after the save): a new date took it into such a balance or out of it — the balance moved by itself, so its new sum is said too */
 const heldNote=(i,old)=>{const ws=state.settings.wallets||{}, end=+state.settings.tripEnd||0, st=tripAnc(state.settings.tripStart,end), ed=end&&anchorDay({at:end});
-  return WALLETS.filter(w=>ws[w.id]&&typeof ws[w.id].amount==='number'&&walletDelta(i,w.id)).map(w=>{const a=ws[w.id], h=inAnchor(i,a), t=`${WGEN[w.id]} от ${dayText(anchorDay(a))}`, v=old&&walletDelta(old,w.id)&&inAnchor(old,a)!==h?` — ${w.name} теперь ${money(walletValue(w.id))}`:'';
+  return ALL_ACCS.filter(w=>ws[w.id]&&typeof ws[w.id].amount==='number'&&walletDelta(i,w.id)).map(w=>{const a=ws[w.id], h=inAnchor(i,a), t=`${fromAcc(w.id).replace(/^со? /,'')} от ${dayText(anchorDay(a))}`, v=old&&walletDelta(old,w.id)&&inAnchor(old,a)!==h?` — ${w.name} теперь ${money(walletValue(w.id))}`:'';
     return h?` · уже в остатке ${t}${v}`:v?` · больше не входит в остаток ${t}${v}`:''}).join('')
     +(!isTrip(i)||(i.created||0)<=end||inPast(i)?'':st&&inAnchor(i,st)?` · уже в остатке командировочных от ${dayText(anchorDay(st))}`
     /* dated before the last trip ended, saved after, and that trip has no result record left (pastTripOf): it goes to the trip going on now.
@@ -3344,9 +3398,11 @@ function renderWallets(){
   };
   const W=Object.fromEntries(WALLETS.map(w=>[w.id,w]));
   /* nothing typed yet: one line on what to do, right above the accounts */
-  let html=(vals.length?'':'<p class="whint">Нажмите на счёт и впишите, сколько там сейчас — дальше сумма будет меняться сама.</p>')+[['Карты',['sber','tbank','vtb']],['Наличные',['pocket','cash']],['Накопления',['broker','piggy']]]
+  let html=(vals.length?'':'<p class="whint">Нажмите на счёт и впишите, сколько там сейчас — дальше сумма будет меняться сама.</p>')+ACC_G.map(([g,h])=>[h,WALLETS.filter(w=>w.g===g).map(w=>w.id)]).filter(([,ids])=>ids.length)
     .map(([h,ids])=>{const g=part(ids);return `<div class="wgroup"><div class="whead"><h3>${h}</h3>${g===null?'':`<b>${kop(money(g))}</b>`}</div><div class="wlist" style="--n:${ids.length}">${ids.map(id=>tile(W[id])).join('')}</div></div>`}).join('');
   const ed=WALLETS.find(w=>state.editing==='w-'+w.id);
+  /* «Настройки счетов»: the list, or one account's window in its place */
+  if(state.accSet&&!ed&&!state.recon) html+=state.accEd?accEdHtml():accSetHtml();
   if(ed){
     const cur=walletValue(ed.id);
     html+=`<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="wT"><div class="sheet-bg" data-wclose></div><form class="wallet-edit" id="wForm"><div class="dp-head"><div class="dp-t"><b id="wT" tabindex="-1">${ed.name}</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div><p>${WHELP}</p><div class="row"><input id="wInput" class="num" inputmode="decimal" placeholder="Сумма, ₽" value="${cur===null||cur<0?'':vIn(cur)}" aria-label="${ed.name}" aria-describedby="wErr"><button class="primary" type="submit">Сохранить</button><button class="linkbtn" type="button" id="wCancel">Отмена</button></div><p class="err" role="alert" id="wErr" hidden></p></form></div>`;
@@ -3385,7 +3441,8 @@ function renderWallets(){
   $('moneyActs').querySelectorAll('[data-xclose]').forEach(b=>b.onclick=()=>{state.xferOpen=false;render()});
   if($('xOpen')) $('xOpen').onclick=()=>{fresh();state.xfer.amount=0;state.xfer.note='';state.xferOpen=true;render();$('xAmount')?.focus({preventScroll:true});inView($('xForm'))};
   if(state.xferOpen) bindXfer();
-  box.querySelectorAll('[data-wclose]').forEach(b=>b.onclick=()=>{fresh();state.editing=null;state.recon=null;render()});
+  box.querySelectorAll('[data-wclose]').forEach(b=>b.onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet=null;state.accEd=null;render()});
+  if(state.accSet) bindAccSet(box);
   box.querySelectorAll('.wrow').forEach(b=>b.onclick=()=>{fresh();state.editing=state.editing==='w-'+b.dataset.w?null:'w-'+b.dataset.w;render();focusEmpty($('wInput'))});
   if(ed){
     /* the window closes (or the check question opens) and the next account's row comes up under the finger (fresh) */
@@ -3411,6 +3468,73 @@ function renderWallets(){
 }
 
 /* ---------- transfers between own accounts ---------- */
+/* ---------- «Настройки счетов» (owner, 03.12.2026) ----------
+   A window in the middle of the screen: the groups closed, a tap opens one (it grows and shrinks); ✎ — the account's own window,
+   «+ Добавить …» — a new one in that group. state.accSet {open:[groups]}; state.accEd {id} or {g} (new) and what is typed in it */
+function accSetHtml(){
+  const o=state.accSet.open;
+  const gs=ACC_G.map(([g,h,one])=>{const l=ALL_ACCS.filter(w=>w.g===g), on=o.includes(g);
+    return `<div class="accg${on?' open':''}"><button type="button" class="accg-h" data-accg="${g}" aria-expanded="${on}"><span>${h}</span><small>${l.filter(w=>!accHidden(w.id)).length}</small><b aria-hidden="true">›</b></button>
+      <div class="accg-b"><div>${l.map(w=>{const hid=accHidden(w.id);return `<button type="button" class="accr${hid?' off':''}" data-acced="${w.id}" aria-label="${w.name}${hid?', скрыт':''}: изменить"><i style="background:${w.color||'var(--muted)'}"></i><span>${w.name}${hid?'<small>скрыт</small>':''}</span><em aria-hidden="true">✎</em></button>`}).join('')}
+      <button type="button" class="accr add" data-accnew="${g}">+ Добавить ${one}</button></div></div></div>`}).join('');
+  return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="asT"><div class="sheet-bg" data-wclose></div><div class="wallet-edit accset"><div class="dp-head"><div class="dp-t"><b id="asT" tabindex="-1">Настройки счетов</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div>${gs}<div class="row"><button class="primary" type="button" data-wclose>Готово</button></div></div></div>`;
+}
+function accEdHtml(){
+  const e=state.accEd, w=e.id?ALL_ACCS.find(x=>x.id===e.id):null, base=w&&BASE_ACCS.find(b=>b.id===w.id), g=e.g||w.g, col=e.color||w?.color;
+  const gn=ACC_G.find(x=>x[0]===g), name=e.name??(w?w.name:''), hid=w&&accHidden(w.id);
+  const sw=ACC_COLORS.map(c=>`<button type="button" data-acccol="${c}" style="background:${c}" aria-pressed="${c===col}" aria-label="Цвет ${c}"></button>`).join('');
+  const grp=!base?`<p class="accl">Группа</p><div class="accseg" role="group" aria-label="Группа">${ACC_G.map(([k,h])=>`<button type="button" data-accgrp="${k}" aria-pressed="${k===g}">${h}</button>`).join('')}</div>`:'';
+  const dz=!w?'':w.fixed?`<p>${w.id==='broker'?'Этот счёт нельзя скрыть: на него идут 10 % с дохода.':'Этот счёт нельзя скрыть: на него идут записи «Копильник».'}</p>`
+    :`<div class="accdz"><button type="button" class="linkbtn" id="aeHide">${hid?'Вернуть в списки':'Скрыть счёт'}</button>${w.custom?'<button type="button" class="linkbtn del" id="aeDel">Удалить</button>':''}</div><p>${w.custom?'Удалить можно счёт без записей. ':''}Скрытый счёт пропадает из списков, его записи остаются.</p>`;
+  return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="aeT"><div class="sheet-bg" data-accback></div><form class="wallet-edit accset" id="aeForm" novalidate><div class="dp-head"><div class="dp-t"><b id="aeT" tabindex="-1">${w?`Счёт «${w.name}»`:'Новый счёт · '+gn[1].toLowerCase()}</b></div><button type="button" class="dp-x" data-accback aria-label="Назад">✕</button></div>
+    <p class="accl">Название</p><input id="aeName" maxlength="24" autocomplete="off" placeholder="${base?base.name:'Например, Альфа'}" value="${esc(name)}" aria-label="Название" aria-describedby="aeErr">${base?`<p>Пусто — вернётся «${base.name}».</p>`:''}
+    <p class="accl">Цвет</p><div class="accsw" role="group" aria-label="Цвет">${sw}</div>${grp}
+    <p class="err" role="alert" id="aeErr" hidden></p>
+    <div class="row"><button class="primary" type="submit">${w?'Сохранить':'Добавить'}</button><button class="linkbtn" type="button" data-accback>Отмена</button></div>${dz}</form></div>`;
+}
+function bindAccSet(box){
+  const S=state.accSet, E=state.accEd;
+  /* a group opens and closes in place: no redraw, so it grows and shrinks */
+  box.querySelectorAll('[data-accg]').forEach(b=>b.onclick=()=>{const g=b.dataset.accg, d=b.parentElement, on=!d.classList.contains('open');
+    d.classList.toggle('open',on);b.setAttribute('aria-expanded',on);S.open=on?[...S.open,g]:S.open.filter(x=>x!==g)});
+  box.querySelectorAll('[data-acced]').forEach(b=>b.onclick=()=>{fresh();state.accEd={id:b.dataset.acced};render()});
+  box.querySelectorAll('[data-accnew]').forEach(b=>b.onclick=()=>{fresh();const g=b.dataset.accnew;
+    state.accEd={g,color:ACC_COLORS.find(c=>!ALL_ACCS.some(w=>w.color===c))||ACC_COLORS[5]};render();$('aeName')?.focus({preventScroll:true})});
+  if(!E) return;
+  const w=E.id?ALL_ACCS.find(x=>x.id===E.id):null, base=w&&BASE_ACCS.find(b=>b.id===w.id), f=$('aeForm'), er=$('aeErr');
+  if(!f) return;
+  const say=t=>{er.textContent=t;er.hidden=!t;$('aeName').setAttribute('aria-invalid',!!t)};
+  $('aeName').oninput=e=>{E.name=e.target.value;say('')};
+  f.querySelectorAll('[data-acccol]').forEach(b=>b.onclick=()=>{E.color=b.dataset.acccol;f.querySelectorAll('[data-acccol]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  f.querySelectorAll('[data-accgrp]').forEach(b=>b.onclick=()=>{E.g=b.dataset.accgrp;f.querySelectorAll('[data-accgrp]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+  box.querySelectorAll('[data-accback]').forEach(b=>b.onclick=()=>{fresh();state.accEd=null;render()});
+  const cp=o=>JSON.parse(JSON.stringify(o||{}));
+  /* one write; «Отменить» puts back what was there. A failed save: the window stays as it was, and says why */
+  const done=async(next,msg,extra={})=>{const prev=state.settings.accounts, pw=state.settings.wallets;state.accEd=null;
+    if(await saveSettings({accounts:next,...extra},true)) toast(msg,()=>saveSettings({accounts:prev,...('wallets' in extra?{wallets:pw}:{})}));
+    else{state.accEd=E;render();const r=$('aeErr');if(r){r.textContent=saveErr(saveSettings.err);r.hidden=false}}};
+  f.onsubmit=e=>{e.preventDefault();fresh();const nm=accName($('aeName').value), a=cp(state.settings.accounts);
+    if(!nm&&!base){say('Впишите название.');$('aeName').focus({preventScroll:true});return}
+    const shown=nm||base.name;
+    if(ALL_ACCS.some(x=>x.id!==E.id&&x.name.toLowerCase()===shown.toLowerCase())){say('Счёт с таким названием уже есть.');$('aeName').focus({preventScroll:true});return}
+    if(!w){const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      a.custom=[...(Array.isArray(a.custom)?a.custom:[]),{id,name:nm,g:E.g,color:E.color||ACC_COLORS[5]}];done(a,`Счёт «${nm}» добавлен`);return}
+    if(w.custom) a.custom=(a.custom||[]).map(c=>c.id===w.id?{...c,name:nm,g:E.g||c.g,color:E.color||c.color}:c);
+    else{a.names={...a.names};if(nm&&nm!==base.name)a.names[w.id]=nm;else delete a.names[w.id];if(E.color)a.colors={...a.colors,[w.id]:E.color}}
+    done(a,`Счёт «${shown}» сохранён`)};
+  /* hidden only when there is no money on it: else it would leave «Всего денег» unseen */
+  const empty=()=>{const v=walletValue(w.id);if(v!==null&&Math.abs(v)>=0.005){say(`На счёте ${money(v)}. Сначала переведите деньги на другой счёт.`);return false}return true};
+  if($('aeHide')) $('aeHide').onclick=()=>{fresh();const hid=accHidden(w.id);if(!hid&&!empty())return;const a=cp(state.settings.accounts);
+    a.hidden=hid?(a.hidden||[]).filter(x=>x!==w.id):[...(a.hidden||[]),w.id];done(a,hid?`«${w.name}» снова в списках`:`«${w.name}» скрыт. Вернуть — в «Настройках счетов»`)};
+  /* only an account of his own, with no records: «Точно удалить?» first, a second tap (not the same quick double tap) deletes */
+  if($('aeDel')) $('aeDel').onclick=e=>{const b=e.currentTarget;
+    if(state.items.some(i=>i.acc===w.id||i.from===w.id||i.to===w.id)){say('По этому счёту есть записи — удалить нельзя, только скрыть.');return}
+    if(!empty())return;
+    if(!b.dataset.armed){b.dataset.armed=Date.now();b.textContent='Точно удалить?';return}
+    if(Date.now()-b.dataset.armed<600)return;
+    const a=cp(state.settings.accounts), ws={...state.settings.wallets};a.custom=(a.custom||[]).filter(c=>c.id!==w.id);a.hidden=(a.hidden||[]).filter(x=>x!==w.id);delete ws[w.id];
+    done(a,`Счёт «${w.name}» удалён`,{wallets:ws})};
+}
 function xferForm(){
   const opt=sel=>WALLETS.map(w=>`<option value="${w.id}" ${sel===w.id?'selected':''}>${w.name}</option>`).join('');
   return `<form class="xfer" id="xForm" novalidate><div class="dp-head"><div class="dp-t"><b id="xT" tabindex="-1">Перевод между счетами</b></div><button type="button" class="dp-x" data-xclose aria-label="Закрыть">✕</button></div>
@@ -3461,7 +3585,6 @@ function bindXfer(){
    reliable debts owed to him every year; doubtful debts count toward nisab but their zakat is paid when the money comes back, for every year;
    his own debts are not subtracted, unpaid zakat of past years is. All of it lives in settings.zakat and on debts (doubtful) — no record changes. */
 const ZAKAT_PCT='2,5%', ZAKAT_RATE=0.025, NISAB_G={silver:595,gold:85}, METAL={silver:'серебра',gold:'золота'}, METAL_BY={silver:'серебру',gold:'золоту'};
-const ZAKAT_ACCS=['sber','tbank','vtb','pocket','cash','piggy'];
 const zset=()=>state.settings.zakat||{};
 const zMetal=z=>z.metal==='gold'?'gold':'silver';
 const addDays=(s,n)=>{const d=isoToDate(s);d.setDate(d.getDate()+n);return iso(d)};
@@ -3509,13 +3632,14 @@ function cumBy(map){const ds=Object.keys(map).sort(),cs=[];let c=0;for(const d o
 /* everything zakat needs to know about any past day, built once per change of records, debts or balances */
 let zMemo=null;
 function zModel(){
-  const key=[state.items,state.items.length,state.debts,state.debts.length,state.settings.wallets,state.settings.zakat?.paidFrom,state.settings.zakat?.paidCut,iso(now)];
+  const key=[state.items,state.items.length,state.debts,state.debts.length,state.settings.wallets,state.settings.accounts,state.settings.zakat?.paidFrom,state.settings.zakat?.paidCut,iso(now)];
   if(zMemo&&zMemo.key.every((x,i)=>x===key[i])) return zMemo.m;
   const m=zBuild();zMemo={key,m};return m;
 }
 function zBuild(){
   const ws=state.settings.wallets||{}, bases=[], missing=[];
-  for(const id of ZAKAT_ACCS){const w=ws[id];if(w&&typeof w.amount==='number')bases.push(id);else missing.push(id)}
+  /* a hidden account with no balance typed is not missing: there is nothing to type for it */
+  for(const id of ZAKAT_ACCS){const w=ws[id];if(w&&typeof w.amount==='number')bases.push(id);else if(!accHidden(id))missing.push(id)}
   /* broker: one value, the account on «Деньги» (the zakat settings write the same one) */
   const wb=ws.broker&&typeof ws.broker.amount==='number'?ws.broker:null;
   if(wb)bases.push('broker');else missing.push('broker');
@@ -3788,7 +3912,7 @@ function renderZakat(){
     /* why the sum is what it is */
     const bMiss=M.missing.includes('broker'), miss=M.missing.map(id=>WNAME[id]);
     /* only the accounts typed in on «Деньги»; Копильник on its own line, as it is there */
-    const cards=['sber','tbank','vtb','pocket','cash'].filter(id=>!M.missing.includes(id)), pg=M.missing.includes('piggy')?null:r2(M.piggy(T));
+    const cards=ZAKAT_ACCS.filter(id=>id!=='piggy'&&!M.missing.includes(id)&&!(accHidden(id)&&!(state.settings.wallets||{})[id])), pg=M.missing.includes('piggy')?null:r2(M.piggy(T));
     /* trip money left now (as «Осталось командировочных» on Итоги): counted with the cards while the trip goes on (his choice) — only said apart.
        Never more than the cards and cash hold (a balance typed lower, the trip's not checked since): the trip's own figure is said under it */
     const tl=cards.length?r2(tripBalance()):0, tv=r2(Math.min(tl,Math.max(0,cur.cash-(pg||0))));
@@ -4066,7 +4190,8 @@ function catSheet(c,k,list,pm){
 }
 
 
-const EDIT_ACCS=()=>[...ACCS,['broker','Брокерский счёт'],['piggy','Копильник']];
+/* every account in the lists, and the record's own one even when hidden: a change keeps it */
+const EDIT_ACCS=cur=>ALL_ACCS.filter(w=>w.id===cur||!accHidden(w.id)).map(w=>[w.id,w.name]);
 /* categories of the edit form, in the order of the sheet: no service ones (the record's own stays), «Другое» last, «Отдельно» apart.
    Switching Личное/Командировка keeps the twin category (Такси ↔ Такси в командировке); nothing fits — he picks one */
 const SCOPE_TWIN={taxi:'t_taxi',grocery:'t_grocery',fuel:'t_fuel',other:'t_other',t_taxi:'taxi',t_grocery:'grocery',t_fuel:'fuel',t_other:'other'};
@@ -4079,9 +4204,9 @@ function catOpts(type,scope,sel){
 function editRow(i){
   const t=typeOf(i), opt=(list,sel)=>list.map(([v,n])=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(n)}</option>`).join('');
   let f=`<label>Сумма<input name="amount" class="num" inputmode="decimal" value="${vIn(+i.amount||0)}" autocomplete="off"></label><label>Дата<input name="date" type="date" max="${esc(i.date>iso(now)?i.date:iso(now))}" value="${esc(i.date)}"></label>`;
-  if(t==='tr') f+=`<label>Откуда<select name="from">${opt(EDIT_ACCS(),i.from)}</select></label><label>Куда<select name="to">${opt(EDIT_ACCS(),i.to)}</select></label>
+  if(t==='tr') f+=`<label>Откуда<select name="from">${opt(EDIT_ACCS(i.from),i.from)}</select></label><label>Куда<select name="to">${opt(EDIT_ACCS(i.to),i.to)}</select></label>
     <label class="full">Комментарий<input name="note" value="${esc(i.note||'')}" maxlength="80"></label>`;
-  else if(t==='debt'){const d=recDebt(i);f+=`<label class="full">${({back:'Куда вернули',in:'На какой счёт пришли',pay:'С какого счёта отдали'})[i.dir]||'С какого счёта дали'}<select name="acc">${opt(EDIT_ACCS(),i.acc)}</select></label>`
+  else if(t==='debt'){const d=recDebt(i);f+=`<label class="full">${({back:'Куда вернули',in:'На какой счёт пришли',pay:'С какого счёта отдали'})[i.dir]||'С какого счёта дали'}<select name="acc">${opt(EDIT_ACCS(i.acc),i.acc)}</select></label>`
     +(d?`<small class="full" style="color:var(--muted);font-size:12px">Долг на вкладке «Долги» изменится вместе с записью: ${esc(d.name)}</small>`:'')}
   else{
     const cur=catOf(i.cat), sc=isTrip(i)?'trip':'own', sg=(k,v,n,on)=>`<button type="button" data-${k}="${v}" aria-pressed="${on}">${n}</button>`;
@@ -4091,7 +4216,7 @@ function editRow(i){
     f+=`${lock?'':`<div class="full eseg"><div class="seg" role="group" aria-label="Тип записи">${sg('et','out','Расход',t==='out')+sg('et','in','Доход',t==='in')}</div><div class="seg" role="group" aria-label="Чьи деньги">${sg('es','own','Личное',sc==='own')+sg('es','trip','Командировка',sc==='trip')}</div></div>`}
       <label${lock?' class="full"':''}>Категория<select name="cat"${lock?` disabled><option value="${cur.id}" selected>${esc(cur.name)}</option>`:`>${catOpts(t==='in'?'in':'out',sc,cur.id)}`}</select></label>
       ${fd?`<small class="full" style="color:var(--muted);font-size:12px">Долг на вкладке «Долги» изменится вместе с записью: ${esc(fd.name)}</small>`:''}
-      ${lock?'':`<label><span data-accl>${t==='in'?'Куда пришли':'Откуда'}</span><select name="acc"><option value="">не указан</option>${opt(EDIT_ACCS(),i.acc)}</select></label>`}
+      ${lock?'':`<label><span data-accl>${t==='in'?'Куда пришли':'Откуда'}</span><select name="acc"><option value="">не указан</option>${opt(EDIT_ACCS(i.acc),i.acc)}</select></label>`}
       <label class="full" data-lbl ${cur.custom?'':'hidden'}><span data-lblt>${t==='in'?'Что за доход':'На что потратили'}</span><input name="label" value="${esc(i.label||'')}" maxlength="40"></label>
       <label class="full">Комментарий<input name="note" value="${esc(i.note||'')}" maxlength="80"></label>`;
     /* the trip this record belongs to has ended (or, for a personal record, the one it would go to as «Командировка»): its result is a record
@@ -4233,7 +4358,7 @@ function bindEdits(root){
 }
 /* tap the amount → «Изменить / Удалить» under the row */
 /* account name in the account's own colour, so you see at a glance where the money went from */
-const accTag=id=>{const w=WALLETS.find(x=>x.id===id);return w?`<span class="acct"${w.color?` style="color:${w.color}"`:''}>${esc(ACC_SHORT[id]||w.name)}</span>`:''};
+const accTag=id=>{const w=ALL_ACCS.find(x=>x.id===id);return w?`<span class="acct"${w.color?` style="color:${w.color}"`:''}>${esc(ACC_SHORT[id]||w.name)}</span>`:''};
 /* «вчера» / «12 октября» / «12 октября 2025» */
 const relDay=s=>{const y=new Date(now);y.setDate(y.getDate()-1);return s===iso(y)?'вчера':dayText(s)};
 /* showDate (Последние записи): a record not for today says its day, so a backdated one doesn't look like today's */
@@ -4353,7 +4478,7 @@ const listEmpty=(af,sf)=>`<div class="empty"><p>${af||sf?'Записей с та
 /* those records day by day */
 function listHtml(shown,af){
   const groups={};shown.forEach(i=>(groups[i.date]??=[]).push(i));
-  const afW=af&&WALLETS.find(w=>w.id===af), afT=afW?` title="${esc('Движение по счёту «'+afW.name+'»')}"`:'';
+  const afW=af&&ALL_ACCS.find(w=>w.id===af), afT=afW?` title="${esc('Движение по счёту «'+afW.name+'»')}"`:'';
   return Object.entries(groups).map(([d,arr])=>{
     /* the day's sums are exactly the signed rows shown: personal ones, then trip ones in the trip colour */
     const tot=(p,tr)=>r2(arr.filter(i=>isTrip(i)===tr).reduce((a,i)=>{const v=rowDelta(i,af);return a+(p?Math.max(v,0):Math.max(-v,0))},0)),
@@ -4372,7 +4497,7 @@ function renderList(items){
   /* made once, then only marked: its capsule (.sv-cap) glides from button to button (segCap) */
   const sfx=$('scopeFilter');if(!sfx.querySelector('[data-sf]'))sfx.innerHTML='<span class="sv-cap" aria-hidden="true"></span>'+SF.map(([v,n])=>`<button type="button" data-sf="${v}">${n}</button>`).join('');
   sfx.querySelectorAll('[data-sf]').forEach(b=>{b.setAttribute('aria-pressed',String((histTo??sf)===b.dataset.sf));b.onclick=()=>histGo(SF.findIndex(([v])=>v===b.dataset.sf))});segCap(sfx);
-  $('accFilter').innerHTML=[['','Все счета'],...ACCS.map(([id])=>[id,ACC_SHORT[id]]),['broker','Брокер'],['piggy','Копильник']].map(([id,n])=>`<button type="button" class="chip" data-af="${id}" aria-pressed="${(af||'')===id}">${n}</button>`).join('');
+  $('accFilter').innerHTML=[['','Все счета'],...ALL_ACCS.filter(w=>w.id===af||!accHidden(w.id)).map(w=>[w.id,w.short])].map(([id,n])=>`<button type="button" class="chip" data-af="${id}" aria-pressed="${(af||'')===id}">${esc(n)}</button>`).join('');
   $('accFilter').querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{state.accFilter=b.dataset.af||null;render()});
   const shown=listShown(items,sf,af);
   if(!state.ready){list.innerHTML='<div class="empty"><p>Загружаю записи…</p></div>';return}
@@ -4709,7 +4834,7 @@ const debtRecs=d=>state.items.filter(i=>i.debt?i.debt===d.id:recDebt(i)===d);
 /* what taking these records away does to the typed balances: a record already inside a balance typed later doesn't move it, one after it does —
    so a loan typed into a balance and its return after it don't cancel out. «Сбербанк станет 15 000 ₽», or '' */
 const recsShift=recs=>{const ws=state.settings.wallets||{};
-  return WALLETS.filter(w=>ws[w.id]&&typeof ws[w.id].amount==='number').map(w=>[w,r2(-recs.reduce((a,i)=>a+(inAnchor(i,ws[w.id])?0:walletDelta(i,w.id)),0))])
+  return ALL_ACCS.filter(w=>ws[w.id]&&typeof ws[w.id].amount==='number').map(w=>[w,r2(-recs.reduce((a,i)=>a+(inAnchor(i,ws[w.id])?0:walletDelta(i,w.id)),0))])
     .filter(([,v])=>Math.abs(v)>=0.005).map(([w,v])=>`${w.name} станет ${money(r2(walletValue(w.id)+v))}`).join(', ')};
 /* the «закят с долга» its returns and its садака brought: with them gone it goes too (as delItem does for one return) */
 const debtZx=d=>(zset().extra||[]).filter(x=>x.debt===d.id);
@@ -5028,7 +5153,6 @@ function bindDebtEdit(list){
   });
 }
 $('oDate').value=iso(now);$('oDate').max=iso(now);
-$('oAcc').innerHTML=[...ACCS.map(([v,n])=>`<option value="${v}" ${v==='tbank'?'selected':''}>${n}</option>`),'<option value="">Не зачислять — уже учтено</option>'].join('');
 $('oweForm').onsubmit=async e=>{
   e.preventDefault();
   const err=$('oweErr'), name=$('oName').value.trim(), amount=parseNum($('oAmount').value);
@@ -5054,7 +5178,9 @@ $('debtAddOpen').onclick=()=>{refreshToday();fresh();$('debtAddModal').hidden=fa
 $('debtAddModal').querySelectorAll('[data-debtaddclose]').forEach(b=>b.onclick=closeDebtAddModal);
 $('oweAddOpen').onclick=()=>{refreshToday();fresh();$('oweAddModal').hidden=false;dlgSync()};
 $('oweAddModal').querySelectorAll('[data-oweaddclose]').forEach(b=>b.onclick=closeOweAddModal);
-$('dAcc').innerHTML=[...ACCS.map(([v,n])=>`<option value="${v}" ${v==='cash'?'selected':''}>${n}</option>`),'<option value="">Не списывать — уже учтено</option>'].join('');
+/* the app's own accounts at once; his own come with the saved settings (render) */
+applyAccs({});
+$('accSetOpen').onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet={open:[]};state.accEd=null;render()};
 $('debtForm').onsubmit=async e=>{
   e.preventDefault();
   const err=$('debtErr'), name=$('dName').value.trim(), amount=parseNum($('dAmount').value);
@@ -5373,8 +5499,8 @@ let dlgStack=[], dlgInert=[], lastTap=null;
 document.addEventListener('click',e=>{const b=e.target.closest?.('button,[role="button"],summary');if(b)lastTap={el:b,t:performance.now()}},true);
 function dlgOpen(){
   const bk=$('bkModal'), da=$('debtAddModal'), oa=$('oweAddModal'), de=document.querySelector('.wmodal[data-debt-editor]'), xm=document.querySelector('#moneyActs .wmodal'), ie=document.querySelector('.wmodal[data-item-edit]');
-  const w=document.querySelector('#wallets .wmodal'), zf=document.querySelector('#zakatForm .wmodal'), dp=document.querySelector('#debtList .wmodal:not([data-debt-editor])'), op=document.querySelector('#oweList .wmodal:not([data-debt-editor])'), tw=document.querySelector('#tripWinHost .wmodal');
-  return [w&&{k:state.recon?'recon':'w',el:w},dp&&dp.getClientRects().length&&{k:'debt:'+state.openDebt,el:dp},op&&op.getClientRects().length&&{k:'owe:'+state.openOwe,el:op},de&&{k:'debtEdit',el:de},tw&&tw.getClientRects().length&&{k:'trip:'+state.editing,el:tw},!$('zakatSheet').hidden&&{k:'zakat',el:$('zakatSheet')},zf&&{k:'zform',el:zf},!$('sheet').hidden&&{k:'sheet',el:$('sheet')},!da.hidden&&{k:'debtAdd',el:da},!oa.hidden&&{k:'oweAdd',el:oa},!bk.hidden&&{k:'bk',el:bk},xm&&{k:'xfer',el:xm},ie&&{k:'itemEdit',el:ie}].filter(Boolean);
+  const w=document.querySelector('#wallets .wmodal:last-child')||document.querySelector('#wallets .wmodal'), zf=document.querySelector('#zakatForm .wmodal'), dp=document.querySelector('#debtList .wmodal:not([data-debt-editor])'), op=document.querySelector('#oweList .wmodal:not([data-debt-editor])'), tw=document.querySelector('#tripWinHost .wmodal');
+  return [w&&{k:state.recon?'recon':state.accEd?'accEd':state.accSet&&!state.editing?'accSet':'w',el:w},dp&&dp.getClientRects().length&&{k:'debt:'+state.openDebt,el:dp},op&&op.getClientRects().length&&{k:'owe:'+state.openOwe,el:op},de&&{k:'debtEdit',el:de},tw&&tw.getClientRects().length&&{k:'trip:'+state.editing,el:tw},!$('zakatSheet').hidden&&{k:'zakat',el:$('zakatSheet')},zf&&{k:'zform',el:zf},!$('sheet').hidden&&{k:'sheet',el:$('sheet')},!da.hidden&&{k:'debtAdd',el:da},!oa.hidden&&{k:'oweAdd',el:oa},!bk.hidden&&{k:'bk',el:bk},xm&&{k:'xfer',el:xm},ie&&{k:'itemEdit',el:ie}].filter(Boolean);
 }
 /* the same button drawn again (the page redraws its lists): found by its id or its data-… */
 const refind=o=>{if(!o||o.isConnected)return o;if(o.id)return $(o.id);const a=[...o.attributes].find(x=>x.name.startsWith('data-'));
@@ -5411,7 +5537,7 @@ function closeOweAddModal(){const m=$('oweAddModal');if(m.hidden)return;m.hidden
 document.addEventListener('keydown',e=>{
   const top=dlgOpen().pop();if(!top)return;
   if(e.key==='Escape'){e.preventDefault();
-    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer'){state.xferOpen=false;render()}else if(top.k==='sheet')closeSheet();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()}
+    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer'){state.xferOpen=false;render()}else if(top.k==='sheet')closeSheet();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;render()}else if(top.k==='accSet'){state.accSet=null;render()}else{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()}
     return}
   if(e.key!=='Tab')return;
   /* the trip report comes up with the message of «Командировка закончилась»: its «Отменить» is in the round too (the message lies outside
@@ -5483,12 +5609,15 @@ const ACC_MARK={
   pocket:'<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x="3" y="10" width="34" height="20" rx="4" fill="#3BAA5C"/><rect x="7" y="14" width="26" height="12" rx="2" fill="none" stroke="#D8F3DF" stroke-width="1.6"/><circle cx="20" cy="20" r="4" fill="#D8F3DF"/></svg>',
   cash:'<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M6 13c0-3 2-5 5-5 3 1 15 1 18 0 3 0 5 2 5 5-1 4-1 10 0 14 0 3-2 5-5 5-3-1-15-1-18 0-3 0-5-2-5-5 1-4 1-10 0-14z" fill="#B79CFF"/><path d="M12 14c5 1 11 1 16 0M12 26c5-1 11-1 16 0" fill="none" stroke="#EDE5FF" stroke-width="1.6" stroke-linecap="round"/></svg>'
 };
-const PICK_ACCS=ACCS.map(([id])=>id);
+/* an account of his own (or one he renamed — «ВТБ» is not the bank any more): a circle in its colour with its first letter */
+const accMark=id=>{const w=ALL_ACCS.find(x=>x.id===id);if(w&&!w.renamed&&ACC_MARK[id])return ACC_MARK[id];
+  const c=w?.color||'#A79DA2', l=esc((w?.name||'?').trim().charAt(0).toUpperCase());
+  return `<svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="${esc(c)}"/><text x="20" y="26.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="18" fill="#111">${l}</text></svg>`};
 /* pick an account: all tiles alike, the one tapped shows big in the middle, nothing is saved until «Записать» */
 function accPicker(go,label,extra=''){
   return `<div class="accsel" aria-live="polite"><span class="accsel-empty">Выберите счёт</span></div>
-    <div class="tiles accs">${PICK_ACCS.map(id=>{const v=walletValue(id);
-      return `<button type="button" class="tile" data-acc="${id}" aria-pressed="false"><span class="am" aria-hidden="true">${ACC_MARK[id]}</span><span class="nm">${ACC_SHORT[id]}</span><small${v<0?' class="neg"':''}>${v===null?'':money(v).replace(/\u00a0(?=\d)/g,' ')}</small></button>`}).join('')}</div>
+    <div class="tiles accs">${ACCS.map(([id])=>{const v=walletValue(id);
+      return `<button type="button" class="tile" data-acc="${id}" aria-pressed="false"><span class="am" aria-hidden="true">${accMark(id)}</span><span class="nm">${esc(ACC_SHORT[id])}</span><small${v<0?' class="neg"':''}>${v===null?'':money(v).replace(/\u00a0(?=\d)/g,' ')}</small></button>`}).join('')}</div>
     ${extra}<div class="sheet-go"><p class="err accwarn" role="alert" hidden></p><button type="button" class="submit" id="${go}" disabled>${label}</button></div>`;
 }
 /* outAmt(acc): what the record takes from that account — 0 for income or for a backdated record its typed balance already holds;
@@ -5502,7 +5631,7 @@ function bindAccPicker(go,label,onGo,outAmt,ready,check){
   btn._tiles=()=>{body.querySelectorAll('[data-acc] small').forEach(s=>{const v=walletValue(s.parentElement.dataset.acc);s.textContent=v===null?'':money(v).replace(/\u00a0(?=\d)/g,' ');s.classList.toggle('neg',v<0)});if(armed)refresh();fitTiles()};
   body.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{acc=b.dataset.acc;
     body.querySelectorAll('[data-acc]').forEach(x=>x.setAttribute('aria-pressed',x===b));
-    sel.innerHTML=`<span class="am big" aria-hidden="true">${ACC_MARK[acc]}</span><b>${ACC_NAME[acc]}</b>`;
+    sel.innerHTML=`<span class="am big" aria-hidden="true">${accMark(acc)}</span><b>${esc(ACC_NAME[acc])}</b>`;
     refresh()});
   /* more than the account holds: first say what would be left, a second tap (not the same quick double tap) saves anyway */
   btn.onclick=()=>{if(!acc||check?.())return;
@@ -5660,7 +5789,7 @@ $('scroller').addEventListener('touchstart',()=>{tabTouch=true},{passive:true});
 const viewGone=()=>{clearTimeout(viewTimer);const o=viewOut;viewOut=null;if(!o)return;o.classList.remove('view-out');for(const k of ['top','left','width','clip-path'])o.style.removeProperty(k);if(o.hidden)o.style.display='none'};
 /* a tab's button: the tab opens where it was left; pressed again on the open tab, the page rolls up to its top (at the top already — the tab is opened anew, as before) */
 const tabTap=t=>{const sc=$('scroller');if(t===state.tab&&sc.scrollTop>1){held=0;sc.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}setTab(t,true)};
-function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}state.tab=t;state.editing=null;state.editItem=null;toTop=true;
+function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
   $('debtAddModal').hidden=true;$('oweAddModal').hidden=true;if(!$('bkModal').hidden){$('bkModal').hidden=true;wipeReset();restoreReset();prevReset()}
   /* the transfer and the check of a sum are windows of «Деньги» (oPay opens the transfer and then goes there) */
   if(t!=='money'){state.xferOpen=false;state.recon=null}
@@ -5872,6 +6001,13 @@ function normBackup(d){
   const anc=(v,w)=>{const a={...obj(v,w)};set(a,'amount',s=>r2(big(N(s,w,'неверная сумма',-Infinity),w,s)));tm(a,['at','checked','since'],w);
     set(a,'hist',h=>list(h,w).map(x=>{const y={...obj(x,w)};y.amount=r2(big(N(y.amount,w,'неверная сумма',-Infinity),w,y.amount));tm(y,['at','since'],w);return y}));return a};
   set(st,'wallets',v=>Object.fromEntries(Object.entries(obj(v,'счетов')).filter(([,a])=>a!=null).map(([k,a])=>[k,anc(a,`счёта «${wName(k)||k}»`)])));
+  /* his accounts: what doesn't read is left out (a name of his own, a colour, a hidden one — the records stay as they are) */
+  set(st,'accounts',v=>{const w='настроек счетов', a={...obj(v,w)}, isB=k=>BASE_ACCS.some(b=>b.id===k);
+    set(a,'names',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>isB(k)&&accName(x)).map(([k,x])=>[k,accName(x)])));
+    set(a,'colors',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>isB(k)&&ACC_COLORS.includes(x))));
+    set(a,'custom',c=>list(c,w).filter(accOk).map(x=>({id:x.id,name:accName(x.name),g:x.g,color:x.color})));
+    set(a,'hidden',h=>list(h,w).filter(x=>typeof x==='string'&&x!=='broker'&&x!=='piggy'));
+    return a});
   set(st,'tripStart',v=>anc(v,'остатка командировочных'));set(st,'brokerOwed',v=>anc(v,'долга себе на брокер'));
   set(st,'brokerPctHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.pct=N(h.pct,sw,'неверный процент на брокер');tm(h,['from'],sw);return h}));
   set(st,'zakat',v=>{const w='настроек закята', z={...obj(v,w)};

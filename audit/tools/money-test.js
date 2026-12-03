@@ -135,6 +135,26 @@ const GACT = ([v, acc]) => `const w=t=>new Promise(f=>setTimeout(f,t)), nb=s=>St
   state.editing='allow';render();await w(200);if(${JSON.stringify(v)}!==null)$('aInput').value=${JSON.stringify(v)};$('aForm').requestSubmit();await w(300);
   r.picked=document.querySelectorAll('#sheetBody [data-acc][aria-pressed="true"]').length;r.note=!!$('accNote');
   document.querySelector('#sheetBody [data-acc="'+${JSON.stringify(acc)}+'"]').click();r.button=nb($('accGo').textContent);$('accGo').click();return 1`;
+// «Настройки счетов» на «Деньгах» (03.12.2026): свои счета, имя и цвет, скрыть, удалить. Своя карта «Альфа» (aalfa01):
+// остаток 1 000 вписан 1 ноября, потом трата 250. [что проверяем, набор, что ждём, что нажать или null]
+const ACCSET = (items, accounts, w) => ({ items, debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW, accounts,
+  wallets: { aalfa01: { amount: 1000, at: at('2026-11-01', 8) }, vtb: { amount: 500, at: at('2026-11-01', 8) }, ...w } } });
+const ALFA = { custom: [{ id: 'aalfa01', name: 'Альфа', g: 'card', color: '#FF8A5B' }] };
+const SPENT = [rec('2026-11-10', { type: 'out', cat: 'taxi', amount: 250, acc: 'aalfa01' })];
+const ED = (id, a) => `document.querySelector('[data-acced="${id}"]').click();await w(300);${a}await w(500);r.err=$('aeErr')?.textContent||'';`;
+const NAME = v => `const i=$('aeName');i.value=${JSON.stringify(v)};i.dispatchEvent(new Event('input',{bubbles:true}));$('aeForm').requestSubmit();`;
+const SETS = [
+  ['«+ Добавить карту» «Альфа»: появляется среди карт и в «Откуда?»', ACCSET([], {}), { custom: ['Альфа:card'], accs: ['Сбербанк', 'Т-Банк', 'ВТБ', 'Альфа', 'Наличка', 'Подушка'] },
+    `document.querySelector('[data-accnew="card"]').click();await w(300);${NAME('Альфа')}await w(500);`],
+  ['своя карта считается как все: 1 000 − 250 = 750, и она в «Всего денег»', ACCSET(SPENT, ALFA), { alfa: 750, inTotal: true }, null],
+  ['ВТБ переименован в «Озон»: новое имя в списках, записи те же', ACCSET([], {}), { vtbName: 'Озон', names: { vtb: 'Озон' }, err: '' }, ED('vtb', NAME('Озон'))],
+  ['ВТБ с 500 ₽ не скрывается', ACCSET([], {}), { hidden: [], err: 'На счёте 500 ₽. Сначала переведите деньги на другой счёт.' }, ED('vtb', `$('aeHide').click();`)],
+  ['пустой Т-Банк скрывается: пропал из «Откуда?»', ACCSET([], {}), { hidden: ['tbank'], inPick: false }, ED('tbank', `$('aeHide').click();`)],
+  ['«Альфа» с записью не удаляется', ACCSET(SPENT, ALFA), { custom: ['Альфа:card'], err: 'По этому счёту есть записи — удалить нельзя, только скрыть.' }, ED('aalfa01', `$('aeDel').click();`)]
+];
+const SETACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), r=window.__r={};setTab('money');await w(200);$('accSetOpen').click();await w(300);${a}r.err=(r.err||'').replace(/[\u00a0\u202f]/g,' ');return 1`;
+const SETGOT = `const r=window.__r||{}, a=state.settings.accounts||{};return {...r,custom:(a.custom||[]).map(c=>c.name+':'+c.g),accs:ACCS.map(x=>x[1]),hidden:a.hidden||[],names:a.names||{},
+  alfa:walletValue('aalfa01'),inTotal:WALLETS.some(x=>x.id==='aalfa01'),vtbName:WNAME.vtb,inPick:ACCS.some(x=>x[0]==='tbank')}`;
 const GGOT = `const r=window.__r||{}, x=state.items.find(i=>i.cat==='t_allow');return {...r,rec:x?[x.type,x.cat,x.scope,x.amount,x.acc,x.note]:null,amount:$('amount').value}`;
 // sums on screen keep their no-break spaces: read as plain ones
 const TGOT = `const r=repList().pop(), x=state.items.find(i=>['trip_left','trip_extra'].includes(i.cat)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '),
@@ -242,6 +262,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Отчёт командировки', TRIPS.map(c => [...c, 'end']), TGOT, () => END);
   await block('Оплата и «Пересчитать» закята', ZPAY, ZPGOT, ZPACT);
   await block('Командировочные «+ Получил»', GETS, GGOT, GACT);
+  await block('Настройки счетов', SETS, SETGOT, SETACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -260,10 +281,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, настроек счетов: ${SETS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
