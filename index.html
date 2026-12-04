@@ -694,14 +694,16 @@ input.num::placeholder{font-family:var(--f-body)}
   .cmp{display:grid;grid-template-columns:minmax(0,1.9fr) repeat(3,minmax(max-content,1fr));column-gap:8px}
   .cmp-head,.cmp-row{grid-column:1/-1;grid-template-columns:subgrid;column-gap:normal}
 }
-.cmp-head{padding:2px 5px;color:var(--muted);font-size:12px;line-height:1.15}
+.cmp-head{padding:4px 0;color:var(--muted);font-size:var(--fs-xs);line-height:1.15}
 .cmp-head>span:not(:first-child){text-align:right}
-.cmp-row{padding:2px 5px;border-bottom:1px solid var(--line)}
-.cmp-row.t{margin-block:2px;padding:3px 5px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));border-radius:var(--r-sm);background:color-mix(in srgb,var(--accent) 5%,var(--inset))}
-.cmp-name{min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;font-size:var(--fs-xs);line-height:1.2;font-weight:600}
-.cmp-row.sub .cmp-name{padding-left:5px;color:var(--muted);font-weight:500}
-.cmp-amount,.cmp-delta{min-width:0;overflow:hidden;font-family:var(--f-num);font-size:var(--fs-xs);font-variant-numeric:tabular-nums;font-weight:500;text-align:right;text-overflow:clip;white-space:nowrap}
-@media (max-width:480px){.cmp-amount,.cmp-delta{font-size:var(--fs-2xs)}}
+/* «Простой 3» (owner, 04.12.2026): no boxes — a group's total row carries its name in caps, the rows are taller, sums in 13 */
+.cmp-row{padding:8px 0;border-bottom:1px solid var(--line)}
+.cmp-row+.cmp-row.t{margin-top:12px}
+.cmp-row:last-child{border-bottom:0}
+.cmp-name{min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;font-size:var(--fs-sm);line-height:1.2;font-weight:400}
+.cmp-row.t .cmp-name{color:var(--muted);font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.cmp-amount,.cmp-delta{min-width:0;overflow:hidden;font-family:var(--f-num);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;font-weight:500;text-align:right;text-overflow:clip;white-space:nowrap}
+.cmp-row.t .cmp-amount,.cmp-row.t .cmp-delta{font-weight:600}
 @media (max-width:374px){
   .cmp{display:flex}
   .cmp-head,.cmp-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 4px}
@@ -4988,10 +4990,11 @@ function renderCompare(){
   $('cmpA').onchange=e=>{state.cmpA=e.target.value;render()};$('cmpB').onchange=e=>{state.cmpB=e.target.value;render()};
   const a=monthStats(A), b=monthStats(B);
   /* a sum may go on a second line only between its digit groups (<wbr>; a narrow phone, see CSS) — never inside one */
-  const m0=n=>{const v=Math.round(n*100)/100;return (v<0?'−':'')+(Number.isInteger(v)?fmt0:fmt2).format(Math.abs(v)).replace(/[\u00a0\u202f]/g,'<wbr>$&')};
+  /* whole roubles here (owner, 04.12.2026): the table is for a glance, kopecks only widen the columns */
+  const m0=n=>{const v=Math.round(n);return (v<0?'−':'')+fmt0.format(Math.abs(v)).replace(/[\u00a0\u202f]/g,'<wbr>$&')};
   const hd=k=>mShort.format(keyDate(k))+(A.slice(0,4)!==B.slice(0,4)?' '+k.slice(0,4):'');
   /* good = green: income up, spending down; savings and trip money shown neutral */
-  const delta=(x,y,kind)=>{const d=Math.round((x-y)*100)/100;if(d===0)return '<span class="cmp-delta" style="color:var(--muted)">0</span>';
+  const delta=(x,y,kind)=>{const d=Math.round(x)-Math.round(y);if(d===0)return '<span class="cmp-delta" style="color:var(--muted)">0</span>';
     const good=kind==='out'?d<0:kind==='in'?d>0:null;return `<span class="cmp-delta" style="color:${good===null?'var(--muted)':good?'var(--good-ink)':'var(--bad)'}">${d>0?'+':'−'}${m0(Math.abs(d))}</span>`};
   /* «командировочных», «Командировка»: a narrow column breaks them at a soft hyphen (with a dash), not anywhere inside the word */
   const row=(name,x,y,kind,cls='')=>`<div class="cmp-row ${cls}"><span class="cmp-name">${name.replace(/^Остаток (?=команди)/,'Остаток<br>').replace(/команди(?=ров)/gi,'$&\u00ad')}</span><span class="cmp-amount">${m0(x)}</span><span class="cmp-amount">${m0(y)}</span>${delta(x,y,kind)}</div>`;
