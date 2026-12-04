@@ -1695,6 +1695,10 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
      Поднятая пальцем — тоже без прямоугольника: тень только у круга */
   :root #sheet .tiles:not(.accs){row-gap:2px}
   :root #sheet .tiles:not(.accs)>.tile{min-height:calc(52px + 2.4em);padding-top:4px;padding-bottom:4px}
+  /* плотнее (Али, 04.12.2026): ряд по своей подписи, а не всегда под две строки; блоки ближе, низ окна меньше */
+  :root #sheet .tiles:not(.accs)>.tile{min-height:0;padding-top:2px;padding-bottom:2px}
+  :root #sheet:not(.cats):has(.tiles:not(.accs)) .sheet-body{gap:8px}
+  :root #sheet:has(.tiles:not(.accs)) .sheet-panel{padding-bottom:14px}
   :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
   /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
