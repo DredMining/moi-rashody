@@ -896,13 +896,14 @@ input.num::placeholder{font-family:var(--f-body)}
 .icgrid button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
 #ceName{flex:none}
 /* the iPhone's edit mode: no text picked, no menu of the long press; they jiggle (rotate, so a move's transform stays free), «−» in a corner */
-.tiles[data-tg]>.tile,.wlist>.wrow{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* the whole block, its gaps and the «Отдельно» over it too: a long press between two tiles picked words (owner, 04.12.2026) */
+.tiles[data-tg],.tiles[data-tg]+h3,.wlist{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @keyframes jig{0%,100%{rotate:-1.4deg}50%{rotate:1.4deg}}
 @keyframes jigr{0%,100%{rotate:-.35deg}50%{rotate:.35deg}}
 .jig .tile{position:relative;animation:jig .26s ease-in-out infinite;touch-action:none}
 .jig .wrow{animation:jigr .26s ease-in-out infinite;touch-action:none}
 .jig .tile:nth-child(2n),.jig .wrow:nth-child(2n){animation-delay:-.13s}
-.jig .lift{animation:none;position:relative;z-index:5;pointer-events:none;box-shadow:var(--shadow-modal);opacity:.95}
+.jig .lift{animation:none;position:relative;z-index:5;pointer-events:none;box-shadow:var(--shadow-modal);opacity:.95;will-change:transform;transition:none}
 .jx{position:absolute;top:3px;left:3px;z-index:2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 72%,var(--bg));color:var(--bg);font-size:20px;font-weight:700;line-height:1;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .jx::after{content:'';position:absolute;inset:-8px}
 .wrow .jx{position:relative;top:auto;left:auto;flex:none;margin-right:4px;background:var(--bad);color:#fff}
@@ -2122,21 +2123,29 @@ function jiggle(box,o){
     for(const it of items()) if(o.canDel(it)&&!it.querySelector('.jx')) it.insertAdjacentHTML('afterbegin','<span class="jx" role="button" aria-label="Удалить">−</span>');
     db=document.createElement('button');db.type='button';db.className='jdone';db.textContent='Готово';db.onclick=e=>{e.stopPropagation();J.off()};o.host().appendChild(db)};
   J.off=()=>{if(!J.on)return;J.on=false;J.redo()};
-  const lift=(it,e)=>{el=it;const r=it.getBoundingClientRect();gx=e.clientX-r.left;gy=e.clientY-r.top;it.classList.add('lift');try{box.setPointerCapture(e.pointerId)}catch(x){}};
+  /* bx, by: where the held one stands in the grid — measured when lifted and after a swap only, not each frame (that measuring made it
+     lag behind the finger on the phone, owner 04.12.2026). The grid keeps the columns it had while one is held: a block of five stays one row */
+  let bx=0,by=0;
+  const base=()=>{el.style.transform='none';const r=el.getBoundingClientRect();bx=r.left;by=r.top};
+  const lift=(it,e)=>{el=it;const r=it.getBoundingClientRect();gx=e.clientX-r.left;gy=e.clientY-r.top;lx=e.clientX;ly=e.clientY;bx=r.left;by=r.top;
+    const p=it.parentNode;p.style.gridTemplateColumns=getComputedStyle(p).gridTemplateColumns;
+    getSelection()?.removeAllRanges();it.classList.add('lift');try{box.setPointerCapture(e.pointerId)}catch(x){}};
   /* the one held follows the finger (once a frame). As on the iPhone the others make room only when the finger rests over a place
-     (160 ms), not for each tile it passes — else the rows jump about all the way; they slide over (their old place → new) */
+     (300 ms), not for each tile it passes — else the rows jump about all the way; they slide over (their old place → new) */
   let tgt=null,dw=0,lx=0,ly=0,raf=0;
-  const place=()=>{raf=0;if(!el)return;el.style.transform='none';const r=el.getBoundingClientRect();el.style.transform=`translate(${lx-gx-r.left}px,${ly-gy-r.top}px) scale(1.1)`};
+  const place=()=>{if(el)el.style.transform=`translate3d(${lx-gx-bx}px,${ly-gy-by}px,0) scale(1.1)`};
   /* one still sliding to its new place is not a target yet: under the finger is where it was (else the two swap back and forth) */
   const sliding=x=>x.getAnimations().some(a=>a.effect?.getKeyframes?.().some(k=>k.transform));
   const swap=o2=>{const p=el.parentNode, sib=[...p.children], r0=new Map(sib.map(x=>[x,x.getBoundingClientRect()]));
     p.insertBefore(el,sib.indexOf(o2)>sib.indexOf(el)?o2.nextSibling:o2);
     for(const x of sib){if(x===el)continue;const a=r0.get(x), b=x.getBoundingClientRect(), dx=a.left-b.left, dy=a.top-b.top;
-      if(dx||dy) x.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:320,easing:'cubic-bezier(.25,.9,.3,1)'})}
-    place()};
-  const follow=e=>{lx=e.clientX;ly=e.clientY;if(!raf)raf=requestAnimationFrame(place);
+      if(dx||dy) x.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:360,easing:'cubic-bezier(.25,.9,.3,1)'})}
+    base();place()};
+  /* the move and the look under the finger, both once a frame — a phone sends more moves than it draws */
+  const frame=()=>{raf=0;if(!el)return;place();
     const o2=document.elementFromPoint(lx,ly)?.closest(o.sel), at=o2&&o2!==el&&o2.parentNode===el.parentNode&&!sliding(o2)?o2:null;
-    if(at!==tgt){tgt=at;clearTimeout(dw);if(at)dw=setTimeout(()=>{if(el&&tgt===at)swap(at);tgt=null},160)}};
+    if(at!==tgt){tgt=at;clearTimeout(dw);if(at)dw=setTimeout(()=>{if(el&&tgt===at)swap(at);tgt=null},300)}};
+  const follow=e=>{lx=e.clientX;ly=e.clientY;if(!raf)raf=requestAnimationFrame(frame)};
   box.addEventListener('pointerdown',e=>{const it=e.target.closest(o.sel);if(!it||e.button>0||e.target.closest('.jx'))return;pd={x:e.clientX,y:e.clientY,it};clearTimeout(t);
     if(!J.on) t=setTimeout(()=>{t=null;J.on=true;J.redo();navigator.vibrate?.(15);lift(it,e)},450)});
   box.addEventListener('pointermove',e=>{if(!pd)return;
@@ -2145,8 +2154,10 @@ function jiggle(box,o){
   /* while one is held, or in the mode on one of them, the page doesn't scroll under the finger */
   box.addEventListener('touchmove',e=>{if(el||(J.on&&pd))e.preventDefault()},{passive:false});
   box.addEventListener('contextmenu',e=>{if(t||J.on)e.preventDefault()});
+  /* a long press on a tile picks no words of the window around it */
+  document.addEventListener('selectstart',e=>{if(pd||el)e.preventDefault()});
   /* held: the click of the press that lifted or moved one is that press's own — it ends nothing */
-  const end=()=>{clearTimeout(t);t=null;pd=null;clearTimeout(dw);tgt=null;cancelAnimationFrame(raf);raf=0;if(!el)return;held=performance.now();const it=el;el=null;it.classList.remove('lift');
+  const end=()=>{clearTimeout(t);t=null;pd=null;clearTimeout(dw);tgt=null;cancelAnimationFrame(raf);raf=0;if(!el)return;held=performance.now();const it=el;el=null;it.classList.remove('lift');it.parentNode.style.gridTemplateColumns='';
     const tr=it.style.transform;it.style.transform='';if(tr&&tr!=='none')it.animate([{transform:tr},{transform:'none'}],{duration:260,easing:'cubic-bezier(.25,.9,.3,1)'});
     o.done(it.parentNode)};
   for(const k of ['pointerup','pointercancel']) box.addEventListener(k,end);
