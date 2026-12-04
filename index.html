@@ -900,7 +900,7 @@ input.num::placeholder{font-family:var(--f-body)}
 .tiles[data-tg],.tiles[data-tg]+h3,.wlist{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 @keyframes jig{0%,100%{rotate:-1.4deg}50%{rotate:1.4deg}}
 @keyframes jigr{0%,100%{rotate:-.35deg}50%{rotate:.35deg}}
-.jig .tile{position:relative;animation:jig .26s ease-in-out infinite;touch-action:none}
+.jig .tile{position:relative;animation:jig .26s ease-in-out infinite;touch-action:none;will-change:transform}
 .jig .wrow{animation:jigr .26s ease-in-out infinite;touch-action:none}
 .jig .tile:nth-child(2n),.jig .wrow:nth-child(2n){animation-delay:-.13s}
 .jig .lift{animation:none;position:relative;z-index:5;pointer-events:none;box-shadow:var(--shadow-modal);opacity:.95;will-change:transform;transition:none}
@@ -1685,6 +1685,14 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   :root #sheet .tiles:not(.accs)>.tile{min-height:calc(59px + 2.4em);justify-content:flex-start;padding-top:9px}
   /* плитки категорий без оболочки — только круг и подпись (Али, 04.12.2026) */
   :root #sheet .tiles:not(.accs)>.tile{background:none;border-color:transparent}
+  /* и ближе друг к другу (Али, 04.12.2026): плитка по высоте — ровно круг и две строки подписи, между рядами 2px.
+     Поднятая пальцем — тоже без прямоугольника: тень только у круга */
+  :root #sheet .tiles:not(.accs){row-gap:2px}
+  :root #sheet .tiles:not(.accs)>.tile{min-height:calc(52px + 2.4em);padding-top:4px;padding-bottom:4px}
+  :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
+  :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
+  /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
+  :root #sheet .tiles:not(.accs)>.tile .jx{top:0;left:calc(50% - 30px)}
   :root #sheet .tiles:not(.accs)>.tile:last-child:nth-child(4n+1):nth-child(n+6){min-height:44px;justify-content:center;padding-top:0}
   /* «Деньги» on one grid (owner, 14.11.2026, as «Долги»): type 12/14/16/18/22, heights 36 (tight buttons) and 44 (rows that are tapped), 10px between blocks, 8px inside windows */
   :root .mtot .lbl{font-size:12px}
@@ -2127,23 +2135,29 @@ function jiggle(box,o){
      lag behind the finger on the phone, owner 04.12.2026). The grid keeps the columns it had while one is held: a block of five stays one row */
   let bx=0,by=0;
   const base=()=>{el.style.transform='none';const r=el.getBoundingClientRect();bx=r.left;by=r.top};
+  /* slots: where each of the others stands (or is sliding to) — kept when lifted and after a swap; the finger is looked up in them,
+     not in the page each frame (smoother on the phone, owner 04.12.2026), and a tile still sliding counts where it goes, so two never swap back */
+  let slots=[];
   const lift=(it,e)=>{el=it;const r=it.getBoundingClientRect();gx=e.clientX-r.left;gy=e.clientY-r.top;lx=e.clientX;ly=e.clientY;bx=r.left;by=r.top;
     const p=it.parentNode;p.style.gridTemplateColumns=getComputedStyle(p).gridTemplateColumns;
+    slots=[...p.children].filter(x=>x!==it).map(x=>[x,x.getBoundingClientRect()]);
     getSelection()?.removeAllRanges();it.classList.add('lift');try{box.setPointerCapture(e.pointerId)}catch(x){}};
   /* the one held follows the finger (once a frame). As on the iPhone the others make room only when the finger rests over a place
      (300 ms), not for each tile it passes — else the rows jump about all the way; they slide over (their old place → new) */
   let tgt=null,dw=0,lx=0,ly=0,raf=0;
   const place=()=>{if(el)el.style.transform=`translate3d(${lx-gx-bx}px,${ly-gy-by}px,0) scale(1.1)`};
-  /* one still sliding to its new place is not a target yet: under the finger is where it was (else the two swap back and forth) */
-  const sliding=x=>x.getAnimations().some(a=>a.effect?.getKeyframes?.().some(k=>k.transform));
+  /* a slide still going is stopped where it is on the screen and goes on from there to the new place — no jump */
+  const flips=x=>x.getAnimations().filter(a=>!(window.CSSAnimation&&a instanceof CSSAnimation));
   const swap=o2=>{const p=el.parentNode, sib=[...p.children], r0=new Map(sib.map(x=>[x,x.getBoundingClientRect()]));
+    for(const x of sib) if(x!==el) flips(x).forEach(a=>a.cancel());
     p.insertBefore(el,sib.indexOf(o2)>sib.indexOf(el)?o2.nextSibling:o2);
-    for(const x of sib){if(x===el)continue;const a=r0.get(x), b=x.getBoundingClientRect(), dx=a.left-b.left, dy=a.top-b.top;
-      if(dx||dy) x.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:360,easing:'cubic-bezier(.25,.9,.3,1)'})}
+    slots=[];
+    for(const x of sib){if(x===el)continue;const a=r0.get(x), b=x.getBoundingClientRect(), dx=a.left-b.left, dy=a.top-b.top;slots.push([x,b]);
+      if(dx||dy) x.animate([{transform:`translate3d(${dx}px,${dy}px,0)`},{transform:'translate3d(0,0,0)'}],{duration:360,easing:'cubic-bezier(.25,.9,.3,1)'})}
     base();place()};
   /* the move and the look under the finger, both once a frame — a phone sends more moves than it draws */
   const frame=()=>{raf=0;if(!el)return;place();
-    const o2=document.elementFromPoint(lx,ly)?.closest(o.sel), at=o2&&o2!==el&&o2.parentNode===el.parentNode&&!sliding(o2)?o2:null;
+    const at=slots.find(([,r])=>lx>=r.left&&lx<=r.right&&ly>=r.top&&ly<=r.bottom)?.[0]||null;
     if(at!==tgt){tgt=at;clearTimeout(dw);if(at)dw=setTimeout(()=>{if(el&&tgt===at)swap(at);tgt=null},300)}};
   const follow=e=>{lx=e.clientX;ly=e.clientY;if(!raf)raf=requestAnimationFrame(frame)};
   box.addEventListener('pointerdown',e=>{const it=e.target.closest(o.sel);if(!it||e.button>0||e.target.closest('.jx'))return;pd={x:e.clientX,y:e.clientY,it};clearTimeout(t);
