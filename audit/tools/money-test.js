@@ -140,6 +140,8 @@ const GACT = ([v, acc]) => `const w=t=>new Promise(f=>setTimeout(f,t)), nb=s=>St
 const ACCSET = (items, accounts, w) => ({ items, debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW, accounts,
   wallets: { aalfa01: { amount: 1000, at: at('2026-11-01', 8) }, vtb: { amount: 500, at: at('2026-11-01', 8) }, ...w } } });
 const ALFA = { custom: [{ id: 'aalfa01', name: 'Альфа', g: 'card', color: '#FF8A5B' }] };
+// свои плитки (04.12): «Кофе» в «Повседневных», «Подарки маме» в «Отдельно» — обе в лимите, как «Семья»
+const OWNCAT = s => (s.settings.cats = { added: [{ id: 'ucoffee1', name: 'Кофе', g: 'daily', ic: '☕' }, { id: 'umama01', name: 'Подарки маме', g: 'sep' }] }, s);
 const SPENT = [rec('2026-11-10', { type: 'out', cat: 'taxi', amount: 250, acc: 'aalfa01' })];
 const ED = (id, a) => `document.querySelector('[data-acced="${id}"]').click();await w(300);${a}await w(500);r.err=$('aeErr')?.textContent||'';`;
 const NAME = v => `const i=$('aeName');i.value=${JSON.stringify(v)};i.dispatchEvent(new Event('input',{bubbles:true}));$('aeForm').requestSubmit();`;
@@ -160,15 +162,31 @@ const SETS = [
   ['«−» у ВТБ с 500 ₽: не удаляет', ACCSET([], {}), { hidden: [], alert: 'На счёте «ВТБ» 500 ₽' }, JIG('vtb')],
   ['«−» у «Альфы» с записью (остаток 0): прячет, записи на месте', ACCSET(SPENT, ALFA, { aalfa01: { amount: 250, at: at('2026-11-01', 8) } }), { custom: ['Альфа:card'], hidden: ['aalfa01'], alfaW: true }, JIG('aalfa01')],
   ['«−» у пустой «Альфы» без записей: удаляет со счётом и остатком', ACCSET([], ALFA, { aalfa01: { amount: 0, at: at('2026-11-01', 8) } }), { custom: [], hidden: [], alfaW: false }, JIG('aalfa01')],
+  ['«Удалить» пустую «Альфу» в её окне (дважды): удалена со счётом и остатком', ACCSET([], ALFA, { aalfa01: { amount: 0, at: at('2026-11-01', 8) } }), { custom: [], alfaW: false },
+    ED('aalfa01', `$('aeDel').click();await w(700);$('aeDel').click();`)],
+  // «На что?» в режиме дрожания: «−» у «Бензина» прячет плитку, «Отменить» возвращает
+  ['«−» у плитки «Бензин»: пропала, «Отменить» — вернулась', ACCSET([], {}), { tileGone: true, catHid: [] },
+    `state.pend={type:'out',scope:'own',amount:100,word:'',date:today()};stepCat();await w(300);jigT.on=true;jigT.redo();
+    document.querySelector('#sheetBody [data-pick="fuel"] .jx').click();await w(300);document.querySelector('.ialert [data-n="0"]').click();await w(700);
+    r.tileGone=!document.querySelector('#sheetBody [data-pick="fuel"]');document.querySelector('#toast [data-u]').click();await w(500);`],
+  ['«Категории» → «Бензин» → «Удалить»: плитка спрятана', ACCSET([], {}), { catHid: ['fuel'] },
+    `$('catSetOpen').click();await w(300);document.querySelector('[data-cated="fuel"]').click();await w(300);$('ceHide').click();await w(500);`],
   // «Категории»: два одинаковых названия не различить в «Итогах»
   ['категорию «Бензин» не назвать «Такси»: такая уже есть', ACCSET([], {}), { err: 'Категория с таким названием уже есть.', catNames: {} },
-    `$('catSetOpen').click();await w(300);document.querySelector('[data-cated="fuel"]').click();await w(300);const i=$('ceName');i.value='такси';i.dispatchEvent(new Event('input',{bubbles:true}));$('ceForm').requestSubmit();await w(500);const e=$('ceErr');r.err=e&&!e.hidden?e.textContent:'';`]
+    `$('catSetOpen').click();await w(300);document.querySelector('[data-cated="fuel"]').click();await w(300);const i=$('ceName');i.value='такси';i.dispatchEvent(new Event('input',{bubbles:true}));$('ceForm').requestSubmit();await w(500);const e=$('ceErr');r.err=e&&!e.hidden?e.textContent:'';`],
+  ['«+ Добавить категорию» «Кофе» в «Повседневных»: есть плитка на «На что?»', ACCSET([], {}), { added: ['Кофе:daily'], tile: true },
+    `$('catSetOpen').click();await w(300);document.querySelector('[data-cated="n:daily"]').click();await w(300);const i=$('ceName');i.value='Кофе';i.dispatchEvent(new Event('input',{bubbles:true}));$('ceForm').requestSubmit();await w(500);
+    state.pend={type:'out',scope:'own',amount:100,word:'',date:today()};stepCat();await w(300);r.tile=[...document.querySelectorAll('#sheetBody [data-pick]')].some(b=>b.textContent.includes('Кофе'));`],
+  // 300 (Кофе) + 1 000 (Подарки маме) = 1 300 в лимите; записи показывают свои названия
+  ['свои плитки считаются в лимит: 300 + 1 000 = 1 300', OWNCAT(ACCSET([rec('2026-11-10', { type: 'out', cat: 'ucoffee1', amount: 300, acc: 'vtb' }), rec('2026-11-11', { type: 'out', cat: 'umama01', amount: 1000, acc: 'vtb' })], {})),
+    { lim: 1300, recNames: ['Кофе', 'Подарки маме'] },
+    `render();await w(200);r.lim=+$('limitSpent').textContent.replace(/[^\\d,−-]/g,'').replace(',','.');r.recNames=state.items.map(nameOf).sort();`]
 ];
 const SETACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), r=window.__r={};setTab('money');await w(200);$('accSetOpen').click();await w(300);${a}r.err=(r.err||'').replace(/[\u00a0\u202f]/g,' ');return 1`;
 const SETGOT = `const r=window.__r||{}, a=state.settings.accounts||{};return {...r,custom:(a.custom||[]).map(c=>c.name+':'+c.g),accs:ACCS.map(x=>x[1]),hidden:a.hidden||[],names:a.names||{},
   alfa:walletValue('aalfa01'),inTotal:WALLETS.some(x=>x.id==='aalfa01'),vtbName:WNAME.vtb,inPick:ACCS.some(x=>x[0]==='tbank'),
   total:+$('moneyTotal').textContent.replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'),tbankRow:!!document.querySelector('#wallets [data-w="tbank"]'),
-  alfaW:!!state.settings.wallets?.aalfa01,catNames:state.settings.cats?.names||{}}`;
+  alfaW:!!state.settings.wallets?.aalfa01,catNames:state.settings.cats?.names||{},catHid:state.settings.cats?.hidden||[],added:(state.settings.cats?.added||[]).map(c=>c.name+':'+c.g)}`;
 const GGOT = `const r=window.__r||{}, x=state.items.find(i=>i.cat==='t_allow');return {...r,rec:x?[x.type,x.cat,x.scope,x.amount,x.acc,x.note]:null,amount:$('amount').value}`;
 // sums on screen keep their no-break spaces: read as plain ones
 const TGOT = `const r=repList().pop(), x=state.items.find(i=>['trip_left','trip_extra'].includes(i.cat)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '),
