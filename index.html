@@ -3660,7 +3660,8 @@ function rowDrag(h,e,save){
     row.style.transform=`translateY(${y-gy-top0()-row.offsetTop}px)`};
   h.onpointerup=h.onpointercancel=h.onlostpointercapture=()=>{h.onpointermove=h.onpointerup=h.onpointercancel=h.onlostpointercapture=null;const tr=row.style.transform;row.style.transform='';
     if(tr&&tr!=='none')row.animate([{transform:tr},{transform:'none'}],{duration:180,easing:'ease-out'});
-    setTimeout(()=>{row.classList.remove('lift');if(moved)save(rows())},180)};
+    /* the save redraws the window: it stays scrolled where it was, not back at the top */
+    setTimeout(()=>{row.classList.remove('lift');if(!moved)return;const st=row.closest('.accset')?.scrollTop;save(rows());const n=document.querySelector('.accset');if(n&&st)n.scrollTop=st},180)};
 }
 function catSetHtml(){
   const o=state.accSet.open;
