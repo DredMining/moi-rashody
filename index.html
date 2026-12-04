@@ -3662,7 +3662,9 @@ function rowDrag(h,e,save){
     /* the neighbour moves, not the held row: a row taken out of the page, even for a moment, loses the pointer (it stuck) */
     while(l[i-1]&&y<mid(l[i-1])){const a=l[i-1];slide(a,()=>p.insertBefore(a,row.nextSibling));l=rows();i--;moved=true}
     while(l[i+1]&&y>mid(l[i+1])){const b=l[i+1];slide(b,()=>p.insertBefore(b,row));l=rows();i++;moved=true}
-    row.style.transform=`translateY(${y-gy-top0()-row.offsetTop}px)`};
+    /* the row stays inside its own group (owner, 04.12.2026): from its first row to its last, wherever the finger goes */
+    const f=l[0], z=l[l.length-1], t=Math.min(Math.max(y-gy-top0(),f.offsetTop),z.offsetTop+z.offsetHeight-row.offsetHeight);
+    row.style.transform=`translateY(${t-row.offsetTop}px)`};
   h.onpointerup=h.onpointercancel=h.onlostpointercapture=()=>{h.onpointermove=h.onpointerup=h.onpointercancel=h.onlostpointercapture=null;const tr=row.style.transform;row.style.transform='';
     if(tr&&tr!=='none')row.animate([{transform:tr},{transform:'none'}],{duration:180,easing:'ease-out'});
     /* the save redraws the window: it stays scrolled where it was, not back at the top */
