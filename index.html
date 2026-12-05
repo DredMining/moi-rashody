@@ -884,9 +884,10 @@ input.num::placeholder{font-family:var(--f-body)}
 .mrow{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:46px;padding:3px;background:none;border:1px solid var(--line);border-radius:14px;color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:600;cursor:pointer}
 .mrow svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mrow .ml{display:flex;flex-direction:column;align-items:center;line-height:1.15;min-width:0}
-/* «Настройки счетов»: in the middle of the screen; the groups open and close (they grow and shrink) */
-.wmodal.accmod{align-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
-.wmodal>.accset{max-height:100%;overflow-y:auto;overscroll-behavior:contain;margin:auto 0}
+/* «Настройки счетов», «Категории»: its top stays put (owner, 05.12.2026) — a group opening grows it downwards only, not both ways;
+   taller than the screen, it scrolls inside */
+.wmodal.accmod{align-items:flex-start;padding:calc(env(safe-area-inset-top,0px) + 12vh) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.wmodal>.accset{max-height:100%;overflow-y:auto;overscroll-behavior:contain;margin:0}
 /* smooth, and no jump (owner, 05.12.2026): it rises gently once, when it opens; drawn again after a save it stays still (.same);
    the list ↔ a category's window: a short fade in place (.swap); it goes with a fade too (accOut) */
 .wmodal.accmod>.accset{animation:accIn .28s cubic-bezier(.2,.8,.2,1)}
