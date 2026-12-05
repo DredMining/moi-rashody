@@ -1480,10 +1480,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:var(--fs-sm);font-we
    («Другое» of the thirteen) takes the whole row, its icon and word side by side — never an ordinary category */
 @media (min-width:430px){.tiles:not(.accs):has(>.tile:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
   .tiles:not(.accs):has(>.tile:nth-child(5):last-child)>.tile{padding-inline:0}
-  .tiles:not(.accs)>.tile:last-child:nth-child(4n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
+  .tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(4n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
 @media (min-width:375px) and (max-width:429px){.tiles:not(.accs):has(>.tile:nth-child(5):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
-  .tiles:not(.accs)>.tile:last-child:nth-child(4n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
-@media (max-width:374px){.tiles:not(.accs)>.tile:last-child:nth-child(3n+1){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
+  .tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(4n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
+@media (max-width:374px){.tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(3n+1){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
 /* the grid stands 8px past the window's content on each side: «Отдельно» starts where its tiles start */
 .tiles:not(.accs)+h3{margin-inline:-8px}
 .tile{background:var(--inset);border:1px solid var(--field-line);border-radius:var(--r-lg);padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);color:var(--ink);font-size:clamp(var(--fs-2xs),2.9vw,12px);line-height:1.2;text-align:center;min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
@@ -1694,7 +1694,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   :root .zline .zcols b{font-size:14px}
   /* окно «На что?» ровнее (Али, 15.11.2026): один промежуток 6px между плитками и по вертикали, «Другое» высотой 44, «ОТДЕЛЬНО» с равными отступами */
   :root #sheet .tiles:not(.accs){gap:6px}
-  :root #sheet .tiles:not(.accs)>.tile:last-child:nth-child(4n+1):nth-child(n+6){min-height:44px;padding-block:0}
+  :root #sheet .tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(4n+1):nth-child(n+6){min-height:44px;padding-block:0}
   :root #sheet .tiles:not(.accs)+h3{margin-block:8px -4px}
   :root #sheet:has(.tiles:not(.accs)) .sheet-panel{padding-bottom:20px}
   /* на 393px «Развлечение» ломалось «Развлечени/е»: сетка выходит за поля окна на 10px (было 8), у плиток нет боковых отступов */
@@ -1730,12 +1730,12 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
     :root #sheet:not(.cats) .tiles[data-tg="daily"]{grid-template-columns:repeat(5,minmax(0,1fr))}
     :root #sheet:not(.cats) .tiles[data-tg="daily"]>.tile{font-size:11px}
     :root #sheet:not(.cats) .tiles:not(.accs)[data-tg="daily"]>.tile:last-child:nth-child(n){grid-column:auto;flex-direction:column;justify-content:flex-start;gap:2px;min-height:0;padding-block:2px}
-    :root #sheet:not(.cats) .tiles:not(.accs)[data-tg="daily"]>.tile:last-child:nth-child(5n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:44px;padding-block:0}}
+    :root #sheet:not(.cats) .tiles:not(.accs)[data-tg="daily"]>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(5n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:44px;padding-block:0}}
   :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
   /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
   :root #sheet .tiles:not(.accs)>.tile .jx{top:0;left:calc(50% - 30px)}
-  :root #sheet .tiles:not(.accs)>.tile:last-child:nth-child(4n+1):nth-child(n+6){min-height:44px;justify-content:center;padding-top:0}
+  :root #sheet .tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(4n+1):nth-child(n+6){min-height:44px;justify-content:center;padding-top:0}
   /* «Деньги» on one grid (owner, 14.11.2026, as «Долги»): type 12/14/16/18/22, heights 36 (tight buttons) and 44 (rows that are tapped), 10px between blocks, 8px inside windows */
   :root .mtot .lbl{font-size:12px}
   #moneyAsOf{text-transform:uppercase;letter-spacing:.06em}
