@@ -1724,13 +1724,13 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   :root #sheet:not(.cats):has(.tiles:not(.accs)) .sheet-panel{padding-top:10px;gap:7px;padding-bottom:7px}
   :root #sheet .tiles:not(.accs){row-gap:4px;column-gap:2px;margin-inline:-6px}
   :root #sheet .tiles:not(.accs)+h3{margin-inline:-6px;margin-block:-1px}
-  /* повседневные — 5 в ряд, как «Отдельно» (Али, 05.12.2026): от 430px, шрифт 11px — уже «Развлечени/е» ломается, там 4.
+  /* повседневные и доходы — 5 в ряд, как «Отдельно» (Али, 05.12.2026): от 430px, шрифт 11px — уже «Развлечени/е» ломается, там 4.
      Одинокая последняя плитка — при 5n+1, а не 4n+1 */
   @media (min-width:430px){
-    :root #sheet:not(.cats) .tiles[data-tg="daily"]{grid-template-columns:repeat(5,minmax(0,1fr))}
-    :root #sheet:not(.cats) .tiles[data-tg="daily"]>.tile{font-size:11px}
-    :root #sheet:not(.cats) .tiles:not(.accs)[data-tg="daily"]>.tile:last-child:nth-child(n){grid-column:auto;flex-direction:column;justify-content:flex-start;gap:2px;min-height:0;padding-block:2px}
-    :root #sheet:not(.cats) .tiles:not(.accs)[data-tg="daily"]>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(5n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:44px;padding-block:0}}
+    :root #sheet:not(.cats) .tiles:is([data-tg="daily"],[data-tg="in"]){grid-template-columns:repeat(5,minmax(0,1fr))}
+    :root #sheet:not(.cats) .tiles:is([data-tg="daily"],[data-tg="in"])>.tile{font-size:11px}
+    :root #sheet:not(.cats) .tiles:not(.accs):is([data-tg="daily"],[data-tg="in"])>.tile:last-child:nth-child(n){grid-column:auto;flex-direction:column;justify-content:flex-start;gap:2px;min-height:0;padding-block:2px}
+    :root #sheet:not(.cats) .tiles:not(.accs):is([data-tg="daily"],[data-tg="in"])>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(5n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:44px;padding-block:0}}
   :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
   /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
