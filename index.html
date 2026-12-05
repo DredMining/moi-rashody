@@ -3686,7 +3686,7 @@ function renderWallets(){
   $('moneyActs').querySelectorAll('[data-xclose]').forEach(b=>b.onclick=()=>{state.xferOpen=false;render()});
   if($('xOpen')) $('xOpen').onclick=()=>{fresh();state.xfer.amount=0;state.xfer.note='';state.xferOpen=true;render();$('xAmount')?.focus({preventScroll:true});inView($('xForm'))};
   if(state.xferOpen) bindXfer();
-  box.querySelectorAll('[data-wclose]').forEach(b=>b.onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet=null;state.accEd=null;render()});
+  box.querySelectorAll('[data-wclose]').forEach(b=>b.onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet=null;state.accEd=null;accDraw()});
   if(state.accSet) bindAccSet(box);
   box.querySelectorAll('.wrow').forEach(b=>b.onclick=()=>{fresh();state.editing=state.editing==='w-'+b.dataset.w?null:'w-'+b.dataset.w;render();focusEmpty($('wInput'))});
   jigW?.redo();
@@ -3829,22 +3829,28 @@ function accEdHtml(){
     <p class="err" role="alert" id="aeErr" hidden></p>
     <div class="row"><button class="primary" type="submit">${w?'Сохранить':'Добавить'}</button><button class="linkbtn" type="button" data-accback>Отмена</button></div>${dz}</form></div>`;
 }
+/* a window of «Деньги» opened, closed or changed with nothing saved: only «Деньги» is drawn again — the whole app (render) took 6–10 times longer.
+   A record's form open on another tab (state.editing not an account's) goes with the whole redraw */
+const accDraw=(full=state.editing!=null&&!String(state.editing).startsWith('w-'))=>{if(full)return render();renderWallets();dlgSync()};
 function bindAccSet(box){
   const S=state.accSet, E=state.accEd;
   /* a group opens and closes in place: no redraw, so it grows and shrinks */
   box.querySelectorAll('[data-accg]').forEach(b=>b.onclick=()=>{const g=b.dataset.accg, d=b.parentElement, on=!d.classList.contains('open');
     d.classList.toggle('open',on);b.setAttribute('aria-expanded',on);S.open=on?[...S.open,g]:S.open.filter(x=>x!==g)});
-  box.querySelectorAll('[data-acced]').forEach(b=>b.onclick=()=>{fresh();state.accEd={id:b.dataset.acced};render()});
-  box.querySelectorAll('[data-cated]').forEach(b=>b.onclick=()=>{fresh();const v=b.dataset.cated;state.accEd=v.startsWith('g:')?{gh:v.slice(2)}:v.startsWith('n:')?{newg:v.slice(2)}:{cat:v};render();$('ceName')?.focus({preventScroll:true})});
+  /* the list comes back scrolled where it was (from a row's window, after a save) */
+  const ls=box.querySelector('.accset');if(!E&&ls&&S.y)ls.scrollTop=S.y;
+  if(ls&&!E)ls.onscroll=()=>{S.y=ls.scrollTop};
+  box.querySelectorAll('[data-acced]').forEach(b=>b.onclick=()=>{fresh();state.accEd={id:b.dataset.acced};accDraw()});
+  box.querySelectorAll('[data-cated]').forEach(b=>b.onclick=()=>{fresh();const v=b.dataset.cated;state.accEd=v.startsWith('g:')?{gh:v.slice(2)}:v.startsWith('n:')?{newg:v.slice(2)}:{cat:v};accDraw();$('ceName')?.focus({preventScroll:true})});
   /* ≡: the order of a group — the tiles of «На что?» (as held there), the accounts of «Деньги» */
   box.querySelectorAll('.accr .rh').forEach(h=>{h.onclick=e=>{e.stopPropagation();e.preventDefault()};
     h.onpointerdown=e=>{if(e.button>0)return;const g=h.closest('.accg').querySelector('[data-accg]').dataset.accg;
       rowDrag(h,e,S.cats?l=>{const c=JSON.parse(JSON.stringify(state.settings.cats||{}));c.order={...c.order,[g]:l.map(r=>r.dataset.cated)};saveSettings({cats:c})}
         :l=>{const ids=l.map(r=>r.dataset.acced);let k=0;saveSettings({accounts:{...state.settings.accounts,order:ALL_ACCS.map(w=>w.g===g?ids[k++]:w.id)}})})}});
   box.querySelectorAll('[data-accnew]').forEach(b=>b.onclick=()=>{fresh();const g=b.dataset.accnew;
-    state.accEd={g,color:ACC_COLORS.find(c=>!ALL_ACCS.some(w=>w.color===c))||ACC_COLORS[5]};render();$('aeName')?.focus({preventScroll:true})});
+    state.accEd={g,color:ACC_COLORS.find(c=>!ALL_ACCS.some(w=>w.color===c))||ACC_COLORS[5]};accDraw();$('aeName')?.focus({preventScroll:true})});
   if(!E) return;
-  box.querySelectorAll('[data-accback]').forEach(b=>b.onclick=()=>{fresh();state.accEd=null;render()});
+  box.querySelectorAll('[data-accback]').forEach(b=>b.onclick=()=>{fresh();state.accEd=null;accDraw()});
   if(S.cats) return bindCatEd(E);
   const w=E.id?ALL_ACCS.find(x=>x.id===E.id):null, base=w&&BASE_ACCS.find(b=>b.id===w.id), f=$('aeForm'), er=$('aeErr');
   if(!f) return;
@@ -5557,7 +5563,7 @@ $('oweAddOpen').onclick=()=>{refreshToday();fresh();$('oweAddModal').hidden=fals
 $('oweAddModal').querySelectorAll('[data-oweaddclose]').forEach(b=>b.onclick=closeOweAddModal);
 /* the app's own accounts at once; his own come with the saved settings (render) */
 applyAccs({});
-$('accSetOpen').onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet={open:[]};state.accEd=null;render()};
+$('accSetOpen').onclick=()=>{fresh();const full=state.editing!=null&&!String(state.editing).startsWith('w-');state.editing=null;state.recon=null;state.accSet={open:[]};state.accEd=null;accDraw(full)};
 /* the tiles of «На что?» and the accounts on «Деньги»: the iPhone's edit mode (jiggle) */
 var jigT=jiggle($('sheetBody'),{sel:'.tiles[data-tg]>.tile',host:()=>$('sheet'),canDel:it=>canHide(CAT[it.dataset.pick]),
   done:box=>{const c=JSON.parse(JSON.stringify(state.settings.cats||{}));c.order={...c.order,[box.dataset.tg]:[...box.children].map(b=>b.dataset.pick)};saveSettings({cats:c})},
@@ -5573,7 +5579,7 @@ var jigW=jiggle($('wallets'),{sel:'.wlist>.wrow',grow:1.03,host:()=>document.bod
     if(await iAlert(document.body,`Удалить «${w.name}»?`,gone?'Счёт удалится.':'Счёт пропадёт из списков, его записи останутся. Вернуть — в «Счета».',[['Удалить','danger'],['Отмена']]))return false;
     const p=accDrop(w,gone), prev={accounts:state.settings.accounts,wallets:state.settings.wallets};
     setTimeout(async()=>{if(await saveSettings(p,true))toast(`«${w.name}» удалён`,()=>saveSettings(prev));else toast(saveErr(saveSettings.err))},180);return true}});
-$('catSetOpen').onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet={open:[],cats:1};state.accEd=null;render()};
+$('catSetOpen').onclick=()=>{fresh();const full=state.editing!=null&&!String(state.editing).startsWith('w-');state.editing=null;state.recon=null;state.accSet={open:[],cats:1};state.accEd=null;accDraw(full)};
 $('debtForm').onsubmit=async e=>{
   e.preventDefault();
   const err=$('debtErr'), name=$('dName').value.trim(), amount=parseNum($('dAmount').value);
@@ -5930,7 +5936,7 @@ function closeOweAddModal(){const m=$('oweAddModal');if(m.hidden)return;m.hidden
 document.addEventListener('keydown',e=>{
   const top=dlgOpen().pop();if(!top)return;
   if(e.key==='Escape'){e.preventDefault();
-    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer'){state.xferOpen=false;render()}else if(top.k==='sheet')closeSheet();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;render()}else if(top.k==='accSet'){state.accSet=null;render()}else{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()}
+    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer'){state.xferOpen=false;render()}else if(top.k==='sheet')closeSheet();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;accDraw()}else if(top.k==='accSet'){state.accSet=null;accDraw()}else{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()}
     return}
   if(e.key!=='Tab')return;
   /* the trip report comes up with the message of «Командировка закончилась»: its «Отменить» is in the round too (the message lies outside
