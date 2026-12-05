@@ -1711,6 +1711,10 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   :root #sheet .tiles:not(.accs)>.tile{min-height:0;padding-top:2px;padding-bottom:2px}
   :root #sheet:not(.cats):has(.tiles:not(.accs)) .sheet-body{gap:8px}
   :root #sheet:has(.tiles:not(.accs)) .sheet-panel{padding-bottom:14px}
+  /* ещё плотнее без смены кругов (Али, 05.12.2026): подпись ближе к кругу, меньше места под заголовком, у «ОТДЕЛЬНО» и внизу */
+  :root #sheet .tiles:not(.accs)>.tile{gap:2px}
+  :root #sheet:not(.cats):has(.tiles:not(.accs)) .sheet-panel{gap:8px;padding-bottom:10px}
+  :root #sheet .tiles:not(.accs)+h3{margin-block:4px -6px}
   :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
   /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
