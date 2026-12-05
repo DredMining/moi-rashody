@@ -2768,7 +2768,12 @@ const vIn=n=>String(r2(n)).replace('.',',');
 /* the iPhone may throw the content area back to the top while what is in it is drawn anew (a record's «Изменить / Удалить», its form):
    every redraw keeps the scroll where it was — put back at once and once more on the next frame. toTop: a tab change goes to the top on purpose */
 let toTop=false, rGen=0, held=0;
+/* «Категории» / «Настройки счетов» open: only «Деньги» under the window can be seen — a save there (drawn twice: saveSettings and the store)
+   draws only it, the rest once when the window closes (accDraw). The whole app took 6–10 times longer */
+let accDirty=false;
 function render(){
+  if(state.accSet&&state.tab==='money'){accDirty=true;for(const f of [applyAccs,applyCats,renderWallets]) try{f()}catch(e){console.error(e)}dlgSync();return}
+  accDirty=false;
   const sc=$('scroller'), y=sc.scrollTop, g=++rGen, top=toTop;toTop=false;
   /* a redraw that replaces the focused button (the save landing a moment later draws the zakat window again) puts the focus on its new copy */
   const fo=document.activeElement;
@@ -3839,7 +3844,9 @@ function accEdHtml(){
 }
 /* a window of «Деньги» opened, closed or changed with nothing saved: only «Деньги» is drawn again — the whole app (render) took 6–10 times longer.
    A record's form open on another tab (state.editing not an account's) goes with the whole redraw */
-const accDraw=(full=state.editing!=null&&!String(state.editing).startsWith('w-'))=>{if(full)return render();renderWallets();dlgSync()};
+const accDraw=(full=state.editing!=null&&!String(state.editing).startsWith('w-'))=>{if(full)return render();renderWallets();dlgSync();
+  /* saved while the window was open: the rest of the app catches up just after the window is gone from the screen, not before */
+  if(accDirty&&!state.accSet)setTimeout(()=>{if(accDirty&&!state.accSet)render()},60)};
 function bindAccSet(box){
   const S=state.accSet, E=state.accEd;
   /* a group opens and closes in place: no redraw, so it grows and shrinks */
