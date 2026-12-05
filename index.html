@@ -4933,13 +4933,13 @@ function monthStats(k){
   /* a trip result of 0 ₽ (zeroEnd) is not shown anywhere: a month with only it is an empty one */
   const it=state.items.filter(i=>typeof i.date==='string'&&i.date.startsWith(k)&&!zeroEnd(i));
   const own=it.filter(i=>!isTrip(i)), out=own.filter(i=>typeOf(i)==='out'), inc=own.filter(i=>typeOf(i)==='in'), lim=out.filter(i=>!NOT_IN_LIMIT.includes(catOf(i.cat).id));
-  const by=list=>{const m={};list.forEach(i=>{const c=catOf(i.cat).id;m[c]=(m[c]||0)+(+i.amount||0)});return m}, cs=id=>sum(out.filter(i=>catOf(i.cat).id===id));
+  const by=list=>{const m={};list.forEach(i=>{const c=catOf(i.cat).id;m[c]=(m[c]||0)+(+i.amount||0)});return m};
   /* the overspend of a trip not yet ended counts in the limit of the month of its spending, as on Учёт (renderLedger) — under «Докинул на командировку», the record it becomes when the trip ends */
-  const ov=tripOverRec(k)?.amount||0, limBy=by(lim);if(ov)limBy.trip_extra=(limBy.trip_extra||0)+ov;
+  const ov=tripOverRec(k)?.amount||0, limBy=by(lim), sepBy=by(out.filter(i=>catOf(i.cat).g==='sep'));if(ov){limBy.trip_extra=(limBy.trip_extra||0)+ov;sepBy.trip_extra=(sepBy.trip_extra||0)+ov}
   /* any: a month with only trip, zakat or broker records is not an empty one.
-     broker / piggy: what went in minus what came out — in kopecks, so 0,1 + 0,2 − 0,3 is 0 and «В копильник» stays hidden */
-  return {any:it.length>0,inc:sum(inc),incBy:by(inc),lim:sum(lim)+ov,limBy,
-    broker:r2(toBroker(own)),piggy:r2(cs('invest')+sum(own.filter(i=>typeOf(i)==='tr'&&i.to==='piggy'))-sum(own.filter(i=>typeOf(i)==='tr'&&i.from==='piggy'))),sadaqa:cs('sadaqa'),zakat:cs('zakat'),
+     broker: what went in minus what came out — in kopecks, so 0,1 + 0,2 − 0,3 is 0 */
+  return {any:it.length>0,inc:sum(inc),incBy:by(inc),lim:sum(lim)+ov,limBy,sepBy,
+    broker:r2(toBroker(own)),
     trip:sum(it.filter(i=>isTrip(i)&&typeOf(i)==='out'))};
 }
 /* Итоги: Расходы | Доходы | Брокер | Командировка | Сравнение */
@@ -5118,14 +5118,17 @@ function renderCompare(){
   /* «командировочных», «Командировка»: a narrow column breaks them at a soft hyphen (with a dash), not anywhere inside the word */
   const row=(name,x,y,kind,cls='')=>`<div class="cmp-row ${cls}"><span class="cmp-name">${name.replace(/^Остаток (?=команди)/,'Остаток<br>').replace(/команди(?=ров)/gi,'$&\u00ad')}</span><span class="cmp-amount">${m0(x)}</span><span class="cmp-amount">${m0(y)}</span>${delta(x,y,kind)}</div>`;
   /* «А+Б» (owner, 05.12.2026): the biggest change first, 4 shown, the rest behind «Ещё N ›»; a category's difference is grey — colour only on a group's total */
+  /* «Отдельно» (owner, 05.12.2026, variant 2): Семья, Брокер, Копильник, Садака, Закят, «Докинул» as their own group; «Траты в лимит» keeps its total (Семья and «Докинул» are in it) */
+  const sumOf=m=>Object.values(m).reduce((t,v)=>t+v,0);
   const dd=(ma,mb,c)=>Math.abs(Math.round(ma[c]||0)-Math.round(mb[c]||0));
-  const cats=(ma,mb)=>{const l=Object.keys({...ma,...mb}).filter(c=>Math.abs(ma[c]||0)>=0.005||Math.abs(mb[c]||0)>=0.005).sort((x,y)=>dd(ma,mb,y)-dd(ma,mb,x)||byRank(x,y));
+  const cats=(ma,mb,keep=()=>true)=>{const l=Object.keys({...ma,...mb}).filter(c=>keep(c)&&(Math.abs(ma[c]||0)>=0.005||Math.abs(mb[c]||0)>=0.005)).sort((x,y)=>dd(ma,mb,y)-dd(ma,mb,x)||byRank(x,y));
     return l.map((c,i)=>row(esc(CAT[c]?.name||'Другое'),ma[c]||0,mb[c]||0,null,'sub').replace('<div',i<4?'<div':'<div hidden')).join('')+(l.length>4?`<button type="button" class="cmp-more">Ещё ${l.length-4} ›</button>`:'')};
   if(!a.any&&!b.any){$('cmp').innerHTML='<div class="empty"><p>Записей за эти месяцы пока нет.</p></div>';return}
   $('cmp').innerHTML=`<div class="cmp"><div class="cmp-head"><span>Категория</span><span>${esc(cap(hd(A)))}</span><span>${esc(cap(hd(B)))}</span><span>Разница</span></div>
-    ${row('Траты в&nbsp;лимит',a.lim,b.lim,'out','t')}${cats(a.limBy,b.limBy,'out')}
-    ${row('Доходы',a.inc,b.inc,'in','t')}${cats(a.incBy,b.incBy,'in')}
-    ${row('На брокер',a.broker,b.broker,'save','t')}${a.piggy||b.piggy?row('В копильник',a.piggy,b.piggy,'save'):''}${a.sadaqa||b.sadaqa?row('Садака',a.sadaqa,b.sadaqa,'save'):''}${a.zakat||b.zakat?row('Закят',a.zakat,b.zakat,'save'):''}
+    ${row('Траты в&nbsp;лимит',a.lim,b.lim,'out','t')}${cats(a.limBy,b.limBy,c=>CAT[c]?.g!=='sep')}
+    ${Math.abs(sumOf(a.sepBy))>=0.005||Math.abs(sumOf(b.sepBy))>=0.005?row('Отдельно',sumOf(a.sepBy),sumOf(b.sepBy),'save','t')+cats(a.sepBy,b.sepBy):''}
+    ${row('Доходы',a.inc,b.inc,'in','t')}${cats(a.incBy,b.incBy)}
+    ${row('На брокер',a.broker,b.broker,'save','t')}
 
     ${a.trip||b.trip?row('Командировка',a.trip,b.trip,'save','t'):''}</div>`;
   $('cmp').querySelectorAll('.cmp-more').forEach(m=>m.onclick=()=>{let r=m.previousElementSibling,f=null;while(r?.hidden){r.hidden=false;f=r;r=r.previousElementSibling}
