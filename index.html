@@ -624,9 +624,9 @@ input.num::placeholder{font-family:var(--f-body)}
 .dayhead>h3{font:inherit;letter-spacing:normal;text-transform:none;color:inherit}
 .recs .dayhead>h3::first-letter{text-transform:uppercase}
 .recs .dayhead>h3{white-space:nowrap}
-.recs .dayhead .num{font-size:var(--fs-2xs);font-weight:600;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+.recs .dayhead .num{font-size:var(--fs-2xs);font-weight:600;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 /* day totals as small blocks: what came in — green, what went out — red */
-.recs .dayhead .num>span{--c:var(--spend);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-radius:var(--r-sm);padding:2px 8px;white-space:nowrap}
+.recs .dayhead .num>span{--c:var(--spend);color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 40%,transparent);border-radius:var(--r-sm);padding:2px 6px;white-space:nowrap}
 .recs .dayhead .num>.pos{--c:var(--good);color:var(--good-ink)}
 /* trip money of the day in the trip colour, like the «командировка» tag on its rows */
 .recs .dayhead .num>.trip{color:var(--on-fill);background:var(--trip);border-color:var(--trip)}
@@ -1724,6 +1724,13 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   :root #sheet:not(.cats):has(.tiles:not(.accs)) .sheet-panel{padding-top:10px;gap:7px;padding-bottom:7px}
   :root #sheet .tiles:not(.accs){row-gap:4px;column-gap:2px;margin-inline:-6px}
   :root #sheet .tiles:not(.accs)+h3{margin-inline:-6px;margin-block:-1px}
+  /* повседневные — 5 в ряд, как «Отдельно» (Али, 05.12.2026): от 430px, шрифт 11px — уже «Развлечени/е» ломается, там 4.
+     Одинокая последняя плитка — при 5n+1, а не 4n+1 */
+  @media (min-width:430px){
+    :root #sheet:not(.cats) .tiles[data-tg="daily"]{grid-template-columns:repeat(5,minmax(0,1fr))}
+    :root #sheet:not(.cats) .tiles[data-tg="daily"]>.tile{font-size:11px}
+    :root #sheet:not(.cats) .tiles:not(.accs)[data-tg="daily"]>.tile:last-child:nth-child(n){grid-column:auto;flex-direction:column;justify-content:flex-start;gap:2px;min-height:0;padding-block:2px}
+    :root #sheet:not(.cats) .tiles:not(.accs)[data-tg="daily"]>.tile:last-child:nth-child(5n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:44px;padding-block:0}}
   :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
   /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
@@ -4841,8 +4848,11 @@ function listHtml(shown,af){
   return Object.entries(groups).map(([d,arr])=>{
     /* the day's sums are exactly the signed rows shown: personal ones, then trip ones in the trip colour */
     const tot=(p,tr)=>r2(arr.filter(i=>isTrip(i)===tr).reduce((a,i)=>{const v=rowDelta(i,af);return a+(p?Math.max(v,0):Math.max(-v,0))},0)),
-      chip=(v,s,c,tr)=>v?`<span class="${c}"${tr?' title="командировка" aria-label="командировка '+s+money(v)+'"':''}>${s}${money(v)}</span>`:'';
-    return `<div class="day"><div class="dayhead"><h3>${dayName.format(isoToDate(d))}</h3><span class="num"${afT}>${chip(tot(1,false),'+','pos')}${chip(tot(0,false),'−','out')}${chip(tot(1,true),'+','trip',1)}${chip(tot(0,true),'−','trip',1)}</span></div><div class="dayitems">${rgRuns(arr).map(x=>Array.isArray(x)?rgRow(x,false,af):itemRow(x,false,af)).join('')}</div></div>`;
+      chips=[[tot(1,false),'+','pos'],[tot(0,false),'−','out'],[tot(1,true),'+','trip',1],[tot(0,true),'−','trip',1]].filter(x=>x[0]),
+      /* three or more chips drop «₽» so they fit on the date's line (owner, 05.12.2026) */
+      bare=chips.length>2,
+      chip=([v,s,c,tr])=>`<span class="${c}"${tr?' title="командировка" aria-label="командировка '+s+money(v)+'"':''}>${s}${bare?money(v).replace(/\s*₽$/,''):money(v)}</span>`;
+    return `<div class="day"><div class="dayhead"><h3>${dayName.format(isoToDate(d))}</h3><span class="num"${afT}>${chips.map(chip).join('')}</span></div><div class="dayitems">${rgRuns(arr).map(x=>Array.isArray(x)?rgRow(x,false,af):itemRow(x,false,af)).join('')}</div></div>`;
   }).join('');
 }
 /* the month's records the list was last drawn from: the one beside it (histPeek) is drawn from them too */
