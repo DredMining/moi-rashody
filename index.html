@@ -1480,10 +1480,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:var(--fs-sm);font-we
    («Другое» of the thirteen) takes the whole row, its icon and word side by side — never an ordinary category */
 @media (min-width:430px){.tiles:not(.accs):has(>.tile:nth-child(5):last-child){grid-template-columns:repeat(5,minmax(0,1fr))}
   .tiles:not(.accs):has(>.tile:nth-child(5):last-child)>.tile{padding-inline:0}
-  .tiles:not(.accs)>.tile:last-child:nth-child(4n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
+  .tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(4n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
 @media (min-width:375px) and (max-width:429px){.tiles:not(.accs):has(>.tile:nth-child(5):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
-  .tiles:not(.accs)>.tile:last-child:nth-child(4n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
-@media (max-width:374px){.tiles:not(.accs)>.tile:last-child:nth-child(3n+1){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
+  .tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(4n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
+@media (max-width:374px){.tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(3n+1){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:var(--h-l);padding-block:6px}}
 /* the grid stands 8px past the window's content on each side: «Отдельно» starts where its tiles start */
 .tiles:not(.accs)+h3{margin-inline:-8px}
 .tile{background:var(--inset);border:1px solid var(--field-line);border-radius:var(--r-lg);padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);color:var(--ink);font-size:clamp(var(--fs-2xs),2.9vw,12px);line-height:1.2;text-align:center;min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
@@ -1694,7 +1694,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   :root .zline .zcols b{font-size:14px}
   /* окно «На что?» ровнее (Али, 15.11.2026): один промежуток 6px между плитками и по вертикали, «Другое» высотой 44, «ОТДЕЛЬНО» с равными отступами */
   :root #sheet .tiles:not(.accs){gap:6px}
-  :root #sheet .tiles:not(.accs)>.tile:last-child:nth-child(4n+1):nth-child(n+6){min-height:44px;padding-block:0}
+  :root #sheet .tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(4n+1):nth-child(n+6){min-height:44px;padding-block:0}
   :root #sheet .tiles:not(.accs)+h3{margin-block:8px -4px}
   :root #sheet:has(.tiles:not(.accs)) .sheet-panel{padding-bottom:20px}
   /* на 393px «Развлечение» ломалось «Развлечени/е»: сетка выходит за поля окна на 10px (было 8), у плиток нет боковых отступов */
@@ -1730,12 +1730,12 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
     :root #sheet:not(.cats) .tiles[data-tg="daily"]{grid-template-columns:repeat(5,minmax(0,1fr))}
     :root #sheet:not(.cats) .tiles[data-tg="daily"]>.tile{font-size:11px}
     :root #sheet:not(.cats) .tiles:not(.accs)[data-tg="daily"]>.tile:last-child:nth-child(n){grid-column:auto;flex-direction:column;justify-content:flex-start;gap:2px;min-height:0;padding-block:2px}
-    :root #sheet:not(.cats) .tiles:not(.accs)[data-tg="daily"]>.tile:last-child:nth-child(5n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:44px;padding-block:0}}
+    :root #sheet:not(.cats) .tiles:not(.accs)[data-tg="daily"]>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(5n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:44px;padding-block:0}}
   :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
   /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
   :root #sheet .tiles:not(.accs)>.tile .jx{top:0;left:calc(50% - 30px)}
-  :root #sheet .tiles:not(.accs)>.tile:last-child:nth-child(4n+1):nth-child(n+6){min-height:44px;justify-content:center;padding-top:0}
+  :root #sheet .tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(4n+1):nth-child(n+6){min-height:44px;justify-content:center;padding-top:0}
   /* «Деньги» on one grid (owner, 14.11.2026, as «Долги»): type 12/14/16/18/22, heights 36 (tight buttons) and 44 (rows that are tapped), 10px between blocks, 8px inside windows */
   :root .mtot .lbl{font-size:12px}
   #moneyAsOf{text-transform:uppercase;letter-spacing:.06em}
@@ -2888,6 +2888,14 @@ function fitTiles(){
     /* a fraction of a pixel too wide already wraps (w is from the rounded clientWidth) */
     while(f>9&&r.getBoundingClientRect().width>w-0.5){f-=0.5;e.style.fontSize=f+'px'}
     e.style.whiteSpace=''}
+  /* a category's name never breaks inside a word (owner, 05.12.2026: «Маркетплейс/ы»): the tile's type is smaller while its longest
+     word doesn't fit its column, down to 9px; several words still wrap between them. «и» is held to the next word by a no-break space */
+  for(const t of document.querySelectorAll('#sheet .tiles:not(.accs)>.tile')){t.style.fontSize='';const w=t.clientWidth;if(!w)continue;
+    const widest=()=>Math.max(0,...[...t.childNodes].filter(n=>n.nodeType===3).flatMap(n=>[...n.textContent.matchAll(/[^ \n\t]+/g)].map(m=>{r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);return r.getBoundingClientRect().width})));
+    /* measured on one line: a word already broken in two would measure as its longer half */
+    let f=parseFloat(getComputedStyle(t).fontSize);t.style.whiteSpace='nowrap';
+    while(f>9&&widest()>w-0.5){f-=0.5;t.style.fontSize=f+'px'}
+    t.style.whiteSpace=''}
 }
 window.addEventListener('resize',()=>{fitMonth();fitBig();fitTiles()});
 /* the digits' font came after the month sums were fitted (a first start): fitted again in it */
@@ -4855,9 +4863,7 @@ function listHtml(shown,af){
     /* the day's sums are exactly the signed rows shown: personal ones, then trip ones in the trip colour */
     const tot=(p,tr)=>r2(arr.filter(i=>isTrip(i)===tr).reduce((a,i)=>{const v=rowDelta(i,af);return a+(p?Math.max(v,0):Math.max(-v,0))},0)),
       chips=[[tot(1,false),'+','pos'],[tot(0,false),'−','out'],[tot(1,true),'+','trip',1],[tot(0,true),'−','trip',1]].filter(x=>x[0]),
-      /* three or more chips drop «₽» so they fit on the date's line (owner, 05.12.2026) */
-      bare=chips.length>2,
-      chip=([v,s,c,tr])=>`<span class="${c}"${tr?' title="командировка" aria-label="командировка '+s+money(v)+'"':''}>${s}${bare?money(v).replace(/\s*₽$/,''):money(v)}</span>`;
+      chip=([v,s,c,tr])=>`<span class="${c}"${tr?' title="командировка" aria-label="командировка '+s+money(v)+'"':''}>${s}${money(v)}</span>`;
     return `<div class="day"><div class="dayhead"><h3>${dayName.format(isoToDate(d))}</h3><span class="num"${afT}>${chips.map(chip).join('')}</span></div><div class="dayitems">${rgRuns(arr).map(x=>Array.isArray(x)?rgRow(x,false,af):itemRow(x,false,af)).join('')}</div></div>`;
   }).join('');
 }
@@ -5980,7 +5986,7 @@ function stepCat(keep){
     return `${h?`<h3>${esc(h)}</h3>`:''}<div class="tiles" data-tg="${g}">${list.map(c=>tile(c)).join('')}</div>`;
   }).join('');
   $('sheetBody').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{p.cat=b.dataset.pick;afterCat()});
-  jigT?.redo();
+  jigT?.redo();fitTiles();document.fonts?.ready?.then(fitTiles);
 }
 function stepLabel(){
   const p=state.pend;
