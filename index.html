@@ -2888,6 +2888,14 @@ function fitTiles(){
     /* a fraction of a pixel too wide already wraps (w is from the rounded clientWidth) */
     while(f>9&&r.getBoundingClientRect().width>w-0.5){f-=0.5;e.style.fontSize=f+'px'}
     e.style.whiteSpace=''}
+  /* a category's name never breaks inside a word (owner, 05.12.2026: «Маркетплейс/ы»): the tile's type is smaller while its longest
+     word doesn't fit its column, down to 9px; several words still wrap between them. «и» is held to the next word by a no-break space */
+  for(const t of document.querySelectorAll('#sheet .tiles:not(.accs)>.tile')){t.style.fontSize='';const w=t.clientWidth;if(!w)continue;
+    const widest=()=>Math.max(0,...[...t.childNodes].filter(n=>n.nodeType===3).flatMap(n=>[...n.textContent.matchAll(/[^ \n\t]+/g)].map(m=>{r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);return r.getBoundingClientRect().width})));
+    /* measured on one line: a word already broken in two would measure as its longer half */
+    let f=parseFloat(getComputedStyle(t).fontSize);t.style.whiteSpace='nowrap';
+    while(f>9&&widest()>w-0.5){f-=0.5;t.style.fontSize=f+'px'}
+    t.style.whiteSpace=''}
 }
 window.addEventListener('resize',()=>{fitMonth();fitBig();fitTiles()});
 /* the digits' font came after the month sums were fitted (a first start): fitted again in it */
@@ -5972,7 +5980,7 @@ function stepCat(keep){
     return `${h?`<h3>${esc(h)}</h3>`:''}<div class="tiles" data-tg="${g}">${list.map(c=>tile(c)).join('')}</div>`;
   }).join('');
   $('sheetBody').querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{p.cat=b.dataset.pick;afterCat()});
-  jigT?.redo();
+  jigT?.redo();fitTiles();document.fonts?.ready?.then(fitTiles);
 }
 function stepLabel(){
   const p=state.pend;
