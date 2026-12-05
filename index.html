@@ -2777,7 +2777,7 @@ function renderTabs(){
 
 function renderLedger(){
   const items=inMonth();
-  const own=items.filter(i=>!isTrip(i)), trip=items.filter(isTrip);
+  const own=items.filter(i=>!isTrip(i));
   /* a trip result of 0 ₽ is no income (zeroEnd): it doesn't step the broker %'s note either */
   const out0=own.filter(i=>typeOf(i)==='out'), inc=own.filter(i=>typeOf(i)==='in'&&!zeroEnd(i));
   const spent0=r2(sum(out0)), earned=r2(sum(inc));
@@ -2793,7 +2793,7 @@ function renderLedger(){
   const b=$('balance');b.textContent=b._full=(bal>0?'+':bal<0?'−':'')+money(Math.abs(bal));b.className=bal>0?'pos':bal<0?'neg':'';
   b.parentElement.dataset.tone=bal>0?'positive':bal<0?'negative':'neutral';
   requestAnimationFrame(fitMonth);
-  renderTrip(trip);
+  renderTrip();
   renderTripLine();
   const brokerAlert=renderBroker(inc,out0)||'';
   renderBudget(inLimit,r2(spent0-inLimit0));
@@ -2809,7 +2809,7 @@ function renderLedger(){
   if($('oPay')) $('oPay').onclick=e=>{fresh();const v=+e.currentTarget.dataset.v;setTab('money');$('xOpen')?.focus({preventScroll:true});
     state.xfer={from:'vtb',to:'broker',amount:vIn(v)};state.xferOpen=true;render();$('xForm')?.scrollIntoView?.({block:'center'})};
   renderWallets();
-  renderBreakdown(out,inc,trip.filter(i=>typeOf(i)==='out'));
+  renderBreakdown(out,inc,tripShown().outs);
   renderList(items);
 }
 
@@ -3145,20 +3145,23 @@ function repSheet(r){
   fresh();dlgSync();$('sheetTitle').focus({preventScroll:true});
   $('sheet').querySelector('.sheet-panel').scrollTop=0;
 }
-function renderTrip(trip){
+/* «Командировка» on Итоги, its bars: what this trip spent, whatever the month (owner, 05.12.2026) — the same records as its report (tripReport);
+   between trips (none begun, nothing in the new one yet) the last ended one: its records are those whose result record is that report's */
+function tripShown(){
+  const cur=[...repPre(),...tripAfter()].filter(i=>typeOf(i)==='out'), rl=repList().pop();
+  if(cur.length||tripOn()||!rl) return {outs:cur,past:false};
+  return {outs:state.items.filter(i=>typeOf(i)==='out'&&Math.abs((tripClosed(i)?.created||0)-(+rl.at||0))<=5000),past:true};
+}
+function renderTrip(){
   const box=$('tripStat'), host=$('tripWinHost'), st=state.settings.tripStart;
   host.innerHTML='';
-  const bal=tripBalance(), mOut=sum(trip.filter(i=>typeOf(i)==='out')), mIn=sum(trip.filter(i=>typeOf(i)==='in'));
+  const bal=tripBalance();
   /* the report window follows a change made in another copy of the app (the partner's returns); its trip opened again («Отменить») —
      it closes once the card is drawn anew, so the focus goes back to the link drawn there */
   if(state.repSheet&&!$('sheet').hidden){const r=repList().find(x=>x.at===state.repSheet.at);if(r)repFill(r);else queueMicrotask(()=>{if(state.repSheet&&!repList().some(x=>x.at===state.repSheet.at))closeSheet()})}
   /* «Отчёт по прошлой командировке»: the last finished trip, in the same window as when it ended */
   const rl=repList().pop(), rb=rl?'<button class="linkbtn" id="tRep" aria-haspopup="dialog" aria-label="Отчёт по прошлой командировке">Прошлый отчёт</button>':'', rOn=()=>{if($('tRep'))$('tRep').onclick=()=>repSheet(rl)};
-  /* a past month on Итоги: only what came and went in that month — the balance left and the buttons are about today */
-  if(!isCurrentMonth()){
-    box.innerHTML=(mIn||mOut?`<span>Потрачено в командировке за месяц</span><b>${money(mOut)}</b>${mIn?`<small>пришло командировочных ${money(mIn)}</small>`:''}`:'<span>В этом месяце записей по командировке нет</span>')+(rb?`<div class="acts tacts">${rb}</div>`:'');
-    rOn();return;
-  }
+  /* the month picked on Итоги doesn't change this card: it is always about the trip (owner, 05.12.2026) */
   const any=st||state.items.some(isTrip);
   /* the same words as the trip line on Учёт: this trip's money and spending, not the month's */
   /* none: nothing at all in this trip — no trip money, nothing spent, before a balance typed in it either */
@@ -4456,7 +4459,7 @@ function renderBreakdown(out,inc,tripOut){
   /* the window keeps the month it was opened for: past midnight of a month's last day Итоги go on to the new month, the window stays —
      drawn again from its own month's records, so a change made in it (or in another copy of the app) still shows */
   if(open&&!same){const its=inMonth(cs.y,cs.m), own=its.filter(i=>!isTrip(i)), ov=tripOverRec(monthKey(cs.y,cs.m)),
-      [,list,tot,pm0]=bdSets([...own.filter(i=>typeOf(i)==='out'),...(ov?[ov]:[])],own.filter(i=>typeOf(i)==='in'),its.filter(i=>isTrip(i)&&typeOf(i)==='out')).find(s=>s[0]===cs.k);
+      [,list,tot,pm0]=bdSets([...own.filter(i=>typeOf(i)==='out'),...(ov?[ov]:[])],own.filter(i=>typeOf(i)==='in'),tripShown().outs).find(s=>s[0]===cs.k);
     catFill(cs.c,cs.k,list,pm0||pctOf(list,tot))}
   $('breakdown').hidden=!anyOut;
   $('incomeBreakdown').hidden=!anyIn;
@@ -4470,7 +4473,7 @@ function catFill(c,k,list,pm){
   /* a trip result of 0 ₽ is not shown here either (zeroEnd): another trip's result of that month may have drawn this bar */
   const recs=list.filter(i=>catOf(i.cat).id===c&&!zeroEnd(i)).sort(byNewest), tot=r2(sum(recs)), n=recs.filter(i=>!i.tripOver).length, inc=k==='In';
   $('sheetTitle').textContent=(CAT[c]?.name||'Другое')+(k==='Trip'?' · командировка':'');
-  $('sheetSub').textContent=`${monthLbl(state.catSheet?.y,state.catSheet?.m)} · ${money(tot)} · ${pctTxt(pm[c],tot)} %`;
+  $('sheetSub').textContent=`${k==='Trip'?(tripShown().past?'прошлая командировка':'вся командировка'):monthLbl(state.catSheet?.y,state.catSheet?.m)} · ${money(tot)} · ${pctTxt(pm[c],tot)} %`;
   const sb=$('sheetBody');
   sb.innerHTML=recs.length?`${n?`<p class="ccount">${n} ${plural(n,'запись','записи','записей')} · нажмите на сумму, чтобы изменить</p>`:''}<div class="clist crecs">${recs.map(i=>i.tripOver?tripOverRow(i):itemRow(i,true,null,true)).join('')}</div>`
     :'<div class="empty"><p>Записей в этой категории больше нет.</p></div>';
