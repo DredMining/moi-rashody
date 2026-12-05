@@ -1719,6 +1719,11 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   :root #sheet .tiles:not(.accs)>.tile{gap:2px}
   :root #sheet:not(.cats):has(.tiles:not(.accs)) .sheet-panel{gap:8px;padding-bottom:10px}
   :root #sheet .tiles:not(.accs)+h3{margin-block:4px -6px}
+  /* одинаковый отступ 10px везде (Али, 05.12.2026): от краёв окна, под заголовком, между рядами (подпись → круг), вокруг «ОТДЕЛЬНО».
+     Между столбцами 2px вместо 6 — плитки не видны, а ширина столбца та же, что при -10px («Развлечение» в одну строку на 393) */
+  :root #sheet:not(.cats):has(.tiles:not(.accs)) .sheet-panel{padding-top:10px;gap:7px;padding-bottom:7px}
+  :root #sheet .tiles:not(.accs){row-gap:4px;column-gap:2px;margin-inline:-6px}
+  :root #sheet .tiles:not(.accs)+h3{margin-inline:-6px;margin-block:-1px}
   :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
   /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
