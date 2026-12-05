@@ -1701,6 +1701,8 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   :root #sheet .tiles:not(.accs){margin-inline:-10px}
   :root #sheet .tiles:not(.accs)+h3{margin-inline:-10px}
   :root #sheet .tiles:not(.accs)>.tile{padding-inline:0}
+  /* слово в названии не рвётся и не мельчает (Али, 05.12.2026: «Маркетплейсы» в одну строку): длинное выходит за края плитки поровну, фон у неё прозрачный */
+  :root #sheet .tiles:not(.accs)>.tile{overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
   @media (max-width:380px){:root #sheet .tiles:not(.accs)>.tile{letter-spacing:-.02em}}
   /* иконки категорий крупнее (Али, 15.11.2026): круг 38px, значок 20px; плитка выше на 6px */
   :root #sheet .tiles:not(.accs)>.tile .ic{width:38px;height:38px;font-size:20px}
@@ -2888,14 +2890,6 @@ function fitTiles(){
     /* a fraction of a pixel too wide already wraps (w is from the rounded clientWidth) */
     while(f>9&&r.getBoundingClientRect().width>w-0.5){f-=0.5;e.style.fontSize=f+'px'}
     e.style.whiteSpace=''}
-  /* a category's name never breaks inside a word (owner, 05.12.2026: «Маркетплейс/ы»): the tile's type is smaller while its longest
-     word doesn't fit its column, down to 9px; several words still wrap between them. «и» is held to the next word by a no-break space */
-  for(const t of document.querySelectorAll('#sheet .tiles:not(.accs)>.tile')){t.style.fontSize='';const w=t.clientWidth;if(!w)continue;
-    const widest=()=>Math.max(0,...[...t.childNodes].filter(n=>n.nodeType===3).flatMap(n=>[...n.textContent.matchAll(/[^ \n\t]+/g)].map(m=>{r.setStart(n,m.index);r.setEnd(n,m.index+m[0].length);return r.getBoundingClientRect().width})));
-    /* measured on one line: a word already broken in two would measure as its longer half */
-    let f=parseFloat(getComputedStyle(t).fontSize);t.style.whiteSpace='nowrap';
-    while(f>9&&widest()>w-0.5){f-=0.5;t.style.fontSize=f+'px'}
-    t.style.whiteSpace=''}
 }
 window.addEventListener('resize',()=>{fitMonth();fitBig();fitTiles()});
 /* the digits' font came after the month sums were fitted (a first start): fitted again in it */
