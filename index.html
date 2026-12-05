@@ -4849,9 +4849,7 @@ function listHtml(shown,af){
     /* the day's sums are exactly the signed rows shown: personal ones, then trip ones in the trip colour */
     const tot=(p,tr)=>r2(arr.filter(i=>isTrip(i)===tr).reduce((a,i)=>{const v=rowDelta(i,af);return a+(p?Math.max(v,0):Math.max(-v,0))},0)),
       chips=[[tot(1,false),'+','pos'],[tot(0,false),'−','out'],[tot(1,true),'+','trip',1],[tot(0,true),'−','trip',1]].filter(x=>x[0]),
-      /* three or more chips drop «₽» so they fit on the date's line (owner, 05.12.2026) */
-      bare=chips.length>2,
-      chip=([v,s,c,tr])=>`<span class="${c}"${tr?' title="командировка" aria-label="командировка '+s+money(v)+'"':''}>${s}${bare?money(v).replace(/\s*₽$/,''):money(v)}</span>`;
+      chip=([v,s,c,tr])=>`<span class="${c}"${tr?' title="командировка" aria-label="командировка '+s+money(v)+'"':''}>${s}${money(v)}</span>`;
     return `<div class="day"><div class="dayhead"><h3>${dayName.format(isoToDate(d))}</h3><span class="num"${afT}>${chips.map(chip).join('')}</span></div><div class="dayitems">${rgRuns(arr).map(x=>Array.isArray(x)?rgRow(x,false,af):itemRow(x,false,af)).join('')}</div></div>`;
   }).join('');
 }
