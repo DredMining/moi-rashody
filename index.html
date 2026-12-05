@@ -887,6 +887,14 @@ input.num::placeholder{font-family:var(--f-body)}
 /* «Настройки счетов»: in the middle of the screen; the groups open and close (they grow and shrink) */
 .wmodal.accmod{align-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .wmodal>.accset{max-height:100%;overflow-y:auto;overscroll-behavior:contain;margin:auto 0}
+/* smooth, and no jump (owner, 05.12.2026): it rises gently once, when it opens; drawn again after a save it stays still (.same);
+   the list ↔ a category's window: a short fade in place (.swap); it goes with a fade too (accOut) */
+.wmodal.accmod>.accset{animation:accIn .28s cubic-bezier(.2,.8,.2,1)}
+.wmodal.accmod>.sheet-bg{animation:fade .24s ease-out}
+.wmodal.accmod.same>.accset,.wmodal.accmod.same>.sheet-bg,.wmodal.accmod.swap>.sheet-bg{animation:none}
+.wmodal.accmod.swap>.accset{animation:fade .22s ease-out}
+@keyframes accIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){.wmodal.accmod>*{animation:none!important}}
 .accg{border:1px solid var(--line);border-radius:14px;background:var(--inset);overflow:hidden;flex:none}
 .accg-h{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 14px;background:none;border:0;color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase;text-align:left}
 .accg-h span{flex:1}.accg-h small{color:var(--muted);font-weight:500;letter-spacing:0}
@@ -2770,7 +2778,11 @@ const vIn=n=>String(r2(n)).replace('.',',');
 let toTop=false, rGen=0, held=0;
 /* «Категории» / «Настройки счетов» open: only «Деньги» under the window can be seen — a save there (drawn twice: saveSettings and the store)
    draws only it, the rest once when the window closes (accDraw). The whole app took 6–10 times longer */
-let accDirty=false;
+let accDirty=false, accSeen=null;
+/* the window of «Категории» / «Настройки счетов» fades away, then goes (f); taps on it are let go of meanwhile */
+const accOut=f=>{const m=document.querySelector('#wallets .wmodal.accmod');if(!m||matchMedia('(prefers-reduced-motion: reduce)').matches)return f();
+  m.style.pointerEvents='none';const o={duration:180,easing:'ease-in',fill:'forwards'};m.querySelector('.sheet-bg')?.animate([{opacity:1},{opacity:0}],o);
+  const a=m.querySelector('.accset')?.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(10px) scale(.98)'}],o);let done=0;const go=()=>{if(!done++)f()};(a?a.finished:Promise.resolve()).then(go,go);setTimeout(go,260)};
 function render(){
   if(state.accSet&&state.tab==='money'){accDirty=true;for(const f of [applyAccs,applyCats,renderWallets]) try{f()}catch(e){console.error(e)}dlgSync();return}
   accDirty=false;
@@ -3675,6 +3687,7 @@ function renderWallets(){
       <p>${ok?'Расхождения больше нет: сумма уже сходится с записями.':`${sv?'Изменение':'Расхождение'} <b class="${d<0?'neg':'pos'}">${d>0?'+':''}${money(d)}</b> — ${sv?'изменилась стоимость. Это не доход и не трата: в лимит и в процент на брокер не попадёт':d<0?'похоже, какую-то трату не записали':'похоже, какой-то доход не записали'}.`}</p>
       <div class="row">${sv||ok?`<button class="primary" id="rcFix">${ok?'Сохранить сумму':'Обновить сумму (изменилась стоимость)'}</button>`:`<button class="primary" id="rcAdd">${d<0?'Записать как неучтённую трату':'Записать как неучтённый доход'}</button><button class="ghost" id="rcFix">Просто исправить сумму</button>`}<button class="linkbtn" id="rcCancel">Отмена</button></div></div></div>`+html}
   box.innerHTML=html;
+  {const m=box.querySelector('.wmodal.accmod'), k=m&&(state.accEd?'ed':'set');if(m&&accSeen)m.classList.add(k===accSeen?'same':'swap');accSeen=k||null}
   if(rc){
     const d=r2(rc.to-rc.from);
     if($('rcAdd')) $('rcAdd').onclick=async()=>{fresh();
@@ -3699,7 +3712,7 @@ function renderWallets(){
   $('moneyActs').querySelectorAll('[data-xclose]').forEach(b=>b.onclick=()=>{state.xferOpen=false;render()});
   if($('xOpen')) $('xOpen').onclick=()=>{fresh();state.xfer.amount=0;state.xfer.note='';state.xferOpen=true;render();$('xAmount')?.focus({preventScroll:true});inView($('xForm'))};
   if(state.xferOpen) bindXfer();
-  box.querySelectorAll('[data-wclose]').forEach(b=>b.onclick=()=>{fresh();state.editing=null;state.recon=null;state.accSet=null;state.accEd=null;accDraw()});
+  box.querySelectorAll('[data-wclose]').forEach(b=>b.onclick=()=>{fresh();const go=()=>{state.editing=null;state.recon=null;state.accSet=null;state.accEd=null;accDraw()};state.accSet?accOut(go):go()});
   if(state.accSet) bindAccSet(box);
   box.querySelectorAll('.wrow').forEach(b=>b.onclick=()=>{fresh();state.editing=state.editing==='w-'+b.dataset.w?null:'w-'+b.dataset.w;render();focusEmpty($('wInput'))});
   jigW?.redo();
@@ -5949,7 +5962,7 @@ function closeOweAddModal(){const m=$('oweAddModal');if(m.hidden)return;m.hidden
 document.addEventListener('keydown',e=>{
   const top=dlgOpen().pop();if(!top)return;
   if(e.key==='Escape'){e.preventDefault();
-    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer'){state.xferOpen=false;render()}else if(top.k==='sheet')closeSheet();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;accDraw()}else if(top.k==='accSet'){state.accSet=null;accDraw()}else{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()}
+    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer'){state.xferOpen=false;render()}else if(top.k==='sheet')closeSheet();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;accDraw()}else if(top.k==='accSet'){accOut(()=>{state.accSet=null;state.accEd=null;accDraw()})}else{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()}
     return}
   if(e.key!=='Tab')return;
   /* the trip report comes up with the message of «Командировка закончилась»: its «Отменить» is in the round too (the message lies outside
