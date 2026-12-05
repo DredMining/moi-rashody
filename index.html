@@ -290,6 +290,14 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
    so the whole card is rows a finger can hit. The trip card's «Командировка» stands over it the same way (owner's choice, 01.11.2026) */
 #incomeBreakdown,#tripCard{gap:6px}
 #tripBreakdown:has(>#bdTrip[hidden]){display:none}
+/* ‹ 2 — 20 октября › over the trip's bars: the arrows of the month, a bit smaller; the dates in capitals as the month */
+.tnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.tnav[hidden]{display:none}
+.tnav .iconbtn{width:40px;height:40px;flex:none;color:var(--ink)}
+.tnav .iconbtn:disabled{opacity:.3;cursor:default}
+.tnav-t{min-width:0;text-align:center;line-height:1.2}
+.tnav-t b{display:block;font-family:var(--f-display);font-size:15px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.tnav-t small{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
 .bdwrap .bd{gap:6px}
 #breakdown .bd h3,#tripBreakdown .bd h3,#incomeBreakdown>h2,[data-sv="broker"] .bd h3,#tripCard>h2{margin:0 0 0 2px;font-size:var(--fs-xs);line-height:1.2}
 .bdwrap .bars{gap:0;background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);overflow:hidden}
@@ -1989,6 +1997,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
           </section>
         </div>
         <div class="stats-page" data-stat-page="trip">
+          <div class="tnav" id="tripNav" hidden><button class="iconbtn" id="tPrev" aria-label="Предыдущая командировка">‹</button><div class="tnav-t" aria-live="polite"><b id="tNavT"></b><small id="tNavS"></small></div><button class="iconbtn" id="tNext" aria-label="Следующая командировка">›</button></div>
           <section class="bdwrap" id="tripBreakdown" aria-label="Траты в командировке">
             <div class="bd" id="bdTrip"><h3 data-gh="trip">Траты в командировке</h3><div class="bars" id="barsTrip"></div></div>
           </section>
@@ -3145,12 +3154,24 @@ function repSheet(r){
   fresh();dlgSync();$('sheetTitle').focus({preventScroll:true});
   $('sheet').querySelector('.sheet-panel').scrollTop=0;
 }
-/* «Командировка» on Итоги, its bars: what this trip spent, whatever the month (owner, 05.12.2026) — the same records as its report (tripReport);
-   between trips (none begun, nothing in the new one yet) the last ended one: its records are those whose result record is that report's */
+/* «Командировка» on Итоги: the trips paged through with ‹ › whatever the month (owner, 05.12.2026) — the ended ones oldest first, each by its
+   result record (its records: those tripClosed gives it; its report: the one of that moment, the last 10 are kept), then the one going on —
+   the same records as its report (tripReport). Between trips (none begun, nothing in a new one yet) the last ended one is the last */
+function tripList(){
+  const ends=state.items.filter(x=>TRIP_END.includes(catOf(x.cat).id)&&!tripSync(x)).sort((a,b)=>(a.created||0)-(b.created||0)), reps=repList(), by=new Map(ends.map(x=>[x.id,[]]));
+  for(const i of state.items){const x=isTrip(i)&&tripClosed(i);if(x&&by.has(x.id))by.get(x.id).push(i)}
+  const dt=(r,x)=>Math.abs((+r.at||0)-(x.created||0));
+  const l=ends.map(x=>({end:x,recs:by.get(x.id),rep:reps.filter(r=>dt(r,x)<=5000).sort((a,b)=>dt(a,x)-dt(b,x))[0]||null}));
+  const cur=[...repPre(),...tripAfter()];
+  if(cur.length||tripOn()||!l.length) l.push({recs:cur,cur:true});
+  return l;
+}
+/* the trip shown: state.tripI, or the last one (null — back to it on every other tab) */
 function tripShown(){
-  const cur=[...repPre(),...tripAfter()].filter(i=>typeOf(i)==='out'), rl=repList().pop();
-  if(cur.length||tripOn()||!rl) return {outs:cur,past:false};
-  return {outs:state.items.filter(i=>typeOf(i)==='out'&&Math.abs((tripClosed(i)?.created||0)-(+rl.at||0))<=5000),past:true};
+  const l=tripList(), k=Math.min(Math.max(state.tripI??l.length-1,0),l.length-1), t=l[k], ds=t.recs.map(i=>i.date).filter(s=>typeof s==='string').sort();
+  const on=t.cur&&tripOn(), from=t.rep?.from||(on?anchorDay({at:on}):ds[0]), to=t.cur?'':t.rep?.to||t.end.date;
+  const label=from?(t.cur?`${dayText(from)} — сейчас`:from===to?dayText(from):`${dayText(from)} — ${dayText(to)}`):'командировка';
+  return {...t,k,n:l.length,outs:t.recs.filter(i=>typeOf(i)==='out'),past:!t.cur,label};
 }
 function renderTrip(){
   const box=$('tripStat'), host=$('tripWinHost'), st=state.settings.tripStart;
@@ -3159,6 +3180,23 @@ function renderTrip(){
   /* the report window follows a change made in another copy of the app (the partner's returns); its trip opened again («Отменить») —
      it closes once the card is drawn anew, so the focus goes back to the link drawn there */
   if(state.repSheet&&!$('sheet').hidden){const r=repList().find(x=>x.at===state.repSheet.at);if(r)repFill(r);else queueMicrotask(()=>{if(state.repSheet&&!repList().some(x=>x.at===state.repSheet.at))closeSheet()})}
+  /* ‹ ›: shown once there is more than one trip; a button at the end goes grey and the focus moves to the other one */
+  const t=tripShown(), go=d=>{state.tripI=t.k+d;render();syncStatsViewport();const b=$(d<0?'tPrev':'tNext');if(b.disabled)$(d<0?'tNext':'tPrev').focus({preventScroll:true})};
+  $('tripNav').hidden=t.n<2;$('tNavT').textContent=t.label;$('tNavS').textContent=`${t.cur?(tripOn()?'идёт':'эта командировка'):'закончилась'} · ${t.k+1} из ${t.n}`;
+  $('tPrev').disabled=t.k<=0;$('tNext').disabled=t.k>=t.n-1;$('tPrev').onclick=()=>go(-1);$('tNext').onclick=()=>go(1);
+  /* an ended trip: how it ended, what came and went; its report window if it is still kept. The last one between trips (nothing newer
+     to page to) keeps the buttons of the trip to come under it — «Началась», «+ Получил» start the next one */
+  let pastTop='';
+  if(t.past){
+    const x=t.end, v=r2(+x.amount||0), r=t.rep, ins=t.recs.filter(i=>typeOf(i)==='in'), av=r?r2((+r.start||0)+(+r.allow||0)):r2(sum(ins));
+    pastTop=`<span>${v<0.005?'Командировочные потрачены ровно':catOf(x.cat).id==='trip_left'?'Остаток стал доходом':'Докинул своих'}</span>${v<0.005?'':`<b>${money(v)}</b>`}<small>${esc(t.label)}</small>
+      <div class="trows"><div class="tr2"><span>Выдано</span><b>${money(av)}</b></div><div class="tr2"><span>Потрачено</span><b>${money(sum(t.outs))}</b></div></div>`;
+    if(t.k<t.n-1){
+      box.innerHTML=pastTop+(r?'<div class="acts tacts"><button class="linkbtn" id="tRepK" aria-haspopup="dialog" aria-label="Отчёт по этой командировке">Отчёт</button></div>':'');
+      if(r) $('tRepK').onclick=()=>repSheet(r);
+      return;
+    }
+  }
   /* «Отчёт по прошлой командировке»: the last finished trip, in the same window as when it ended */
   const rl=repList().pop(), rb=rl?'<button class="linkbtn" id="tRep" aria-haspopup="dialog" aria-label="Отчёт по прошлой командировке">Прошлый отчёт</button>':'', rOn=()=>{if($('tRep'))$('tRep').onclick=()=>repSheet(rl)};
   /* the month picked on Итоги doesn't change this card: it is always about the trip (owner, 05.12.2026) */
@@ -3166,7 +3204,8 @@ function renderTrip(){
   /* the same words as the trip line on Учёт: this trip's money and spending, not the month's */
   /* none: nothing at all in this trip — no trip money, nothing spent, before a balance typed in it either */
   const {avail,spent,got}=tripNow(), on=tripOn(), none=!(avail>0)&&!(spent>0)&&!got&&!tripPre().length;
-  box.innerHTML=`${!got&&spent>0?`<span>Потрачено в командировке</span><b>${money(spent)}</b><small>командировочные не внесены</small>`
+  box.innerHTML=pastTop?pastTop+`<div class="acts tacts"><button class="linkbtn" id="tEdit" aria-haspopup="dialog">${st?'Сверить':'Указать остаток'}</button><button class="linkbtn" id="tAllow" aria-haspopup="dialog" aria-label="Получил командировочные">+ Получил</button><button class="linkbtn" id="tBegin" aria-label="Командировка началась">Началась</button>${rb}</div>`
+    :`${!got&&spent>0?`<span>Потрачено в командировке</span><b>${money(spent)}</b><small>командировочные не внесены</small>`
     :bal<0?`<span>Перерасход командировочных</span><b class="neg">${money(-bal)}</b>`:`<span>Осталось командировочных</span><b>${any?money(bal):'—'}</b>`}
     ${on?`<small>идёт с ${dayText(anchorDay({at:on}))}</small>`:''}${avail>0&&spent>0?`<div class="trows"><div class="tr2"><span>Выдано</span><b>${money(avail)}</b></div><div class="tr2"><span>Потрачено</span><b>${money(spent)}</b></div></div>`:''}
     <div class="acts tacts"><button class="linkbtn" id="tEdit" aria-haspopup="dialog">${st?'Сверить':'Указать остаток'}</button><button class="linkbtn" id="tAllow" aria-haspopup="dialog" aria-label="Получил командировочные">+ Получил</button>${on?'<button class="linkbtn" id="tEnd" aria-label="Командировка закончилась">Закончилась</button>':'<button class="linkbtn" id="tBegin" aria-label="Командировка началась">Началась</button>'}${rb}</div>`;
@@ -4473,7 +4512,7 @@ function catFill(c,k,list,pm){
   /* a trip result of 0 ₽ is not shown here either (zeroEnd): another trip's result of that month may have drawn this bar */
   const recs=list.filter(i=>catOf(i.cat).id===c&&!zeroEnd(i)).sort(byNewest), tot=r2(sum(recs)), n=recs.filter(i=>!i.tripOver).length, inc=k==='In';
   $('sheetTitle').textContent=(CAT[c]?.name||'Другое')+(k==='Trip'?' · командировка':'');
-  $('sheetSub').textContent=`${k==='Trip'?(tripShown().past?'прошлая командировка':'вся командировка'):monthLbl(state.catSheet?.y,state.catSheet?.m)} · ${money(tot)} · ${pctTxt(pm[c],tot)} %`;
+  $('sheetSub').textContent=`${k==='Trip'?tripShown().label:monthLbl(state.catSheet?.y,state.catSheet?.m)} · ${money(tot)} · ${pctTxt(pm[c],tot)} %`;
   const sb=$('sheetBody');
   sb.innerHTML=recs.length?`${n?`<p class="ccount">${n} ${plural(n,'запись','записи','записей')} · нажмите на сумму, чтобы изменить</p>`:''}<div class="clist crecs">${recs.map(i=>i.tripOver?tripOverRow(i):itemRow(i,true,null,true)).join('')}</div>`
     :'<div class="empty"><p>Записей в этой категории больше нет.</p></div>';
@@ -6113,7 +6152,7 @@ $('scroller').addEventListener('touchstart',()=>{tabTouch=true},{passive:true});
 const viewGone=()=>{clearTimeout(viewTimer);const o=viewOut;viewOut=null;if(!o)return;o.classList.remove('view-out');for(const k of ['top','left','width','clip-path'])o.style.removeProperty(k);if(o.hidden)o.style.display='none'};
 /* a tab's button: the tab opens where it was left; pressed again on the open tab, the page rolls up to its top (at the top already — the tab is opened anew, as before) */
 const tabTap=t=>{const sc=$('scroller');if(t===state.tab&&sc.scrollTop>1){held=0;sc.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}setTab(t,true)};
-function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
+function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}if(t!==state.tab)state.tripI=null;state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
   $('debtAddModal').hidden=true;$('oweAddModal').hidden=true;if(!$('bkModal').hidden){$('bkModal').hidden=true;wipeReset();restoreReset();prevReset()}
   /* the transfer and the check of a sum are windows of «Деньги» (oPay opens the transfer and then goes there) */
   if(t!=='money'){state.xferOpen=false;state.recon=null}
