@@ -1364,16 +1364,11 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .debt .acts>.inline-edit input,.dg>.acts>.inline-edit input{flex:1 1 120px;width:auto}
 .item .what b{font-weight:500;display:block;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
 .item.long-label{grid-template-columns:28px minmax(0,1fr)}
-.item.long-label>.ic{grid-column:1;grid-row:1;align-self:start;margin-top:3px}
-.item.long-label>.amt{grid-column:2;grid-row:2;justify-self:end}
-.item.long-label>.what{grid-column:2;grid-row:1}
+.item.long-label>.ic{grid-column:1;grid-row:1}
+.item.long-label>.amt{grid-column:2;grid-row:1;justify-self:end}
+.item.long-label>.what{grid-column:1/-1;grid-row:2}
 .item.long-label>.itemacts{grid-column:1/-1}
-.item.long-label.structured-label{grid-template-columns:28px minmax(0,1fr) minmax(0,auto);grid-template-rows:auto auto;row-gap:0}
-.item.long-label.structured-label>.ic{grid-column:1;grid-row:1 / span 2;align-self:start;margin-top:3px}
-.item.long-label.structured-label>.item-title{grid-column:2/4;grid-row:1;display:block;font-weight:500;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
-.item.long-label.structured-label>.item-sub{grid-column:2;grid-row:2;align-self:center;min-width:0;font-size:var(--fs-xs);color:var(--muted);white-space:normal;overflow-wrap:normal;hyphens:none}
-.item.long-label.structured-label>.amt{grid-column:3;grid-row:2;align-self:center;justify-self:end;margin-block:-6px}
-.item.very-long-label .what b,.item.very-long-label.structured-label>.item-title{font-size:clamp(9px,2.8vw,14px)}
+.item.very-long-label .what b{font-size:clamp(10px,3.3vw,14px)}
 /* the line under the name (its own span, not the «командировка» tag inside the name) */
 .item .what>span{font-size:var(--fs-xs);color:var(--muted);display:block;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:normal;hyphens:none}
 /* with the day in front (Последние записи) the account goes onto a second line rather than out of sight */
@@ -1383,7 +1378,7 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 /* white on the trip brown: readable in both themes */
 .tag.trip{border-color:var(--trip);color:var(--on-fill);background:var(--trip)}
 .del{border:0;background:none;color:var(--muted);font-size:var(--fs-sm);padding:10px 12px;min-height:var(--h-l);border-radius:var(--r-sm)}
-.del.armed{color:var(--bad);font-weight:600;white-space:pre-line}
+.del.armed{color:var(--bad);font-weight:600}
 /* «nothing here yet»: 16px over and under the words wherever it stands (in «Сравнение» the card's own 12px make up the rest) */
 .empty{text-align:center;padding-block:16px;color:var(--muted);display:flex;flex-direction:column;gap:10px;align-items:center}
 #cmp .empty{padding-block:4px}
@@ -1462,33 +1457,11 @@ details summary{cursor:pointer;color:var(--muted);font-size:var(--fs-sm);font-we
 .itemacts .linkbtn{flex:none;white-space:nowrap}
 /* a long question with a second answer («Удалится и долг: …» + «Только трату»): a wide, readable prompt above the row's buttons */
 .itemacts:has(>.del.armed.wide),#recent .itemacts:has(>.del.armed.wide){flex-wrap:wrap;row-gap:8px}
-.itemacts>.del.armed.wide,#recent .itemacts>.del.armed.wide{flex:1 1 100%;order:-1;padding:6px 10px;text-align:left}
+.itemacts>.del.armed.wide,#recent .itemacts>.del.armed.wide{flex:1 1 100%;order:-1;padding:6px 10px}
 .itemacts .del{min-width:0;text-align:right}
 /* a very narrow column (text at 200 %, a 195 px window): the sum gets its own line under the row instead of squeezing the name to nothing */
 #recent,.recs .day{container-type:inline-size}
 @container (max-width:220px){.item{grid-template-columns:auto minmax(0,1fr);row-gap:0}.item .amt{grid-column:1/-1;justify-self:end}.item .what>span{white-space:normal;overflow-wrap:anywhere}}
-.item.debt-return,.item.rgrp{grid-template-columns:28px minmax(0,1fr) minmax(0,auto);grid-template-rows:auto auto auto;row-gap:0;align-items:start}
-.item.debt-return>.ic,.item.rgrp>.ic{grid-column:1;grid-row:1 / span 2;align-self:start;margin-top:3px}
-.item.debt-return>.debt-kind,.item.rgrp>.debt-kind{grid-column:2;grid-row:1;display:block;font-weight:500;line-height:1.35}
-.item.debt-return>.debt-person,.item.rgrp>.debt-person{grid-column:2;grid-row:2;display:block;min-width:0;font-weight:500;line-height:1.35;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
-.item.debt-return>.debt-meta,.item.rgrp>.debt-meta{grid-column:2;grid-row:3;display:block;align-self:center;min-width:0;font-size:var(--fs-xs);line-height:1.35;color:var(--muted);white-space:normal;overflow-wrap:normal;hyphens:none}
-.item.debt-return>.amt,.item.rgrp>.amt{grid-column:3;grid-row:3;align-self:center;justify-self:end;margin-block:-6px}
-.item.rgrp:not(.has-person)>.debt-meta,.item.rgrp:not(.has-person)>.amt{grid-row:2}
-.item.debt-return>.itemacts{grid-column:1/-1}
-.item.very-long-label.debt-return>.debt-person,.item.very-long-label.rgrp>.debt-person{font-size:clamp(9px,2.8vw,14px)}
-@container (max-width:220px){
-  .item.long-label.structured-label{grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto auto auto}
-  .item.long-label.structured-label>.item-title{grid-column:2;grid-row:1}
-  .item.long-label.structured-label>.item-sub{grid-column:2;grid-row:2}
-  .item.long-label.structured-label>.amt{grid-column:2;grid-row:3}
-  .item.debt-return,.item.rgrp{grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto auto auto auto}
-  .item.debt-return>.debt-kind,.item.rgrp>.debt-kind{grid-column:2;grid-row:1}
-  .item.debt-return>.debt-person,.item.rgrp>.debt-person{grid-column:2;grid-row:2}
-  .item.debt-return>.debt-meta,.item.rgrp>.debt-meta{grid-column:2;grid-row:3}
-  .item.debt-return>.amt,.item.rgrp>.amt{grid-column:2;grid-row:4;justify-self:end}
-  .item.rgrp:not(.has-person)>.debt-meta{grid-row:2}
-  .item.rgrp:not(.has-person)>.amt{grid-row:3}
-}
 .tripline{display:flex;flex-direction:column;gap:6px;padding-top:8px;margin-top:2px;border-top:1px solid var(--line)}
 .meter.trip i{background:var(--trip)}
 .meter.trip.bad i{background:var(--bad)}
@@ -4814,31 +4787,21 @@ const rowDelta=(i,af)=>{const a=+i.amount||0, t=typeOf(i);if(af) return walletDe
    ttl: a debt row inside a return of several debts (rgRow) — [its name, its comment or ''] (HTML, made safe already): the day of its debt on
    the first line, the debt's comment («командировка: Такси») always on a line of its own under it (owner, 12.11.2026); the account is said above */
 function itemRow(i,showDate,af,own,ttl){
-  const t=typeOf(i), inc=t==='in', id=esc(i.id), open=state.actItem===i.id, dd=showDate&&typeof i.date==='string'&&i.date!==iso(now)?esc(relDay(i.date)):'', sj=(...a)=>a.filter(Boolean).join(' · '), sp=dd?'<span class="dd">':'<span>', debtReturn=t==='debt'&&!ttl&&i.dir==='back';
-  let what, amt, cls='', acls='', titleText='', longTitleParts=null;
+  const t=typeOf(i), inc=t==='in', id=esc(i.id), open=state.actItem===i.id, dd=showDate&&typeof i.date==='string'&&i.date!==iso(now)?esc(relDay(i.date)):'', sj=(...a)=>a.filter(Boolean).join(' · '), sp=dd?'<span class="dd">':'<span>';
+  let what, amt, cls='', acls='', titleText='';
   /* a record at 0 ₽ (a sum that didn't read, set to 0 on the way in — to be fixed here) has no sign: «0 ₽», not «−0 ₽» */
   const sg=s=>Math.abs(+i.amount||0)<0.005?'':s;
-  if(t==='debt'){cls='tr';titleText=String(ttl?ttl[0]:i.label||'Долг');
-    if(ttl) what=`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`;
-    else if(debtReturn){const label=String(i.label||''), d=recDebt(i), name=label.replace(/^(Вернул долг|Возврат долга):\s*/, '')||d?.name||'Долг', left=d?debtLeft(d):null,
-        status=d?(left<0.005?'долг закрыт':`осталось ${money(left)}`):'';
-      what=`<b class="debt-kind">${label.startsWith('Вернул долг:')?'Вернул долг:':'Возврат долга:'}</b><b class="debt-person">${esc(name)}</b><span class="debt-meta">${sj(dd,accTag(i.acc)||'—')}${status?` · ${esc(status)}`:''}</span>`}
-    else what=`<b>${esc(i.label||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>`;
-    amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
+  if(t==='debt'){cls='tr';titleText=String(ttl?ttl[0]:i.label||'Долг');what=ttl?`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`:`<b>${esc(i.label||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>`;amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
   else if(t==='tr'){cls='tr';titleText='Перевод';what=`<b>Перевод</b>${sp}${sj(dd,`${accTag(i.from)||'?'} → ${accTag(i.to)||'?'}`)}</span>${i.note?`<span>${esc(i.note)}</span>`:''}`;amt=money(+i.amount||0)}
   else{cls=inc?'in':'';acls=inc?'pos':'spend';const pl=i._pt, nn=pl?String(i.note||'').replace(/(^| · )за напарника .*$/,''):i.note, nt=own&&!i.label&&nn;titleText=String(own?(i.label||nn||nameOf(i)):nameOf(i));
     const sub=sj(dd,af&&i.acc!==af?`${accTag(i.acc)} → ${accTag(af)}`:accTag(i.acc),nn&&!nt?esc(nn):'',pl?esc(i._ptn)+' должен '+money(+pl.amount||0):'');
-    const title=`${esc(titleText)}${isTrip(i)?'<span class="tag trip">командировка</span>':''}`;
-    what=`<b>${title}</b>${sub?`${sp}${sub}</span>`:''}`;
-    if(titleText.split(/\s+/).some(w=>w.length>11))longTitleParts={title,sub};
-    amt=sg(inc?'+':'−')+money(r2((+i.amount||0)+(pl?+pl.amount||0:0)))}
+    what=`<b>${esc(titleText)}${isTrip(i)?'<span class="tag trip">командировка</span>':''}</b>${sub?`${sp}${sub}</span>`:''}`;amt=sg(inc?'+':'−')+money(r2((+i.amount||0)+(pl?+pl.amount||0:0)))}
   /* in Записи with an account chosen the sign is that account's: in or out of it */
   const dv=af?r2(walletDelta(i,af)+(i._pt?walletDelta(i._pt,af):0)):0;if(dv){amt=(dv>0?'+':'−')+money(Math.abs(dv));acls=dv>0?'pos':'spend'}
   const ic=t==='tr'?'⇄':t==='debt'?'🤝':(ICON[catOf(i.cat).id]||'•');
   const longWord=titleText.split(/\s+/).some(w=>w.length>11), veryLongWord=titleText.split(/\s+/).some(w=>w.length>28);
-  const labelMarkup=debtReturn?what:longTitleParts?`<b class="item-title">${longTitleParts.title}</b>${longTitleParts.sub?`<span class="item-sub${dd?' dd':''}">${longTitleParts.sub}</span>`:''}`:`<div class="what">${what}</div>`;
-  return `<div class="item ${cls}${debtReturn?' debt-return':''}${longWord&&!debtReturn?' long-label':''}${longTitleParts?' structured-label':''}${veryLongWord?' very-long-label':''}"${t==='in'||t==='out'?` style="--c:${cvar(i.cat)}"`:''}><span class="ic" aria-hidden="true">${ic}</span>
-    ${labelMarkup}
+  return `<div class="item ${cls}${longWord?' long-label':''}${veryLongWord?' very-long-label':''}"${t==='in'||t==='out'?` style="--c:${cvar(i.cat)}"`:''}><span class="ic" aria-hidden="true">${ic}</span>
+    <div class="what">${what}</div>
     <button type="button" class="amt ${acls}" data-act="${id}" aria-expanded="${open}" aria-label="Действия с записью: ${esc(t==='tr'?`Перевод ${wName(i.from)||'?'} → ${wName(i.to)||'?'}`:t==='debt'?i.label||'Долг':(own?i.label||i.note||nameOf(i):nameOf(i))+(isTrip(i)?', командировка':''))}, ${esc(amt)}${dd?', '+dd:''}">${amt}</button>
     ${open?`<div class="itemacts"><button type="button" class="linkbtn" data-open="${id}">Изменить</button><button type="button" class="del" data-id="${id}">Удалить</button></div>`:''}</div>`;
 }
@@ -4865,8 +4828,7 @@ const delItem=async(id,keep)=>{const it=state.items.find(i=>i.id===id), d=it&&re
       if(pd){o.restoreDebt(pd,pr);if(pz.length){const z=o.settings().zakat||{}, e=z.extra||[];o.patchSettings({zakat:{...z,extra:[...e,...pz.filter(x=>!e.some(y=>js(y)===js(x)))]}})}}}),
     'Запись удалена'+(dp&&typeof dp==='object'?debtNote({...d,...dp}):'')+(pd?` · долг удалён вместе с записями: ${pd.name} — ${money(+pd.amount||0)}`:'')+zn+tn+(tp?' · командировка снова идёт':'')]:null};
 /* the first tap on «Удалить» of a record: a loan record asks about its debt, a trip record says what happens to the trip */
-const delAsk=id=>{const it=state.items.find(i=>i.id===id), d=it&&recDebt(it);if(d&&isLoan(it)){const sh=recsShift(debtRecs(d));
-  return [`Удалится и долг: ${d.name} — ${money(+d.amount||0)}`,+d.returned>0.005?`Вместе с возвратами: ${money(+d.returned)}.`:null,sh?`${sh}.`:null,debtZxAsk(d).trim()||null,'Точно?'].filter(Boolean).join('\n')}
+const delAsk=id=>{const it=state.items.find(i=>i.id===id), d=it&&recDebt(it);if(d&&isLoan(it)){const sh=recsShift(debtRecs(d));return `Удалится и долг: ${d.name}.${sh?' '+sh+'.':''}${debtZxAsk(d)} Точно?`}
   const tc=it&&tripClosed(it), tp=it&&!tc&&tripEndPrev(it);
   /* an income or a transfer in gone takes its account below zero: said in the question, as the other forms do */
   const ow=it&&overdraw(null,it), on=ow?`${WNAME[ow.id]} станет ${money(ow.after)}. `:'';
@@ -4877,8 +4839,7 @@ const delAsk=id=>{const it=state.items.find(i=>i.id===id), d=it&&recDebt(it);if(
     :tp?on+(L=>Math.abs(L)<0.005?'Командировка снова пойдёт. Удалить?':L>0?`Командировка снова пойдёт: ${money(L)} вернутся в командировочные. Удалить?`:`Командировка снова пойдёт, с перерасходом ${money(-L)}. Удалить?`)(reopenLeft(tp)):on||dq?on+dq+'Удалить?':'';
   /* paid for the partner too: his loan goes with it, its returns and садака named (no balance may show them) — or «Только трату» */
   const pd=it&&ptDebt(it), sh=pd?recsShift([it,...debtRecs(pd)]):'', pw=pd?[+pd.returned>0?`возвратами (${money(+pd.returned)})`:'',+pd.forgiven>0?`садакой (${money(+pd.forgiven)})`:''].filter(Boolean).join(' и '):'';
-  const pq=pd?[`Удалится и долг: ${pd.name} — ${money(+pd.amount||0)}`,pw?`Вместе с ${pw}.`:null,sh?`${sh}.`:null,debtZxAsk(pd).trim()||null,q||'Точно?'].filter(Boolean).join('\n'):'';
-  return pd?[pq,['Только трату',x=>delItem(x,true),'долг напарника останется']]:q};
+  return pd?[`Удалится и долг: ${pd.name} — ${money(+pd.amount||0)}${pw?', вместе с '+pw:''}.${sh?' '+sh+'.':''}${debtZxAsk(pd)} ${q||'Точно?'}`,['Только трату',x=>delItem(x,true),'долг напарника останется']]:q};
 const byNewest=(a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0);
 /* A return of several debts in one go («Вернул всё» / «Вернул часть» of a person with several loans) is written as one return per debt,
    one after another a millisecond apart, with one day and one account (gBack). Shown as one row (owner, 12.11.2026): the person, the
@@ -4905,12 +4866,10 @@ function rgRow(g,showDate,af){
   let amt=(pos?'+':'−')+money(r2(g.reduce((s,i)=>s+(+i.amount||0),0))), acls=pos?'pos':'spend';
   const dv=af?r2(g.reduce((s,i)=>s+walletDelta(i,af),0)):0;if(dv){amt=(dv>0?'+':'−')+money(Math.abs(dv));acls=dv>0?'pos':'spend'}
   const shut=g.filter(i=>{const d=recDebt(i);return d&&debtLeft(d)<0.005}).length, nd=`${n} ${plural(n,'долг','долга','долгов')}`;
-  const label=String(i0.label||'Долг'), match=label.match(/^(.+?:)\s*(.+)$/), kind=match?match[1]:label, person=match?match[2]:'';
   const dd=showDate&&typeof i0.date==='string'&&i0.date!==iso(now)?esc(relDay(i0.date)):'';
   const sub=[dd,accTag(i0.acc)||'—',nd+(shut===n?' закрыто':'')].filter(Boolean).join(' · ');
   const kids=g.map(i=>{const d=recDebt(i);return itemRow(i,false,af,false,[d&&d.date?'Долг от '+esc(dayText(d.date)):'Долг',d&&d.note?esc(d.note):''])}).join('');
-  const personLong=person.split(/\s+/).some(w=>w.length>28);
-  return `<div class="item tr rgrp${person?' has-person':''}${personLong?' very-long-label':''}" data-rg="${esc(k)}"><span class="ic" aria-hidden="true">🤝</span><b class="debt-kind">${esc(kind)}</b>${person?`<b class="debt-person">${esc(person)}</b>`:''}<span class="debt-meta${dd?' dd':''}">${sub}</span>
+  return `<div class="item tr rgrp" data-rg="${esc(k)}"><span class="ic" aria-hidden="true">🤝</span><div class="what"><b>${esc(i0.label||'Долг')}</b><span${dd?' class="dd"':''}>${sub}</span></div>
     <button type="button" class="amt ${acls}" data-rgb="${esc(k)}" aria-expanded="${open}" aria-label="${esc(i0.label||'Долг')}: ${nd}, ${esc(amt)}${dd?', '+dd:''}. ${open?'Свернуть':'Показать по долгам'}">${amt}<span class="rg-chev" aria-hidden="true">›</span></button></div>
     <div class="rgrp-in"${open?'':' hidden'}>${kids}</div>`;
 }
