@@ -466,7 +466,8 @@ input[type="date"]::-webkit-date-and-time-value{color:var(--ink);-webkit-text-fi
 #xForm .xacc{position:relative;align-items:center;text-align:center;gap:4px;padding:12px 8px;border:1px solid var(--line);border-radius:18px;color:var(--ink);cursor:pointer}
 #xForm .xacc .xcap{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
 #xForm .xacc .am{width:40px;height:40px;margin:2px 0}
-#xForm .xacc .xnm{font-size:var(--fs-md);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#xForm .xacc .xnm{font-size:var(--fs-md);max-width:100%;min-width:0;width:100%;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:normal;hyphens:none}
+@media (max-width:359px){#xForm .xacc{padding-inline:4px}#xForm .xacc .xnm{font-size:15px}}
 #xForm .xacc .xbal{font-size:var(--fs-xs);color:var(--muted)}
 #xForm .xacc select{position:absolute;inset:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px}
 #xForm .xacc:has(select:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
@@ -505,7 +506,12 @@ input.num::placeholder{font-family:var(--f-body)}
 .bars{display:flex;flex-direction:column;gap:var(--sp-1)}
 /* a bar opens its records in a window over Итоги */
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:baseline;align-content:center;min-height:var(--h-m);background:none;border:0;padding:0;text-align:left;width:100%;line-height:1.3}
-.bar .name{font-size:var(--fs-sm);display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
+.bar .name{font-size:var(--fs-sm);display:flex;align-items:center;gap:6px;min-width:0}
+.bar .name>span:not(.dot){min-width:0;overflow-wrap:normal;hyphens:none}
+.bar.long-label{grid-template-columns:minmax(0,1fr)}
+.bar.long-label .name{grid-column:1;grid-row:1}
+.bar.long-label .val{grid-column:1;grid-row:2;justify-self:end}
+.bar.long-label .track{grid-column:1;grid-row:3}
 .bar .name .dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
 .bar .val{font-size:var(--fs-sm)}
 .bar .val small{font-size:var(--fs-2xs);color:var(--muted);margin-left:5px}
@@ -686,10 +692,8 @@ input.num::placeholder{font-family:var(--f-body)}
 [data-theme="light"] .item-edit .eseg .seg [data-es="trip"][aria-pressed="true"]{background:var(--seg-trip)}
 .item-editor-panel .item-edit .row{gap:var(--sp-2)}
 .item-editor-panel .item-edit .row button{min-height:var(--h-m);padding-block:4px}
-/* the comparison: a name and three sums a row (on a phone the sums at 11px). One grid for the whole table, each row a subgrid of it:
-   a sum's column is never narrower than its longest figure (no figure is cut), the name takes the rest at 1.6 : 1 — on a 440px phone
-   «Питание вне дома» stays one line. Narrower than 375px the name takes a line of its own and the sums share the next one, at 12px.
-   The rows are low: 2px over and under the text */
+/* the comparison: a name and three sums a row. One grid for the whole table, each row a subgrid of it:
+   sum columns fit their longest figure; at 440px and narrower the name gets a full line and the sums share the next one. */
 .cmp-sel{display:flex;gap:6px;align-items:center}
 /* a month: its whole name a size smaller (13px) in a box; the list itself lies over the box, see-through and at 16px (a smaller one
    makes the iPhone zoom in when it is tapped) — a tap or the keyboard opens the phone's own list, the focus ring is drawn on the box */
@@ -713,16 +717,18 @@ input.num::placeholder{font-family:var(--f-body)}
 .cmp-row{padding:6px 0}
 .cmp-row.t{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}
 .cmp-more{grid-column:1/-1;justify-self:start;min-height:36px;padding:0;margin:0;background:none;border:0;color:var(--muted);font-size:13px;font-weight:500;text-align:left}
-.cmp-name{min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;font-size:var(--fs-sm);line-height:1.2;font-weight:400}
+.cmp-name{min-width:0;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none;font-size:var(--fs-sm);line-height:1.2;font-weight:400}
+.cmp-row.long-label{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cmp-row.long-label .cmp-name{grid-column:1/-1}
 .cmp-row.t .cmp-name{color:var(--muted);font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .cmp-amount,.cmp-delta{min-width:0;overflow:hidden;font-family:var(--f-num);font-size:var(--fs-sm);font-variant-numeric:tabular-nums;font-weight:500;text-align:right;text-overflow:clip;white-space:nowrap}
 .cmp-row.t .cmp-amount,.cmp-row.t .cmp-delta{font-weight:600}
-@media (max-width:374px){
+@media (max-width:440px){
   .cmp{display:flex}
   .cmp-head,.cmp-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 4px}
   .cmp-name{grid-column:1/-1}
   .cmp-head>span:first-child{display:none}
-  /* a sum too long for its third goes on between digit groups (<wbr> in renderCompare) — never cut */
+  /* a sum too long for its column breaks only between digit groups (<wbr> in renderCompare) */
   .cmp-amount,.cmp-delta{font-size:var(--fs-xs);white-space:normal}
 }
 .sumcard{background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:var(--pad-card);display:flex;flex-direction:column;gap:10px;position:relative}
@@ -1174,13 +1180,14 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .wrow:active{background:var(--accent-soft)}
 
 .wrow .wn{font-size:var(--fs-sm);font-weight:500;min-width:0;overflow-wrap:anywhere}
-.wrow .wv{display:flex;flex-direction:column;align-items:flex-end;text-align:right;margin-left:auto;min-width:0}
-.wrow b{font-family:var(--f-num);font-weight:500;font-size:min(14px,3.6vw);overflow-wrap:anywhere}
+.wrow .wv{display:flex;flex-direction:column;align-items:flex-end;text-align:right;margin-left:auto;min-width:0;flex-shrink:0}
+.wrow b{font-family:var(--f-num);font-weight:500;font-size:min(14px,3.6vw);white-space:nowrap;overflow-wrap:normal}
 .wrow b.none{color:var(--accent);font-family:var(--f-body);font-size:var(--fs-xs);font-weight:500}
 /* «Всего денег»: a card with a soft accent glow; in its middle the label and the sum (kopecks smaller and grey),
    a bar split by how much each group holds, then cards / cash / savings each in its own small block, as the limit's on «Учёт» */
 .total.mtot{background:var(--surface);background:radial-gradient(120% 140% at 50% 0%,color-mix(in srgb,var(--accent) 24%,var(--surface)),var(--surface) 70%);border:1px solid var(--card-line);border-radius:var(--r);padding:12px;gap:2px;align-items:center;text-align:center}
 #moneyTotal .kop{font-size:.6em;color:var(--muted);font-weight:600}
+#moneyTotal{white-space:nowrap}
 .mtot .lbl{font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .msub{font-size:var(--fs-xs);color:var(--muted);margin-top:2px}
 .msub:empty{display:none}
@@ -1342,6 +1349,8 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .wmodal .dperson .dp-repay .acts>.dacc select{min-height:36px;padding:2px 10px;font-size:16px}
 /* the account to return to: only as wide as its names, not stretched over the row (owner, 14.11.2026) */
 .dperson .dacc select{flex:0 1 auto}
+.dperson .dp-repay .acts>.dacc{grid-template-columns:auto minmax(0,1fr)}
+.dperson .dp-repay .acts>.dacc select{min-width:0;width:100%}
 .wmodal .dperson .dp-repay .acts>button{min-height:36px;font-size:14px}
 .wmodal .dperson .dinner{gap:6px}
 .wmodal .dperson .dinner>.debt:last-child{border-bottom:1px solid transparent}
@@ -1353,11 +1362,17 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .wmodal .dperson .dinner .debt-manage{gap:6px;padding-top:0}
 .wmodal .dperson .dinner .debt-manage>.linkbtn,.wmodal .dperson .dinner .debt-manage>.del{min-height:36px;padding:6px;font-size:14px}
 .debt .acts>.inline-edit input,.dg>.acts>.inline-edit input{flex:1 1 120px;width:auto}
-.item .what b{font-weight:500;display:block;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.item .what b{font-weight:500;display:block;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
+.item.long-label{grid-template-columns:28px minmax(0,1fr)}
+.item.long-label>.ic{grid-column:1;grid-row:1}
+.item.long-label>.amt{grid-column:2;grid-row:1;justify-self:end}
+.item.long-label>.what{grid-column:1/-1;grid-row:2}
+.item.long-label>.itemacts{grid-column:1/-1}
+.item.very-long-label .what b{font-size:clamp(10px,3.3vw,14px)}
 /* the line under the name (its own span, not the «командировка» tag inside the name) */
-.item .what>span{font-size:var(--fs-xs);color:var(--muted);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .what>span{font-size:var(--fs-xs);color:var(--muted);display:block;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:normal;hyphens:none}
 /* with the day in front (Последние записи) the account goes onto a second line rather than out of sight */
-.item .what>span.dd{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2}
+.item .what>span.dd{white-space:normal;display:block}
 .item.in .amt{color:var(--good)}
 .tag{font-size:var(--fs-2xs);border:1px solid var(--line);border-radius:6px;padding:0 5px;margin-left:6px;color:var(--muted);font-weight:400}
 /* white on the trip brown: readable in both themes */
@@ -1711,7 +1726,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   :root #sheet .tiles:not(.accs){margin-inline:-10px}
   :root #sheet .tiles:not(.accs)+h3{margin-inline:-10px}
   :root #sheet .tiles:not(.accs)>.tile{padding-inline:0}
-  /* слово в названии не рвётся и не мельчает (Али, 05.12.2026: «Маркетплейсы» в одну строку): длинное выходит за края плитки поровну, фон у неё прозрачный */
+  /* длинная подпись категории занимает всю строку, не задевая соседние плитки */
   :root #sheet .tiles:not(.accs)>.tile{overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
   @media (max-width:380px){:root #sheet .tiles:not(.accs)>.tile{letter-spacing:-.02em}}
   /* иконки категорий крупнее (Али, 15.11.2026): круг 38px, значок 20px; плитка выше на 6px */
@@ -1743,6 +1758,8 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
     :root #sheet:not(.cats) .tiles:is([data-tg="daily"],[data-tg="in"])>.tile{font-size:11px}
     :root #sheet:not(.cats) .tiles:not(.accs):is([data-tg="daily"],[data-tg="in"])>.tile:last-child:nth-child(n){grid-column:auto;flex-direction:column;justify-content:flex-start;gap:2px;min-height:0;padding-block:2px}
     :root #sheet:not(.cats) .tiles:not(.accs):is([data-tg="daily"],[data-tg="in"])>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(5n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:44px;padding-block:0}}
+  :root #sheet .tiles:not(.accs):has(>.tile.long-label)>.tile.long-label{grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);padding-inline:8px;text-align:left;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
+  :root #sheet .tiles:not(.accs)>.tile.long-label .tile-label{min-width:0;font-size:clamp(10px,3.3vw,12px);overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
   :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
   /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
@@ -4541,7 +4558,7 @@ function barsHtml(list,total,pm){
   /* a category at 0 ₽ (a trip result that came to exactly 0) has no bar */
   const rows=Object.entries(by).filter(r=>r[1]>=0.005).sort((a,b)=>b[1]-a[1]);
   /* bar length = the share */
-  return {n:rows.length,html:rows.map(([c,v])=>`<button type="button" class="bar" data-cat="${c}" style="--c:${cvar(c)}" aria-haspopup="dialog">
+  return {n:rows.length,html:rows.map(([c,v])=>`<button type="button" class="bar${String(CAT[c].name).split(/\s+/).some(w=>w.length>11)?' long-label':''}" data-cat="${c}" style="--c:${cvar(c)}" aria-haspopup="dialog">
     <span class="name"><span class="dot"></span><span>${esc(CAT[c].name)}</span></span>
     <span class="val num">${money(v)}<small>${esc(pctTxt(pm[c],v))}%</small></span>
     <span class="track"><i style="width:${Math.min(100,v/total*100)}%"></i></span></button>`).join('')};
@@ -4647,7 +4664,7 @@ function renderItemEditor(){
   host.innerHTML=i?`<div class="wmodal item-editor-modal" data-item-edit role="dialog" aria-modal="true" aria-labelledby="itemEditTitle">
     <div class="sheet-bg" data-itemeditclose></div>
     <section class="item-editor-panel">
-      <div class="debt-add-head"><div><b id="itemEditTitle" tabindex="-1">Изменить запись</b><span>${esc(typeOf(i)==='tr'?'Перевод':nameOf(i))} · ${money(+i.amount||0)}</span></div><button type="button" class="dp-x" data-itemeditclose aria-label="Закрыть окно редактирования">✕</button></div>
+      <div class="debt-add-head"><div><b id="itemEditTitle" tabindex="-1">Изменить запись</b><span>${money(+i.amount||0)}</span></div><button type="button" class="dp-x" data-itemeditclose aria-label="Закрыть окно редактирования">✕</button></div>
       ${editRow(i)}
     </section>
   </div>`:'';
@@ -4771,19 +4788,20 @@ const rowDelta=(i,af)=>{const a=+i.amount||0, t=typeOf(i);if(af) return walletDe
    ttl: a debt row inside a return of several debts (rgRow) — [its name, its comment or ''] (HTML, made safe already): the day of its debt on
    the first line, the debt's comment («командировка: Такси») always on a line of its own under it (owner, 12.11.2026); the account is said above */
 function itemRow(i,showDate,af,own,ttl){
-  const t=typeOf(i), inc=t==='in', id=esc(i.id), open=state.actItem===i.id, dd=showDate&&typeof i.date==='string'&&i.date!==iso(now)?esc(relDay(i.date)):'', sj=(...a)=>a.filter(Boolean).join(' · '), sp=dd?'<span class="dd">':'<span>';
-  let what, amt, cls='', acls='';
+  const t=typeOf(i), inc=t==='in', id=esc(i.id), open=state.actItem===i.id, dd=showDate&&typeof i.date==='string'&&i.date!==iso(now)?esc(relDay(i.date)):'', sj=(...a)=>a.filter(Boolean).join(' · '), sp=dd?'<span class="dd">':'<span>';
+  let what, amt, cls='', acls='', titleText='';
   /* a record at 0 ₽ (a sum that didn't read, set to 0 on the way in — to be fixed here) has no sign: «0 ₽», not «−0 ₽» */
   const sg=s=>Math.abs(+i.amount||0)<0.005?'':s;
-  if(t==='debt'){cls='tr';what=ttl?`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`:`<b>${esc(i.label||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>`;amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
-  else if(t==='tr'){cls='tr';what=`<b>Перевод</b>${sp}${sj(dd,`${accTag(i.from)||'?'} → ${accTag(i.to)||'?'}`)}</span>${i.note?`<span>${esc(i.note)}</span>`:''}`;amt=money(+i.amount||0)}
-  else{cls=inc?'in':'';acls=inc?'pos':'spend';const pl=i._pt, nn=pl?String(i.note||'').replace(/(^| · )за напарника .*$/,''):i.note, nt=own&&!i.label&&nn;
+  if(t==='debt'){cls='tr';titleText=String(ttl?ttl[0]:i.label||'Долг');what=ttl?`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`:`<b>${esc(i.label||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>`;amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
+  else if(t==='tr'){cls='tr';titleText='Перевод';what=`<b>Перевод</b>${sp}${sj(dd,`${accTag(i.from)||'?'} → ${accTag(i.to)||'?'}`)}</span>${i.note?`<span>${esc(i.note)}</span>`:''}`;amt=money(+i.amount||0)}
+  else{cls=inc?'in':'';acls=inc?'pos':'spend';const pl=i._pt, nn=pl?String(i.note||'').replace(/(^| · )за напарника .*$/,''):i.note, nt=own&&!i.label&&nn;titleText=String(own?(i.label||nn||nameOf(i)):nameOf(i));
     const sub=sj(dd,af&&i.acc!==af?`${accTag(i.acc)} → ${accTag(af)}`:accTag(i.acc),nn&&!nt?esc(nn):'',pl?esc(i._ptn)+' должен '+money(+pl.amount||0):'');
-    what=`<b>${esc(own?(i.label||nn||nameOf(i)):nameOf(i))}${isTrip(i)?'<span class="tag trip">командировка</span>':''}</b>${sub?`${sp}${sub}</span>`:''}`;amt=sg(inc?'+':'−')+money(r2((+i.amount||0)+(pl?+pl.amount||0:0)))}
+    what=`<b>${esc(titleText)}${isTrip(i)?'<span class="tag trip">командировка</span>':''}</b>${sub?`${sp}${sub}</span>`:''}`;amt=sg(inc?'+':'−')+money(r2((+i.amount||0)+(pl?+pl.amount||0:0)))}
   /* in Записи with an account chosen the sign is that account's: in or out of it */
   const dv=af?r2(walletDelta(i,af)+(i._pt?walletDelta(i._pt,af):0)):0;if(dv){amt=(dv>0?'+':'−')+money(Math.abs(dv));acls=dv>0?'pos':'spend'}
   const ic=t==='tr'?'⇄':t==='debt'?'🤝':(ICON[catOf(i.cat).id]||'•');
-  return `<div class="item ${cls}"${t==='in'||t==='out'?` style="--c:${cvar(i.cat)}"`:''}><span class="ic" aria-hidden="true">${ic}</span>
+  const longWord=titleText.split(/\s+/).some(w=>w.length>11), veryLongWord=titleText.split(/\s+/).some(w=>w.length>28);
+  return `<div class="item ${cls}${longWord?' long-label':''}${veryLongWord?' very-long-label':''}"${t==='in'||t==='out'?` style="--c:${cvar(i.cat)}"`:''}><span class="ic" aria-hidden="true">${ic}</span>
     <div class="what">${what}</div>
     <button type="button" class="amt ${acls}" data-act="${id}" aria-expanded="${open}" aria-label="Действия с записью: ${esc(t==='tr'?`Перевод ${wName(i.from)||'?'} → ${wName(i.to)||'?'}`:t==='debt'?i.label||'Долг':(own?i.label||i.note||nameOf(i):nameOf(i))+(isTrip(i)?', командировка':''))}, ${esc(amt)}${dd?', '+dd:''}">${amt}</button>
     ${open?`<div class="itemacts"><button type="button" class="linkbtn" data-open="${id}">Изменить</button><button type="button" class="del" data-id="${id}">Удалить</button></div>`:''}</div>`;
@@ -5180,7 +5198,7 @@ function renderCompare(){
   const sumOf=m=>Object.values(m).reduce((t,v)=>t+v,0);
   const dd=(ma,mb,c)=>Math.abs(Math.round(ma[c]||0)-Math.round(mb[c]||0));
   const cats=(ma,mb,keep=()=>true)=>{const l=Object.keys({...ma,...mb}).filter(c=>keep(c)&&(Math.abs(ma[c]||0)>=0.005||Math.abs(mb[c]||0)>=0.005)).sort((x,y)=>dd(ma,mb,y)-dd(ma,mb,x)||byRank(x,y));
-    return l.map((c,i)=>row(esc(CAT[c]?.name||'Другое'),ma[c]||0,mb[c]||0,null,'sub').replace('<div',i<4?'<div':'<div hidden')).join('')+(l.length>4?`<button type="button" class="cmp-more">Ещё ${l.length-4} ›</button>`:'')};
+    return l.map((c,i)=>{const n=String(CAT[c]?.name||'Другое'),cls='sub'+(n.split(/\s+/).some(w=>w.length>11)?' long-label':'');return row(esc(n),ma[c]||0,mb[c]||0,null,cls).replace('<div',i<4?'<div':'<div hidden')}).join('')+(l.length>4?`<button type="button" class="cmp-more">Ещё ${l.length-4} ›</button>`:'')};
   if(!a.any&&!b.any){$('cmp').innerHTML='<div class="empty"><p>Записей за эти месяцы пока нет.</p></div>';return}
   $('cmp').innerHTML=`<div class="cmp"><div class="cmp-head"><span>Категория</span><span>${esc(cap(hd(A)))}</span><span>${esc(cap(hd(B)))}</span><span>Разница</span></div>
     ${row('Траты в&nbsp;лимит',a.lim,b.lim,'out','t')}${cats(a.limBy,b.limBy,c=>CAT[c]?.g!=='sep')}
@@ -6002,7 +6020,7 @@ function sheetFrame(title,back){
   $('sheet').querySelector('.sheet-panel').scrollTop=0;
 }
 /* a category tile goes straight to the next step: a plain button, not a toggle */
-const tile=c=>`<button type="button" class="tile" data-pick="${c.id}" style="--c:${cvar(c.id)}"><span class="ic" aria-hidden="true">${ICON[c.id]||'•'}</span>${esc(c.name).replace(/ и /g,' и ').replace('Связь и подписки','Связь<br>и подписки')}</button>`;
+const tile=c=>`<button type="button" class="tile${String(c.name).split(/\s+/).some(w=>w.length>11)?' long-label':''}" data-pick="${c.id}" style="--c:${cvar(c.id)}"><span class="ic" aria-hidden="true">${ICON[c.id]||'•'}</span><span class="tile-label">${esc(c.name).replace(/ и /g,' и ').replace('Связь и подписки','Связь<br>и подписки')}</span></button>`;
 function stepCat(keep){
   const p=state.pend;if(!keep)jigT?.off();
   const groups=p.scope==='trip'?[['','trip']]:p.type==='in'?[['','in']]:[['','daily'],[GH.sep,'sep']];
