@@ -226,9 +226,9 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
 .tabs button .ico{color:var(--tab-ico)}
 .tabs button svg{opacity:1}
 /* A tab's page comes in softly as the capsule moves: it fades in rising 8px; the page before it stays for a moment where it was, over the
-   new one, and fades out (.view-out, set by setTab). The rise is on for a fifth of a second only — no window of the page is open then */
-#scroller [role="tabpanel"]{animation:viewIn .2s cubic-bezier(.2,.7,.3,1)}
-#scroller [role="tabpanel"].view-out{position:fixed;z-index:1;margin:0;pointer-events:none;animation:viewOut .12s ease-out forwards}
+   new one, and fades out (.view-out, set by setTab). The rise is 280 ms; the exiting page has a separate fade */
+#scroller [role="tabpanel"]{animation:viewIn .28s cubic-bezier(.2,.8,.2,1)}
+#scroller [role="tabpanel"].view-out{position:fixed;z-index:1;margin:0;pointer-events:none;animation:viewOut .18s ease-in forwards}
 @keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes viewOut{to{opacity:0}}
 @keyframes viewFade{from{opacity:.4}to{opacity:1}}
@@ -379,11 +379,12 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
 #accFilter .chip[aria-pressed="true"]{background:var(--accent-btn);border-color:var(--accent-btn);color:var(--accent-ink)}
 .wallet-edit{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:var(--pad-card)}
 .wmodal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 14vh) 16px 16px;overflow-y:auto;overscroll-behavior:contain}
+.wmodal:not(.accmod)>.sheet-bg,.sheet>.sheet-bg,.zsheet>.sheet-bg{animation:fade .24s ease-out}
 .wmodal:has(.zform){padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .wmodal>.zform{margin:auto 0}
 .wmodal:has(.dperson){padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .wmodal>.dperson{margin:auto 0}
-.wmodal>.wallet-edit,.wmodal>.recon{position:relative;width:min(440px,100%);border-radius:var(--r-xl);box-shadow:var(--shadow-modal);animation:up .18s ease-out}
+.wmodal>.wallet-edit,.wmodal>.recon{position:relative;width:min(440px,100%);border-radius:var(--r-xl);box-shadow:var(--shadow-modal);animation:up .28s cubic-bezier(.2,.8,.2,1)}
 .wallet-edit .row{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
 .wallet-edit input{flex:1 1 140px}
 .wallet-edit p{margin:0;font-size:var(--fs-xs);color:var(--muted)}
@@ -426,7 +427,7 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
 .debt-add-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:var(--h-l);padding:10px var(--pad-card);border:1px solid var(--card-line);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-md);font-weight:600;text-align:left;cursor:pointer}
 .debt-add-trigger::after{content:'›';content:'›'/'';font-size:20px;font-weight:400;line-height:1;color:var(--muted)}
 .wmodal:has(.debt-add-modal){align-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
-.debt-add-modal{position:relative;width:min(440px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);overflow-y:auto;overscroll-behavior:contain;padding:var(--pad-card);border:1px solid var(--line);border-radius:var(--r-xl);background:var(--surface);box-shadow:var(--shadow-modal);animation:up .18s ease-out}
+.debt-add-modal{position:relative;width:min(440px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);overflow-y:auto;overscroll-behavior:contain;padding:var(--pad-card);border:1px solid var(--line);border-radius:var(--r-xl);background:var(--surface);box-shadow:var(--shadow-modal);animation:up .28s cubic-bezier(.2,.8,.2,1)}
 /* a window's head, as .dp-head: the title and its note on the left, ✕ on the right, no line under it */
 .debt-add-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:10px}
 .debt-add-head>div{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -659,7 +660,7 @@ input.num::placeholder{font-family:var(--f-body)}
 .echk input{accent-color:var(--accent)}
 .item-edit .echk input{width:auto;flex:none;min-height:0}
 .wmodal.item-editor-modal{z-index:80;align-items:center;padding:calc(max(env(safe-area-inset-top,0px),var(--simulator-safe-top,0px)) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
-.item-editor-panel{position:relative;width:min(440px,100%);max-height:calc(100vh - max(env(safe-area-inset-top,0px),var(--simulator-safe-top,0px)) - env(safe-area-inset-bottom,0px) - 32px);max-height:calc(100dvh - max(env(safe-area-inset-top,0px),var(--simulator-safe-top,0px)) - env(safe-area-inset-bottom,0px) - 32px);overflow-y:auto;overscroll-behavior:contain;padding:var(--pad-card);border:1px solid var(--line);border-radius:var(--r-xl);background:var(--surface);box-shadow:var(--shadow-modal);animation:up .18s ease-out}
+.item-editor-panel{position:relative;width:min(440px,100%);max-height:calc(100vh - max(env(safe-area-inset-top,0px),var(--simulator-safe-top,0px)) - env(safe-area-inset-bottom,0px) - 32px);max-height:calc(100dvh - max(env(safe-area-inset-top,0px),var(--simulator-safe-top,0px)) - env(safe-area-inset-bottom,0px) - 32px);overflow-y:auto;overscroll-behavior:contain;padding:var(--pad-card);border:1px solid var(--line);border-radius:var(--r-xl);background:var(--surface);box-shadow:var(--shadow-modal);animation:up .28s cubic-bezier(.2,.8,.2,1)}
 .item-editor-panel .debt-add-head{margin-bottom:6px}
 .item-editor-panel .item-edit{gap:6px;margin:0;padding:0;border:0;background:transparent}
 .item-editor-panel .item-edit label{gap:2px}
@@ -839,7 +840,7 @@ input.num::placeholder{font-family:var(--f-body)}
 /* taller than the screen (320 px, landscape, «Очистить всё» asking): it starts at the top and scrolls whole, as .zform does; shorter — in the middle */
 .wmodal>.bkpanel{margin:auto 0}
 .wmodal:has(.bkpanel){padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
-.bkpanel{position:relative;width:min(440px,100%);display:flex;flex-direction:column;gap:var(--sp-3);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .18s ease-out}
+.bkpanel{position:relative;width:min(440px,100%);display:flex;flex-direction:column;gap:var(--sp-3);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .28s cubic-bezier(.2,.8,.2,1)}
 .bkpanel .bkgrid>button{min-height:var(--h-l)}
 /* under the accounts: «Данные и копия · 9 окт» on the left (the date in yellow when the copy is over a week old), the transfer on the right */
 #wallets .whead{padding-bottom:5px}
@@ -893,13 +894,13 @@ input.num::placeholder{font-family:var(--f-body)}
 .wmodal.accmod>.accset{animation:accIn .28s cubic-bezier(.2,.8,.2,1)}
 .wmodal.accmod>.sheet-bg{animation:fade .24s ease-out}
 .wmodal.accmod.same>.accset,.wmodal.accmod.same>.sheet-bg,.wmodal.accmod.swap>.sheet-bg{animation:none}
-.wmodal.accmod.swap>.accset{animation:fade .22s ease-out}
+.wmodal.accmod.swap>.accset{animation:fade .28s ease-out}
 @keyframes accIn{from{opacity:0;transform:translateY(14px) scale(.98)}}
 @media (prefers-reduced-motion:reduce){.wmodal.accmod>*{animation:none!important}}
 .accg{border:1px solid var(--line);border-radius:14px;background:var(--inset);overflow:hidden;flex:none}
 .accg-h{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:0 14px;background:none;border:0;color:var(--ink);font:inherit;font-size:var(--fs-sm);font-weight:600;letter-spacing:.04em;text-transform:uppercase;text-align:left}
 .accg-h span{flex:1}.accg-h small{color:var(--muted);font-weight:500;letter-spacing:0}
-.accg-h b{color:var(--accent);font-size:20px;line-height:1;transition:transform .25s ease}
+.accg-h b{color:var(--accent);font-size:20px;line-height:1;transition:transform .28s ease}
 .accg.open .accg-h b{transform:rotate(90deg)}
 .accg-b{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
 .accg.open .accg-b{grid-template-rows:1fr}
@@ -935,7 +936,7 @@ input.num::placeholder{font-family:var(--f-body)}
 #wallets.jig .wrow.lift{box-shadow:none;opacity:1;background:none;border-bottom-color:transparent}
 .wrow .jx{position:relative;top:auto;left:auto;flex:none;margin-right:4px;background:var(--bad);color:#fff}
 .jdone{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:16px;z-index:60;min-height:36px;padding:0 16px;border:0;border-radius:18px;background:var(--accent-btn,var(--accent));color:var(--on-accent,#fff);font:inherit;font-size:16px;font-weight:600;box-shadow:var(--shadow-modal)}
-.ialert{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.45);animation:fade .15s ease-out}
+.ialert{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.45);animation:fade .24s ease-out}
 .ia-box{width:min(290px,100%);border-radius:16px;background:var(--raised,var(--surface));color:var(--ink);text-align:center;overflow:hidden;box-shadow:var(--shadow-modal)}
 .ia-box b{display:block;padding:18px 16px 4px;font-size:17px;font-weight:600}
 .ia-box p{margin:0;padding:0 16px 16px;font-size:13px;color:var(--muted);line-height:1.35}
@@ -956,7 +957,7 @@ input.num::placeholder{font-family:var(--f-body)}
 .accdz{display:flex;justify-content:space-between;gap:var(--sp-2);border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
 .accdz .del{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){.accg-b,.accg-h b{transition:none}}
-.wmodal>.xfer{position:relative;width:min(440px,100%);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .18s ease-out}
+.wmodal>.xfer{position:relative;width:min(440px,100%);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .28s cubic-bezier(.2,.8,.2,1)}
 #bkLast{color:var(--muted);font-size:var(--fs-xs);font-weight:400}
 #bkLast.old{color:var(--warn-ink)}
 /* a dangerous button («Очистить всё»): the outline one in red */
@@ -1013,8 +1014,8 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .zform select,.zform input{width:100%;flex:none}
 .zsheet{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 /* a card in the middle of the screen, over the page */
-.zsheet-panel{position:relative;width:min(520px,100%);max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:0 16px 20px;box-shadow:var(--shadow-modal);animation:zpop .18s ease-out}
-@keyframes zpop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.zsheet-panel{position:relative;width:min(520px,100%);max-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:0 16px 20px;box-shadow:var(--shadow-modal);animation:zpop .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes zpop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 .zsheet-head{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:var(--sp-2);background:var(--surface);padding:12px 0 10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
 .zsheet-head b{font-size:var(--fs-lg);font-weight:600;flex:1;min-width:0;overflow-wrap:anywhere}
 .zback{border:0;background:none;color:var(--accent);font-weight:600;font-size:var(--fs-md);padding:8px 8px 8px 0;min-height:var(--h-l);flex:none}
@@ -1211,7 +1212,7 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .dgroup.closed b,.dgroup.closed .sumv{color:var(--muted);font-weight:500}
 /* the person's window: «Вернул всё» / «Вернул часть» for all of it, then each loan with its buttons */
 .dg{display:flex;flex-direction:column;gap:10px}
-.dperson{position:relative;width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .18s ease-out}
+.dperson{position:relative;width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .28s cubic-bezier(.2,.8,.2,1)}
 /* a window's head: its title (17px) and what it is about, ✕ on the right */
 .dp-head{display:grid;grid-template-columns:minmax(0,1fr) 40px;align-items:center;gap:var(--sp-2)}
 .dp-t{display:flex;flex-direction:column;min-width:0}
@@ -1269,7 +1270,7 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .wmodal:has(.dcard-wrap)>.sheet-bg{background:rgb(0 0 0 / .8);transition:background .16s}
 /* the person's window itself dims the app as much (owner, 14.11.2026): one darkness, so nothing changes when a debt opens over it */
 .wmodal:has(>.dperson)>.sheet-bg{background:rgb(0 0 0 / .8)}
-.dperson .dcard-wrap>.dcard{position:relative;width:100%;max-height:100%;overflow-y:auto;margin:0;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-modal);animation:zpop .16s ease-out}
+.dperson .dcard-wrap>.dcard{position:relative;width:100%;max-height:100%;overflow-y:auto;margin:0;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-modal);animation:zpop .28s cubic-bezier(.2,.8,.2,1)}
 .dcard-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .dcard-t{display:flex;flex-direction:column;min-width:0}
 .dcard-t>span{font-size:var(--fs-xs);color:var(--muted);line-height:1.3}
@@ -1456,8 +1457,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:var(--fs-sm);font-we
 .sheet.centered .sheet-panel{width:min(520px,100%);max-height:calc(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);border-bottom:1px solid var(--line);border-radius:var(--r-xl);padding-bottom:28px;animation-name:zpop}
 .sheet.centered .sheet-go{bottom:-28px;margin-bottom:-28px;padding-bottom:28px}
 .sheet-bg{position:absolute;inset:0;background:var(--scrim)}
-.sheet-panel{position:relative;width:min(720px,100%);max-height:85vh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:var(--r-xl) var(--r-xl) 0 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;animation:up .18s ease-out}
-@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.sheet-panel{position:relative;width:min(720px,100%);max-height:85vh;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);border:1px solid var(--line);border-bottom:0;border-radius:var(--r-xl) var(--r-xl) 0 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
 .sheet-head{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:var(--sp-2)}
 .sheet-t{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
 .sheet-t b{font-size:var(--fs-lg);font-weight:600;overflow-wrap:anywhere}
@@ -2176,7 +2177,7 @@ function tilesOf(g,all){
 /* an alert as on the iPhone: a title, a line, the buttons side by side (the red one deletes); resolves with the number of the one pressed */
 function iAlert(host,t,msg,btns){return new Promise(ok=>{const d=document.createElement('div');d.className='ialert';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
   d.innerHTML=`<div class="ia-box"><b>${esc(t)}</b>${msg?`<p>${esc(msg)}</p>`:''}<div class="ia-btns">${btns.map(([l,k],n)=>`<button type="button" data-n="${n}"${k?` class="${k}"`:''}>${esc(l)}</button>`).join('')}</div></div>`;
-  const go=n=>{d.remove();document.removeEventListener('keydown',kd,true);ok(n)}, kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();go(btns.length-1)}};
+  const go=n=>modalOut(d,()=>{d.remove();document.removeEventListener('keydown',kd,true);ok(n)}), kd=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();go(btns.length-1)}};
   d.onclick=e=>{e.stopPropagation();const b=e.target.closest('[data-n]');if(b)go(+b.dataset.n)};document.addEventListener('keydown',kd,true);
   host.appendChild(d);d.querySelector('button:last-child').focus({preventScroll:true})})}
 /* the edit mode of the iPhone's Home Screen (owner, 03.12.2026): hold a tile or an account (450 ms) — they all jiggle, a «−» on each that
@@ -2782,10 +2783,20 @@ let toTop=false, rGen=0, held=0;
 /* «Категории» / «Настройки счетов» open: only «Деньги» under the window can be seen — a save there (drawn twice: saveSettings and the store)
    draws only it, the rest once when the window closes (accDraw). The whole app took 6–10 times longer */
 let accDirty=false, accSeen=null;
-/* the window of «Категории» / «Настройки счетов» fades away, then goes (f); taps on it are let go of meanwhile */
-const accOut=f=>{const m=document.querySelector('#wallets .wmodal.accmod');if(!m||matchMedia('(prefers-reduced-motion: reduce)').matches)return f();
-  m.style.pointerEvents='none';const o={duration:180,easing:'ease-in',fill:'forwards'};m.querySelector('.sheet-bg')?.animate([{opacity:1},{opacity:0}],o);
-  const a=m.querySelector('.accset')?.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(10px) scale(.98)'}],o);let done=0;const go=()=>{if(!done++)f()};(a?a.finished:Promise.resolve()).then(go,go);setTimeout(go,260)};
+const modalOut=(m,f)=>{
+  if(!m||matchMedia('(prefers-reduced-motion: reduce)').matches)return f();
+  if(m.dataset.closing)return;
+  m.dataset.closing='1';m.style.pointerEvents='none';
+  const o={duration:180,easing:'ease-in',fill:'forwards'},bg=m.querySelector('.sheet-bg'),
+    p=m.querySelector('.accset,.wallet-edit,.recon,.xfer,.sheet-panel,.zsheet-panel,.bkpanel,.debt-add-modal,.dperson,.item-editor-panel,.ia-box')||m,a=[];
+  if(bg)a.push(bg.animate([{opacity:1},{opacity:0}],o));
+  a.push(m.classList.contains('ialert')?m.animate([{opacity:1},{opacity:0}],o):p.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(10px) scale(.98)'}],o));
+  let done=false,t;
+  const go=()=>{if(done)return;done=true;clearTimeout(t);a.forEach(x=>x.cancel());m.style.removeProperty('pointer-events');delete m.dataset.closing;f()};
+  t=setTimeout(go,260);Promise.all(a.map(x=>x.finished)).then(go,go);
+};
+/* «Категории» / «Настройки счетов» already used this exit timing; share it with the other windows. */
+const accOut=f=>{const m=document.querySelector('#wallets .wmodal.accmod');return modalOut(m,f)};
 function render(){
   if(state.accSet&&state.tab==='money'){accDirty=true;for(const f of [applyAccs,applyCats,renderWallets]) try{f()}catch(e){console.error(e)}dlgSync();return}
   accDirty=false;
@@ -3334,7 +3345,7 @@ function renderTrip(){
       state.editing=null;render();toastOff();
       state.pend={type:'in',scope:'trip',cat:'t_allow',amount:r2(v),word:'',date:today(),past,fromTrip:true};stepAcc()};
   }
-  host.querySelectorAll('[data-tclose]').forEach(x=>x.onclick=()=>{fresh();state.editing=null;render()});
+  host.querySelectorAll('[data-tclose]').forEach(x=>x.onclick=()=>modalOut(x.closest('.wmodal'),()=>{fresh();state.editing=null;render()}));
 }
 
 /* How much the user still owes himself on the broker account: an old debt plus pct of every personal income since it was set, minus what was sent, plus what was taken out */
@@ -3698,16 +3709,16 @@ function renderWallets(){
         toast(`${WNAME[rc.id]}: ${money(walletValue(rc.id)??rc.to)}`,()=>store.remove(id))}catch(x){state.recon=rc;render();toast(saveErr(x))}};
     /* a failed save: the same question stays open */
     $('rcFix').onclick=async()=>{fresh();state.recon=null;if(await saveSettings({wallets:{...ws,[rc.id]:reAnchor(ws[rc.id],rc.to,rc.id)}}))toast(`${WNAME[rc.id]}: ${money(rc.to)}`);else{state.recon=rc;render()}};
-    $('rcCancel').onclick=()=>{fresh();state.recon=null;render()};
+    $('rcCancel').onclick=()=>modalOut(box.querySelector('.wmodal'),()=>{fresh();state.recon=null;render()});
   }
   /* the transfer form takes the place of its link, under the zakat card */
   /* the transfer opens as a window in the middle of the screen, over «Деньги» */
   $('moneyActs').innerHTML='<button type="button" class="mrow" id="xOpen" aria-haspopup="dialog" aria-label="Перевод между счетами"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13l-4-4M17 17H4l4 4"/></svg><span class="ml">Перевод</span></button>'
     +(state.xferOpen?`<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="xT"><div class="sheet-bg" data-xclose></div>${xferForm()}</div>`:'');
-  $('moneyActs').querySelectorAll('[data-xclose]').forEach(b=>b.onclick=()=>{state.xferOpen=false;render()});
+  $('moneyActs').querySelectorAll('[data-xclose]').forEach(b=>b.onclick=()=>modalOut(b.closest('.wmodal'),()=>{state.xferOpen=false;render()}));
   if($('xOpen')) $('xOpen').onclick=()=>{fresh();state.xfer.amount=0;state.xfer.note='';state.xferOpen=true;render();$('xAmount')?.focus({preventScroll:true});inView($('xForm'))};
   if(state.xferOpen) bindXfer();
-  box.querySelectorAll('[data-wclose]').forEach(b=>b.onclick=()=>{fresh();const go=()=>{state.editing=null;state.recon=null;state.accSet=null;state.accEd=null;accDraw()};state.accSet?accOut(go):go()});
+  box.querySelectorAll('[data-wclose]').forEach(b=>b.onclick=()=>{fresh();const go=()=>{state.editing=null;state.recon=null;state.accSet=null;state.accEd=null;accDraw()};state.accSet?accOut(go):modalOut(b.closest('.wmodal'),go)});
   if(state.accSet) bindAccSet(box);
   box.querySelectorAll('.wrow').forEach(b=>b.onclick=()=>{fresh();state.editing=state.editing==='w-'+b.dataset.w?null:'w-'+b.dataset.w;render();focusEmpty($('wInput'))});
   jigW?.redo();
@@ -3728,7 +3739,7 @@ function renderWallets(){
       const same=!first&&r2(v)===cur;
       if(await saveSettings({wallets:{...ws,[ed.id]:reAnchor(ws[ed.id],v,ed.id)}},true)) toast(`${ed.name}: ${money(v)}${same?' — сумма та же, сверено':''}`);
       else{reopen('w-'+ed.id,'#wInput',raw);const er=$('wErr');if(er){er.textContent=saveErr(saveSettings.err);er.hidden=false}else toast(saveErr(saveSettings.err))}};
-    $('wCancel').onclick=()=>{fresh();state.editing=null;render()};
+    $('wCancel').onclick=()=>modalOut(box.querySelector('.wmodal'),()=>{fresh();state.editing=null;render()});
     /* typing the sum again takes the old message away, as in the main form */
     $('wInput').oninput=()=>{$('wErr').hidden=true;$('wInput').setAttribute('aria-invalid',false)};selIn($('wInput'));
   }
@@ -4401,7 +4412,7 @@ function zPaySheet(amount){
 }
 /* the zakat window opens over the current tab (from «Деньги» and from the reminders on «Учёт») */
 function openZakat(){state.zView=null;render();$('zakatSheet').hidden=false;$('zakatSheet').querySelector('.zsheet-panel').scrollTop=0;dlgSync()}
-function closeZakat(){$('zakatSheet').hidden=true;const re=state.editing==='zakat'||state.zView;state.zView=null;if(state.editing==='zakat')state.editing=null;if(re)render();else dlgSync()}
+function closeZakat(){const m=$('zakatSheet');modalOut(m,()=>{m.hidden=true;const re=state.editing==='zakat'||state.zView;state.zView=null;if(state.editing==='zakat')state.editing=null;if(re)render();else dlgSync()})}
 const zGo=v=>{state.zView=v;fresh();render();$('zakatSheet').querySelector('.zsheet-panel').scrollTop=0};
 $('zBack').onclick=()=>zGo(null);
 document.querySelectorAll('[data-zx]').forEach(b=>b.onclick=closeZakat);
@@ -4468,7 +4479,7 @@ function bindZakat(z,M){
     if(nb){if(nb!==z.start){nz.start=nb;delete nz.wait;delete nz.dipOk}}
     else if(nb===null||last&&!!y0?.below!==y.below){delete nz.dipOk;if(y.below){nz.wait=dip?dip.d:d;delete nz.start}else{nz.start=d;delete nz.wait}}
     saveSettings({zakat:nz});toast(`Срок ${gDate(d)}: ${dip?`год прерван ${gDate(dip.d)}, закята нет`:y.below?'ниже нисаба, закята нет':'закят '+money(y.amount)}${nx}${dx>=0.005?` · закят с долга −${money(dx)}`:''}${da>=0.005?` · закят с долга +${money(da)}`:''}`,()=>saveSettings({zakat:z}))});
-  document.querySelectorAll('#zakatForm [data-zclose]').forEach(b=>b.onclick=()=>{state.editing=null;render()});
+  document.querySelectorAll('#zakatForm [data-zclose]').forEach(b=>b.onclick=()=>modalOut(b.closest('.wmodal'),()=>{state.editing=null;render()}));
   const f=$('zForm');if(!f) return;
   /* the preview is the nisab that will be saved: the price is kept in kopecks, so a longer one is rounded here too and said */
   const metalSel=$('zMetal'), upd=()=>{const m=metalSel.value, p=r2(parseNum($('zPrice').value,9)), long=/[.,]\d{3}/.test($('zPrice').value);
@@ -4648,8 +4659,9 @@ function renderItemEditor(){
   const f=host.querySelector('form[data-edit]');if(f){f.dataset.et0=f.dataset.et||'';f.dataset.es0=f.dataset.es||'';pk.forEach(([k,v])=>{if(f.dataset[k]!==v)f.querySelector(`button[data-${k}="${v}"]`)?.onclick()});if(fb)f.querySelector(`button[data-${fb[0]}="${fb[1]}"]`)?.focus({preventScroll:true})}
 }
 function closeItemEditor(){
-  const id=state.editItem;fresh();state.editItem=null;state.actItem=null;render();
-  if(id) onScreen(`[data-act="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+  const id=state.editItem,m=document.querySelector('.wmodal[data-item-edit]');
+  modalOut(m,()=>{fresh();state.editItem=null;state.actItem=null;render();
+    if(id) onScreen(`[data-act="${CSS.escape(id)}"]`)?.focus({preventScroll:true})});
 }
 /* the window closed with its record gone (another open copy): the focus left on the page goes to the title over the tab's list, as after a delete */
 const listFocus=()=>{if(document.activeElement!==document.body)return;const v=$(TABS.find(t=>t[0]===state.tab)?.[2]);
@@ -5357,7 +5369,7 @@ function renderDebts(){
     +(closed.length?cBox():'')+(editD&&!editD.mine?debtEditModal(editD):og?gModal(og):oc?cModal(oc):'');
   {const p=list.querySelector('.wmodal>.dperson'), k=p?state.openDebt:null;if(p&&k===dpSeen){p.style.animation='none';p.parentElement.scrollTop=dpTop}dpSeen=k}
   bindClosedBox(list);
-  const dpClose=()=>{fresh();state.openDebt=null;state.openDebtItem=null;state.editing=null;render()};
+  const dpClose=e=>modalOut(e.currentTarget.closest('.wmodal'),()=>{fresh();state.openDebt=null;state.openDebtItem=null;state.editing=null;render()});
   list.querySelectorAll('[data-dpclose]').forEach(b=>b.onclick=dpClose);
   list.querySelectorAll('[data-dg]').forEach(b=>b.onclick=()=>{fresh();state.openDebt=b.dataset.dg;state.openDebtItem=null;state.editing=null;render()});
   /* a loan's own return buttons open in place; the keyboard focus goes to its «Вернули всё» */
@@ -5464,7 +5476,7 @@ function renderOwe(){
   list.innerHTML=open.map(d=>row(d,true)).join('')+(closed.length?closedBox('oweClosedOpen',closed,d=>row(d,false)):'')
     +(editD?debtEditModal(editD):oo?oModal(oo,true):oc?oModal(oc,false):'');
   bindClosedBox(list);
-  list.querySelectorAll('[data-opclose]').forEach(b=>b.onclick=()=>{fresh();state.openOwe=null;state.editing=null;render()});
+  list.querySelectorAll('[data-opclose]').forEach(b=>b.onclick=()=>modalOut(b.closest('.wmodal'),()=>{fresh();state.openOwe=null;state.editing=null;render()}));
   list.querySelectorAll('[data-od]').forEach(b=>b.onclick=()=>{fresh();state.openOwe=b.dataset.od;state.editing=null;render()});
   /* day: from today(), taken first in each save below — the check against a typed balance (overdraw) goes by it too */
   const payRec=(d,v,day)=>({type:'debt',dir:'pay',amount:Math.round(v*100)/100,acc:payAccOf(d),date:day,label:'Отдал долг: '+d.name,debt:d.id,created:Date.now()});
@@ -5513,7 +5525,7 @@ function debtEditModal(d){
   </div>`;
 }
 function bindDebtEdit(list){
-  list.querySelectorAll('[data-debteditclose]').forEach(b=>b.onclick=()=>{fresh();state.editing=null;render()});
+  list.querySelectorAll('[data-debteditclose]').forEach(b=>b.onclick=()=>modalOut(b.closest('.wmodal'),()=>{fresh();state.editing=null;render()}));
   list.querySelectorAll('[data-dedit]').forEach(b=>b.onclick=()=>{fresh();state.editing='de-'+b.dataset.dedit;render();const f=list.querySelector('form[data-deform]');inView(f?.closest('.debt-add-modal'))});
   /* the window opens with no cursor (as every edit window with a figure in it); a tap on the sum chooses it whole (owner, 18.11.2026) */
   list.querySelectorAll('form[data-deform] input[name="amount"]').forEach(selIn);
@@ -5952,12 +5964,12 @@ function dlgSync(){
   else if(gl?.home&&document.activeElement===document.body){const l=[...gl.home.querySelectorAll('.dgroup,summary')].find(x=>seen(x)&&!x.matches('details:not([open]) .dgroup')), h=gl.home.querySelector('h2');
     (l||(seen(h)?h:$('debtListH'))).focus({preventScroll:true})}
 }
-function closeDebtAddModal(){const m=$('debtAddModal');if(m.hidden)return;m.hidden=true;dlgSync()}
-function closeOweAddModal(){const m=$('oweAddModal');if(m.hidden)return;m.hidden=true;dlgSync()}
+function closeDebtAddModal(){const m=$('debtAddModal');if(m.hidden)return;modalOut(m,()=>{m.hidden=true;dlgSync()})}
+function closeOweAddModal(){const m=$('oweAddModal');if(m.hidden)return;modalOut(m,()=>{m.hidden=true;dlgSync()})}
 document.addEventListener('keydown',e=>{
   const top=dlgOpen().pop();if(!top)return;
   if(e.key==='Escape'){e.preventDefault();
-    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer'){state.xferOpen=false;render()}else if(top.k==='sheet')closeSheet();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;accDraw()}else if(top.k==='accSet'){accOut(()=>{state.accSet=null;state.accEd=null;accDraw()})}else{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()}
+    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer')modalOut(top.el,()=>{state.xferOpen=false;render()});else if(top.k==='sheet')closeSheet();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;accDraw()}else if(top.k==='accSet'){accOut(()=>{state.accSet=null;state.accEd=null;accDraw()})}else modalOut(top.el,()=>{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()});
     return}
   if(e.key!=='Tab')return;
   /* the trip report comes up with the message of «Командировка закончилась»: its «Отменить» is in the round too (the message lies outside
@@ -5969,7 +5981,7 @@ document.addEventListener('keydown',e=>{
   if(e.shiftKey&&i<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i<0||i===f.length-1)){e.preventDefault();f[0].focus()}
 });
 /* ---------- step sheets ---------- */
-function closeSheet(){jigT?.off();$('sheet').hidden=true;state.pend=null;state.catSheet=null;state.limSheet=null;state.repSheet=null;$('sheet').classList.remove('cats','centered');dlgSync()}
+function closeSheet(){const m=$('sheet');modalOut(m,()=>{jigT?.off();m.hidden=true;state.pend=null;state.catSheet=null;state.limSheet=null;state.repSheet=null;m.classList.remove('cats','centered');dlgSync()})}
 $('sheet').querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);
 /* a message on screen («Отменить» of the record just saved) doesn't lie over the next record's tiles: when the sheet opens or closes,
    a step makes it taller or shorter, or it has come into place (its animation), the message is placed again above it (toastPlace).
@@ -6355,7 +6367,7 @@ const wipeReset=()=>{const b=$('wipeBtn');clearTimeout(wipeT);delete b.dataset.a
 $('wipeBk').onclick=()=>{if(Date.now()-$('wipeBtn').dataset.armed<600)return;wipeReset();$('backupBtn').onclick()};
 $('brokenDlBtn').onclick=brokenDl;
 /* a closed window drops both questions: «Очистить всё» and a picked copy waiting for its second tap */
-const closeBk=()=>{$('bkModal').hidden=true;wipeReset();restoreReset();prevReset();dlgSync()};
+const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();dlgSync()})};
 $('bkOpen').onclick=()=>{$('bkModal').hidden=false;dlgSync()};
 $('bkModal').querySelectorAll('[data-bkclose]').forEach(b=>b.onclick=closeBk);
 $('wipeBtn').onclick=async()=>{
