@@ -1369,10 +1369,10 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .item.long-label>.what{grid-column:2;grid-row:1}
 .item.long-label>.itemacts{grid-column:1/-1}
 .item.long-label.structured-label{grid-template-columns:28px minmax(0,1fr) minmax(0,auto);grid-template-rows:auto auto;row-gap:0}
-.item.long-label.structured-label>.ic{grid-column:1;grid-row:1}
+.item.long-label.structured-label>.ic{grid-column:1;grid-row:1 / span 2;align-self:start;margin-top:3px}
 .item.long-label.structured-label>.item-title{grid-column:2/4;grid-row:1;display:block;font-weight:500;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
 .item.long-label.structured-label>.item-sub{grid-column:2;grid-row:2;align-self:center;min-width:0;font-size:var(--fs-xs);color:var(--muted);white-space:normal;overflow-wrap:normal;hyphens:none}
-.item.long-label.structured-label>.amt{grid-column:3;grid-row:2;align-self:center;justify-self:end;margin-block:0}
+.item.long-label.structured-label>.amt{grid-column:3;grid-row:2;align-self:center;justify-self:end;margin-block:-6px}
 .item.very-long-label .what b,.item.very-long-label.structured-label>.item-title{font-size:clamp(9px,2.8vw,14px)}
 /* the line under the name (its own span, not the «командировка» tag inside the name) */
 .item .what>span{font-size:var(--fs-xs);color:var(--muted);display:block;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:normal;hyphens:none}
@@ -1468,11 +1468,11 @@ details summary{cursor:pointer;color:var(--muted);font-size:var(--fs-sm);font-we
 #recent,.recs .day{container-type:inline-size}
 @container (max-width:220px){.item{grid-template-columns:auto minmax(0,1fr);row-gap:0}.item .amt{grid-column:1/-1;justify-self:end}.item .what>span{white-space:normal;overflow-wrap:anywhere}}
 .item.debt-return,.item.rgrp{grid-template-columns:28px minmax(0,1fr) minmax(0,auto);grid-template-rows:auto auto auto;row-gap:0;align-items:start}
-.item.debt-return>.ic,.item.rgrp>.ic{grid-column:1;grid-row:1;align-self:start;margin-top:3px}
+.item.debt-return>.ic,.item.rgrp>.ic{grid-column:1;grid-row:1 / span 2;align-self:start;margin-top:3px}
 .item.debt-return>.debt-kind,.item.rgrp>.debt-kind{grid-column:2;grid-row:1;display:block;font-weight:500;line-height:1.35}
 .item.debt-return>.debt-person,.item.rgrp>.debt-person{grid-column:2;grid-row:2;display:block;min-width:0;font-weight:500;line-height:1.35;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
 .item.debt-return>.debt-meta,.item.rgrp>.debt-meta{grid-column:2;grid-row:3;display:block;align-self:center;min-width:0;font-size:var(--fs-xs);line-height:1.35;color:var(--muted);white-space:normal;overflow-wrap:normal;hyphens:none}
-.item.debt-return>.amt,.item.rgrp>.amt{grid-column:3;grid-row:3;align-self:center;justify-self:end;margin-block:0}
+.item.debt-return>.amt,.item.rgrp>.amt{grid-column:3;grid-row:3;align-self:center;justify-self:end;margin-block:-6px}
 .item.rgrp:not(.has-person)>.debt-meta,.item.rgrp:not(.has-person)>.amt{grid-row:2}
 .item.debt-return>.itemacts{grid-column:1/-1}
 .item.very-long-label.debt-return>.debt-person,.item.very-long-label.rgrp>.debt-person{font-size:clamp(9px,2.8vw,14px)}
