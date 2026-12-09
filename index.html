@@ -1374,6 +1374,8 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .item.long-label>.amt{grid-column:3;grid-row:1;align-self:center;justify-self:end}
 .item.long-label>.what{grid-column:2;grid-row:1}
 .item.long-label>.itemacts{grid-column:1/-1}
+/* a word wider than the line (Командировочные on 320px, a 19-letter own category on 360px) breaks inside, not under the sum; a word that fits stays whole */
+.item.long-label .what b{overflow-wrap:anywhere}
 .item.very-long-label .what b{font-size:clamp(10px,3.3vw,14px)}
 /* the line under the name (its own span, not the «командировка» tag inside the name) */
 .item .what>span{font-size:var(--fs-xs);color:var(--muted);display:block;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:normal;hyphens:none}
