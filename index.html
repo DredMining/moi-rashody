@@ -1771,7 +1771,8 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
     :root #sheet:not(.cats) .tiles:is([data-tg="daily"],[data-tg="in"])>.tile{font-size:11px}
     :root #sheet:not(.cats) .tiles:not(.accs):is([data-tg="daily"],[data-tg="in"])>.tile:last-child:nth-child(n){grid-column:auto;flex-direction:column;justify-content:flex-start;gap:2px;min-height:0;padding-block:2px}
     :root #sheet:not(.cats) .tiles:not(.accs):is([data-tg="daily"],[data-tg="in"])>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(5n+1):nth-child(n+6){grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);min-height:44px;padding-block:0}}
-  :root #sheet .tiles:not(.accs):has(>.tile.long-label)>.tile.long-label{grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);padding-inline:8px;text-align:left;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
+  /* a long word (Маркетплейсы) takes its own row only on a very narrow screen; wider it stays in the grid with a smaller label */
+  @media (max-width:359px){:root #sheet .tiles:not(.accs):has(>.tile.long-label)>.tile.long-label{grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);padding-inline:8px;text-align:left;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}}
   :root #sheet .tiles:not(.accs)>.tile.long-label .tile-label{min-width:0;font-size:clamp(10px,3.3vw,12px);overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
   :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
