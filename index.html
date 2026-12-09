@@ -1774,6 +1774,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   /* a long word (Маркетплейсы) takes its own row only on a very narrow screen; wider it stays in the grid with a smaller label */
   @media (max-width:359px){:root #sheet .tiles:not(.accs):has(>.tile.long-label)>.tile.long-label{grid-column:1/-1;flex-direction:row;justify-content:center;gap:var(--sp-2);padding-inline:8px;text-align:left;overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}}
   :root #sheet .tiles:not(.accs)>.tile.long-label .tile-label{min-width:0;font-size:clamp(10px,3.3vw,12px);overflow-wrap:normal;-webkit-hyphens:none;hyphens:none}
+  @media (min-width:430px){:root #sheet .tiles:not(.accs)>.tile.long-label .tile-label{font-size:11px;letter-spacing:-.02em}}
   :root #sheet .jig .tiles>.tile.lift{box-shadow:none;opacity:1}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
   /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
