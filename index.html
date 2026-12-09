@@ -1581,7 +1581,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:var(--fs-sm);font-we
    the iPhone's (1–9, «, 0 ⌫»), the handle in the middle. It only puts the keys down, nothing is sent. The letters have their own «Готово» */
 .numpad-top{position:relative;display:flex;justify-content:flex-end;align-items:center;height:32px;margin:-6px 0 6px}
 .numpad-top .numpad-grab{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%)}
-.numpad .numpad-top .np-done{height:32px;padding:0 12px;border-radius:10px;background:transparent;color:var(--burgundy-light);font:600 15px/1 var(--f-body)}
+.numpad .numpad-top .np-done{height:32px;padding:0 12px;border-radius:10px;background:transparent;color:var(--accent);font:600 15px/1 var(--f-body)}
 .numpad .numpad-top .np-done.hit{background:#2A2629;background:color-mix(in srgb,var(--ink) 9%,var(--surface));transform:none}
 .numpad.txt .np-done{display:none}
 .numpad.txt .numpad-top{height:5px;margin:0 0 10px}
@@ -1655,6 +1655,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   [data-theme="dark"] :is(.itemacts,.debt-manage) .linkbtn{text-decoration:none}
   [data-theme="dark"] #xForm .xswap.ghost{color:var(--ink)}
   [data-theme="dark"] .zgo{color:var(--ink)}
+  [data-theme="dark"] .numpad .numpad-top .np-done{color:var(--ink);text-decoration:underline;text-decoration-color:var(--burgundy-light);text-underline-offset:3px}
   [data-theme="dark"] #zakatSheet .zgo span:last-child{color:var(--ink)}
   [data-theme="dark"] .accr.add{color:var(--ink);text-decoration:underline;text-decoration-color:var(--burgundy-light);text-underline-offset:3px}
   [data-theme="dark"] #zakatSheet .zhero .zcap{color:var(--ink);text-decoration:underline;text-decoration-color:var(--burgundy-light);text-underline-offset:3px}
