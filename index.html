@@ -1863,9 +1863,8 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   #xForm .xswap{width:30px;height:36px;min-height:36px;align-self:end;grid-row:auto;padding:0;font-size:16px}
   #xForm .row{flex-wrap:nowrap;justify-content:space-between}
   #xForm .row .primary{flex:none;width:150px;min-height:36px;padding-block:0}
-/* tap zones of 44px (HIG) without changing the look: an invisible strip over the segment buttons, the account rows and the theme button */
-:is(#statSeg,#scopeFilter,#addBox .seg) button::after,.wrow::after,.theme-toggle::after{content:"";position:absolute;inset:-7px 0}
-.wrow{position:relative}
+/* tap zones of 44px (HIG) without changing the look: an invisible strip over the segment buttons and the theme button (not the account rows: they touch, a zone would take the next row's taps) */
+:is(#statSeg,#scopeFilter,#addBox .seg) button::after,.theme-toggle::after{content:"";position:absolute;inset:-7px 0}
 .theme-toggle::after{inset:-4px}
 /* «reduce motion» on the phone: nothing slides or fades, the windows included */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}
