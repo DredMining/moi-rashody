@@ -1436,6 +1436,11 @@ details summary{cursor:pointer;color:var(--muted);font-size:var(--fs-sm);font-we
 .qchip b{font-family:var(--f-num);font-weight:500}
 .qchip .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
 .item .amt{background:none;border:0;color:inherit;font:inherit;font-family:var(--f-num);font-weight:500;padding:6px 0 6px 8px;min-height:40px;margin-block:-6px;cursor:pointer;overflow-wrap:anywhere;text-align:right}
+/* the whole row is the tap target of its sum button (owner, 09.12.2026): an invisible layer over the row; «Изменить / Удалить» stand above it */
+.item{position:relative}
+.item>.amt::after{content:"";position:absolute;inset:0}
+.item>.amt:active::after{background:color-mix(in srgb,currentColor 8%,transparent)}
+.item>.itemacts>*{position:relative;z-index:1}
 .item .what .tag{display:inline-block;vertical-align:middle;white-space:nowrap}
 .item .amt.spend{color:var(--spend)}
 .item .amt.pos{color:var(--good)}
