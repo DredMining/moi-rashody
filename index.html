@@ -510,10 +510,13 @@ input.num::placeholder{font-family:var(--f-body)}
 .bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:baseline;align-content:center;min-height:var(--h-m);background:none;border:0;padding:0;text-align:left;width:100%;line-height:1.3}
 .bar .name{font-size:var(--fs-sm);display:flex;align-items:center;gap:6px;min-width:0}
 .bar .name>span:not(.dot){min-width:0;overflow-wrap:normal;hyphens:none}
+/* a long word drops the sum under the name only on a very narrow screen; wider, it stays in one line */
+@media(max-width:359px){
 .bar.long-label{grid-template-columns:minmax(0,1fr)}
 .bar.long-label .name{grid-column:1;grid-row:1}
 .bar.long-label .val{grid-column:1;grid-row:2;justify-self:end}
 .bar.long-label .track{grid-column:1;grid-row:3}
+}
 .bar .name .dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
 .bar .val{font-size:var(--fs-sm)}
 .bar .val small{font-size:var(--fs-2xs);color:var(--muted);margin-left:5px}
@@ -661,6 +664,7 @@ input.num::placeholder{font-family:var(--f-body)}
 .item-edit .row .del{margin-left:auto}
 .item-edit .eseg{display:flex;flex-direction:column;gap:var(--sp-2)}
 .item-edit .seg button{font-size:var(--fs-sm);padding:8px 4px;white-space:nowrap}
+.item-edit .seg button:disabled{opacity:.4;cursor:default}
 /* a record of a trip that already ended: what it changes and the offer to fix the trip result */
 .item-edit .ewarn{margin:0;font-size:var(--fs-sm);color:var(--ink);border-left:3px solid var(--warn);padding-left:8px}
 .item-edit label.echk{flex-direction:row;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--ink);min-height:var(--h-l)}
@@ -4638,11 +4642,12 @@ function editRow(i){
   else if(t==='debt'){const d=recDebt(i);f+=`<label class="full">${({back:'Куда вернули',in:'На какой счёт пришли',pay:'С какого счёта отдали'})[i.dir]||'С какого счёта дали'}<select name="acc">${opt(EDIT_ACCS(i.acc),i.acc)}</select></label>`
     +(d?`<small class="full" style="color:var(--muted);font-size:12px">Долг на вкладке «Долги» изменится вместе с записью: ${esc(d.name)}</small>`:'')}
   else{
-    const cur=catOf(i.cat), sc=isTrip(i)?'trip':'own', sg=(k,v,n,on)=>`<button type="button" data-${k}="${v}" aria-pressed="${on}">${n}</button>`;
+    const cur=catOf(i.cat), sc=isTrip(i)?'trip':'own', sg=(k,v,n,on,x)=>`<button type="button" data-${k}="${v}" aria-pressed="${on}"${x?' disabled':''}>${n}</button>`;
     /* a wrong «Расход/Доход» or «Личное/Командировка» is fixed here too — not for the records «Командировка закончилась» made
        or the садака a debt was forgiven into (fd): their category and «no account» stay, only the sum, date and comment change */
-    const fd=t==='out'&&recDebt(i), lock=cur.auto||!!fd;
-    f+=`${lock?'':`<div class="full eseg"><div class="seg" role="group" aria-label="Тип записи">${sg('et','out','Расход',t==='out')+sg('et','in','Доход',t==='in')}</div><div class="seg" role="group" aria-label="Чьи деньги">${sg('es','own','Личное',sc==='own')+sg('es','trip','Командировка',sc==='trip')}</div></div>`}
+    const fd=t==='out'&&recDebt(i), pd=ptDebt(i), lock=cur.auto||!!fd;
+    /* paid for the partner too (owner, 09.12.2026): his part is a debt on «Долги»; «Расход» stays — the loan exists only for an expense; «Откуда» and «Дата» carry over to it on save */
+    f+=`${pd?`<small class="full" style="color:var(--muted);font-size:12px">Это ваша часть. Ещё ${money(+pd.amount||0)} — долг напарника (${esc(pd.name)}), он на «Долгах».</small>`:''}${lock?'':`<div class="full eseg"><div class="seg" role="group" aria-label="Тип записи">${sg('et','out','Расход',t==='out')+sg('et','in','Доход',t==='in',!!pd)}</div><div class="seg" role="group" aria-label="Чьи деньги">${sg('es','own','Личное',sc==='own')+sg('es','trip','Командировка',sc==='trip')}</div></div>`}
       <label${lock?' class="full"':''}>Категория<select name="cat"${lock?` disabled><option value="${cur.id}" selected>${esc(cur.name)}</option>`:`>${catOpts(t==='in'?'in':'out',sc,cur.id)}`}</select></label>
       ${fd?`<small class="full" style="color:var(--muted);font-size:12px">Долг на вкладке «Долги» изменится вместе с записью: ${esc(fd.name)}</small>`:''}
       ${lock?'':`<label><span data-accl>${t==='in'?'Куда пришли':'Откуда'}</span><select name="acc"><option value="">не указан</option>${opt(EDIT_ACCS(i.acc),i.acc)}</select></label>`}
@@ -4741,6 +4746,11 @@ function bindEdits(root){
       /* a debt record: its debt follows — the loan's sum and date, or how much came back */
       const d=recDebt(i), dp=d?debtPatch(d,i,p.amount,p.date):null;
       if(typeof dp==='string') return fail(dp);
+      /* paid for the partner too: his loan record and the debt follow the account and the day, else the row in «Записи» falls apart (ptJoin wants both equal) */
+      const pd=ptDebt(i), L=pd&&loanRec(pd), lp=pd&&(p.acc!==i.acc||p.date!==i.date)?{acc:p.acc,date:p.date}:null;
+      if(pd&&!p.acc&&i.acc) return fail('Выберите счёт: с него же ушли деньги за напарника.');
+      /* a return or the садака dated before the new day of the loan would read as paid back before it was given (owner to confirm) */
+      if(pd&&p.date>i.date&&debtRecs(pd).some(r=>!isLoan(r)&&r.date<p.date)) return fail('У долга напарника уже есть возврат раньше этой даты — сначала поправьте возврат.');
       /* a return's new sum or day: the «закят с долга» it brought follows */
       const zx=d&&!isLoan(i)&&(Math.abs(p.amount-(+i.amount||0))>=0.005||p.date!==i.date)?zxFix(i,p.amount,p.date):null;
       /* a personal record turned «Командировка», saved after the last trip ended but dated before that day: it goes to that trip (pastTrip),
@@ -4762,7 +4772,7 @@ function bindEdits(root){
         /* a quick double tap is not a confirmation */
         if(Date.now()-f.dataset.zt<600) return}
       /* the change takes an account below zero: said first, a second «Сохранить» keeps it */
-      if(overStop(f,overdraw({...i,...p},i),fail,f.querySelector('button[type=submit]'),'сохранить')) return;
+      if(overStop(f,overdraw({...i,...p,amount:r2(p.amount+(+L?.amount||0))},{...i,amount:r2((+i.amount||0)+(+L?.amount||0))}),fail,f.querySelector('button[type=submit]'),'сохранить')) return;
       const zk0=zLedger(z).owed;
       state.editItem=null;
       /* moved to another month: it leaves this list, so say where it went and offer to go there */
@@ -4770,7 +4780,7 @@ function bindEdits(root){
       /* its report follows too (a new category with the same sum as well) */
       /* a trip result's own sum fixed here: its % moves the debt to the broker typed since («Сверить»), as tripCloseFix does — else deleting it
          and ending the trip again owes the difference twice */
-      try{const tn=await store.batch(o=>{o.update(i.id,p);brokerFix(o,i,{...i,...p});if(TRIP_END.includes(catOf(i.cat).id))repHand(o,i,{...i,...p});if(dp)o.updateDebt(d.id,dp);if(zx)o.patchSettings({zakat:zx.z});
+      try{const tn=await store.batch(o=>{o.update(i.id,p);brokerFix(o,i,{...i,...p});if(TRIP_END.includes(catOf(i.cat).id))repHand(o,i,{...i,...p});if(dp)o.updateDebt(d.id,dp);if(zx)o.patchSettings({zakat:zx.z});if(lp){if(L)o.update(L.id,lp);o.updateDebt(pd.id,{date:p.date})}
           /* «Заплатил и за напарника» moved out of an ended trip (to «Личное») or back into it: the partner's loan leaves that trip's report or
              comes back with the record — it stayed there as «Напарник должен», though the expense was no longer the trip's */
           tfx.forEach(([x,,a,b])=>{const da=a&&!b?ptDebt(a):null, db=b&&!a?ptDebt(b):null;
