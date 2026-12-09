@@ -378,7 +378,9 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
 .whead .kop,.wrow .kop{font-size:max(var(--fs-2xs),.8em);color:var(--muted)}
 #accFilter .chip[aria-pressed="true"]{background:var(--accent-btn);border-color:var(--accent-btn);color:var(--accent-ink)}
 .wallet-edit{grid-column:1/-1;display:flex;flex-direction:column;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:var(--pad-card)}
-.wmodal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 14vh) 16px 16px;overflow-y:auto;overscroll-behavior:contain}
+/* one place for every window: the middle of the screen; a panel taller than the room scrolls from its top (margin:auto, not align-items) */
+.wmodal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);overflow-y:auto;overscroll-behavior:contain}
+.wmodal>:not(.sheet-bg){margin:auto 0}
 .wmodal:not(.accmod)>.sheet-bg,.sheet>.sheet-bg,.zsheet>.sheet-bg{animation:fade .24s ease-out}
 .wmodal:has(.zform){padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .wmodal>.zform{margin:auto 0}
