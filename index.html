@@ -4622,7 +4622,7 @@ function catFill(c,k,list,pm){
   $('sheetTitle').textContent=(CAT[c]?.name||'Другое')+(k==='Trip'?' · командировка':'');
   $('sheetSub').textContent=`${k==='Trip'?tripShown().label:monthLbl(state.catSheet?.y,state.catSheet?.m)} · ${money(tot)} · ${pctTxt(pm[c],tot)} %`;
   const sb=$('sheetBody');
-  sb.innerHTML=recs.length?`${n?`<p class="ccount">${n} ${plural(n,'запись','записи','записей')} · нажмите на сумму, чтобы изменить</p>`:''}<div class="clist crecs">${recs.map(i=>i.tripOver?tripOverRow(i):itemRow(i,true,null,true)).join('')}</div>`
+  sb.innerHTML=recs.length?`${n?`<p class="ccount">${n} ${plural(n,'запись','записи','записей')} · нажмите на запись, чтобы изменить</p>`:''}<div class="clist crecs">${recs.map(i=>i.tripOver?tripOverRow(i):itemRow(i,true,null,true)).join('')}</div>`
     :'<div class="empty"><p>Записей в этой категории больше нет.</p></div>';
   bindEdits(sb);armDeletes(sb,delItem,'Запись удалена',delAsk);
 }
