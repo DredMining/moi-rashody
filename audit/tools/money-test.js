@@ -37,10 +37,10 @@ const EXPECT = {
   income: 101734.55,     // 100 000 + 1 234,55 + 500 (дивиденды тоже доход месяца)
   spent: 15651.25,       // 3 450,75 + 10 000 + 500 + 1 200 + перерасход командировки 500,50
   balance: 86083.3,      // 101 734,55 − 15 651,25
-  inLimit: 15151.25,     // без садаки: 3 450,75 + 10 000 + 1 200 + 500,50
-  left: 14848.75,        // 30 000 − 15 151,25
-  outside: 500,          // садака
-  perDay: 1349,          // 14 848,75 / 11 дней (20–30 ноября), вниз до рубля
+  inLimit: 5151.25,      // без «Отдельно» (Семья, Садака): 3 450,75 + 1 200 + 500,50
+  left: 24848.75,        // 30 000 − 5 151,25
+  outside: 10500,        // «Отдельно»: Семья 10 000 + садака 500
+  perDay: 2258,          // 24 848,75 / 11 дней (20–30 ноября), вниз до рубля
   dueMonth: 10185.18,    // 10 % от 100 000 + 15 % от 1 234,55 = 10 185,1825; дивиденды на брокерский — без %
   sentMonth: 4000,
   restMonth: 6185.18,    // 10 185,18 − 4 000
@@ -178,8 +178,8 @@ const SETS = [
     `$('catSetOpen').click();await w(300);document.querySelector('[data-cated="n:daily"]').click();await w(300);const i=$('ceName');i.value='Кофе';i.dispatchEvent(new Event('input',{bubbles:true}));$('ceForm').requestSubmit();await w(500);
     state.pend={type:'out',scope:'own',amount:100,word:'',date:today()};stepCat();await w(300);r.tile=[...document.querySelectorAll('#sheetBody [data-pick]')].some(b=>b.textContent.includes('Кофе'));`],
   // 300 (Кофе) + 1 000 (Подарки маме) = 1 300 в лимите; записи показывают свои названия
-  ['свои плитки считаются в лимит: 300 + 1 000 = 1 300', OWNCAT(ACCSET([rec('2026-11-10', { type: 'out', cat: 'ucoffee1', amount: 300, acc: 'vtb' }), rec('2026-11-11', { type: 'out', cat: 'umama01', amount: 1000, acc: 'vtb' })], {})),
-    { lim: 1300, recNames: ['Кофе', 'Подарки маме'] },
+  ['своя плитка «Кофе» в лимите, «Подарки маме» из «Отдельно» — нет: 300', OWNCAT(ACCSET([rec('2026-11-10', { type: 'out', cat: 'ucoffee1', amount: 300, acc: 'vtb' }), rec('2026-11-11', { type: 'out', cat: 'umama01', amount: 1000, acc: 'vtb' })], {})),
+    { lim: 300, recNames: ['Кофе', 'Подарки маме'] },
     `render();await w(200);r.lim=+$('limitSpent').textContent.replace(/[^\\d,−-]/g,'').replace(',','.');r.recNames=state.items.map(nameOf).sort();`]
 ];
 const SETACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), r=window.__r={};setTab('money');await w(200);$('accSetOpen').click();await w(300);${a}r.err=(r.err||'').replace(/[\u00a0\u202f]/g,' ');return 1`;

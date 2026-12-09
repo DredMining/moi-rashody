@@ -3496,8 +3496,9 @@ function renderBroker(inc,out){
 const DEFAULT_LIMIT=30000;
 /* a sum with its kopecks smaller and grey: the rubles are what is read first */
 const kop=t=>esc(t).replace(/,(\d\d)/,'<span class="kop">,$1</span>');
-/* savings and charity don't count toward the monthly spending limit (Семья does, and so does a trip overspend paid from his own money) */
-const NOT_IN_LIMIT=['invest','broker','sadaqa','zakat'];
+/* everything in «Отдельно» (Семья, Садака, Брокер, Копильник, Закят and any category added there later) is a spending but not a limit one;
+   «Докинул на командировку» is the exception: a trip overspend paid from his own money stays in the limit (owner, 09.12.2026) */
+const NOT_IN_LIMIT={includes:id=>{const c=CAT[id];return !!c&&c.g==='sep'&&id!=='trip_extra'}};
 /* «≈ 800 ₽ в день до 31 октября»: what is left of the limit for each day of the month still to come, today included (whole rubles, down) */
 function perDay(left){
   const n=daysInMonth(), d=n-now.getDate()+1, v=Math.floor(left/d);
