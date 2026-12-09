@@ -1219,7 +1219,7 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 #debtList details summary,#oweList details summary{padding-block:8px}
 /* «Закрытые»: a size larger; shut and last, it has no empty strip under it — the panel's own edge is room enough (owner, 13.11.2026) */
 #debtList details>summary,#oweList details>summary{font-size:16px}
-#debtList>details:last-child:not([open])>summary,#oweList>details:last-child:not([open])>summary{min-height:0;padding-block:12px 0;margin-bottom:-4px}
+#debtList>details:last-of-type:not([open])>summary,#oweList>details:last-of-type:not([open])>summary{min-height:0;padding-block:12px 0;margin-bottom:-4px}
 .dgroup.closed b,.dgroup.closed .sumv{color:var(--muted);font-weight:500}
 /* the person's window: «Вернул всё» / «Вернул часть» for all of it, then each loan with its buttons */
 .dg{display:flex;flex-direction:column;gap:10px}
