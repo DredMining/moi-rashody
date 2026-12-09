@@ -1782,6 +1782,9 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   :root #sheet .jig .tiles>.tile.lift .ic{box-shadow:0 8px 22px rgb(0 0 0 / .55)}
   /* «−» на краю круга, а не в углу плитки, которой больше не видно (круг 38px по центру) */
   :root #sheet .tiles:not(.accs)>.tile .jx{top:0;left:calc(50% - 30px)}
+  /* a tile on its own row (icon and name side by side): the «−» stands before the icon, not on top of the name */
+  :root #sheet .tiles:not(.accs)>.tile.xl-label .jx{position:relative;top:auto;left:auto;flex:none;margin-right:4px}
+  @media (max-width:359px){:root #sheet .tiles:not(.accs)>.tile.long-label .jx{position:relative;top:auto;left:auto;flex:none;margin-right:4px}}
   :root #sheet .tiles:not(.accs)>.tile:is([data-pick=other],[data-pick=t_other],[data-pick=in_other]):last-child:nth-child(4n+1):nth-child(n+6){min-height:44px;justify-content:center;padding-top:0}
   /* «Деньги» on one grid (owner, 14.11.2026, as «Долги»): type 12/14/16/18/22, heights 36 (tight buttons) and 44 (rows that are tapped), 10px between blocks, 8px inside windows */
   :root .mtot .lbl{font-size:12px}
