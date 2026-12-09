@@ -71,7 +71,7 @@ img{max-width:100%}
   /* one accent for «Добавить расход» and «Добавить доход»: the kind of record is told by the switch above, not by the button's colour */
   --out:var(--burgundy); --in:var(--burgundy); --own:#243F75; --trip:#7A5A1E;
   /* buttons with white text on the accent, the edge of a field / chip / tile (3:1), the link in the light toast, account marks' rim, the strip under the status bar */
-  --accent-btn:var(--burgundy); --field-line:#7A6E74; --toast-link:var(--accent); --badge-ink:#1A1405; --good-ink:var(--good); --mark-edge:rgb(255 255 255 / .5); --sbar:var(--bg);
+  --accent-btn:var(--burgundy); --field-line:#7A6E74; --toast-link:var(--ink); --badge-ink:#1A1405; --good-ink:var(--good); --mark-edge:rgb(255 255 255 / .5); --sbar:var(--bg);
   /* yellow as text (a fill or a line keeps --warn) */
   --warn-ink:var(--warn);
   --f-display:"Unbounded", "Golos Text", system-ui, sans-serif;
@@ -942,7 +942,7 @@ input.num::placeholder{font-family:var(--f-body)}
 .jx::after{content:'';position:absolute;inset:-8px}
 /* a held account, as a held tile (owner, 04.12.2026): its dot, name and sum only — no line, no shadow, no plate */
 #wallets.jig .wrow.lift{box-shadow:none;opacity:1;background:none;border-bottom-color:transparent}
-.wrow .jx{position:relative;top:auto;left:auto;flex:none;margin-right:4px;background:var(--bad);color:#fff}
+.wrow .jx{position:relative;top:auto;left:auto;flex:none;margin-right:4px;background:var(--bad);color:var(--bg)}
 .jdone{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:16px;z-index:60;min-height:36px;padding:0 16px;border:0;border-radius:18px;background:var(--accent-btn,var(--accent));color:var(--on-accent,#fff);font:inherit;font-size:16px;font-weight:600;box-shadow:var(--shadow-modal)}
 .ialert{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.45);animation:fade .24s ease-out}
 .ia-box{width:min(290px,100%);border-radius:16px;background:var(--raised,var(--surface));color:var(--ink);text-align:center;overflow:hidden;box-shadow:var(--shadow-modal)}
@@ -1651,6 +1651,10 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   /* the black look's colours: cards lie flat on the black page, their 1px edge not seen (a window keeps its thin edge — it floats over
      the page); spending and minuses are red, not orange (owner, 11.11.2026) */
   :root[data-theme="dark"]{--card-line:transparent;--bad:#FF5252}
+  /* links in the black look: plain text colour with a wine underline (the wine alone is under 4.5:1 on a card and 3.7:1 on a plate); boxed buttons keep their own look */
+  [data-theme="dark"] :is(.linkbtn,.wrow b.none){color:var(--ink);text-decoration:underline;text-decoration-color:var(--burgundy-light);text-underline-offset:3px}
+  [data-theme="dark"] :is(.itemacts,.debt-manage) .linkbtn{text-decoration:none}
+  [data-theme="dark"] #xForm .xswap.ghost{color:var(--ink)}
   /* a reminder's colour: a straight strip at its very left edge, the whole height, its ends cut off by the round corners — no thin
      tails running along the top and the bottom edge, as the inset shadow drew them (owner, 12.11.2026) */
   :root .alert,:root #sysAlerts .upd{box-shadow:none;background-image:linear-gradient(var(--alert-c,var(--warn)),var(--alert-c,var(--warn)));background-repeat:no-repeat;background-position:0 0;background-size:3px 100%}
