@@ -943,7 +943,7 @@ input.num::placeholder{font-family:var(--f-body)}
 /* a held account, as a held tile (owner, 04.12.2026): its dot, name and sum only — no line, no shadow, no plate */
 #wallets.jig .wrow.lift{box-shadow:none;opacity:1;background:none;border-bottom-color:transparent}
 .wrow .jx{position:relative;top:auto;left:auto;flex:none;margin-right:4px;background:var(--bad);color:var(--bg)}
-.jdone{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:16px;z-index:60;min-height:36px;padding:0 16px;border:0;border-radius:18px;background:var(--accent-btn,var(--accent));color:var(--on-accent,#fff);font:inherit;font-size:16px;font-weight:600;box-shadow:var(--shadow-modal)}
+.jdone{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:16px;z-index:60;min-height:36px;padding:0 16px;border:0;border-radius:18px;background:var(--accent-btn,var(--accent));color:var(--on-fill);font:inherit;font-size:16px;font-weight:600;box-shadow:var(--shadow-modal)}
 .ialert{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px);background:var(--scrim);animation:fade .24s ease-out}
 .ia-box{width:min(440px,100%);border-radius:var(--r-xl);background:var(--raised,var(--surface));color:var(--ink);text-align:center;overflow:hidden;box-shadow:var(--shadow-modal)}
 .ia-box b{display:block;padding:18px 16px 4px;font-size:17px;font-weight:600}
@@ -1274,11 +1274,11 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .dperson .dcard{margin-top:8px;padding:8px 10px 10px;gap:4px;border-color:var(--line)}
 /* a debt picked in a person's list opens over the window, in its middle, on a dimmed ground; a tap on the ground closes it (owner, 14.11.2026) */
 .dperson .dcard-wrap{position:absolute;inset:0;z-index:5;display:flex;align-items:center;padding:12px;border-radius:inherit}
-.dperson .dcard-bg{position:absolute;inset:0;border-radius:inherit;background:rgb(0 0 0 / .8)}
+.dperson .dcard-bg{position:absolute;inset:0;border-radius:inherit;background:var(--scrim)}
 /* the whole app behind it as dark as the window (owner, 14.11.2026), not the window alone */
-.wmodal:has(.dcard-wrap)>.sheet-bg{background:rgb(0 0 0 / .8);transition:background .16s}
+.wmodal:has(.dcard-wrap)>.sheet-bg{background:var(--scrim);transition:background .16s}
 /* the person's window itself dims the app as much (owner, 14.11.2026): one darkness, so nothing changes when a debt opens over it */
-.wmodal:has(>.dperson)>.sheet-bg{background:rgb(0 0 0 / .8)}
+.wmodal:has(>.dperson)>.sheet-bg{background:var(--scrim)}
 .dperson .dcard-wrap>.dcard{position:relative;width:100%;max-height:100%;overflow-y:auto;margin:0;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-modal);animation:zpop .28s cubic-bezier(.2,.8,.2,1)}
 .dcard-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .dcard-t{display:flex;flex-direction:column;min-width:0}
@@ -1654,6 +1654,10 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   [data-theme="dark"] :is(.linkbtn,.wrow b.none){color:var(--ink);text-decoration:underline;text-decoration-color:var(--burgundy-light);text-underline-offset:3px}
   [data-theme="dark"] :is(.itemacts,.debt-manage) .linkbtn{text-decoration:none}
   [data-theme="dark"] #xForm .xswap.ghost{color:var(--ink)}
+  [data-theme="dark"] .zgo{color:var(--ink)}
+  [data-theme="dark"] #zakatSheet .zgo span:last-child{color:var(--ink)}
+  [data-theme="dark"] .accr.add{color:var(--ink);text-decoration:underline;text-decoration-color:var(--burgundy-light);text-underline-offset:3px}
+  [data-theme="dark"] #zakatSheet .zhero .zcap{color:var(--ink);text-decoration:underline;text-decoration-color:var(--burgundy-light);text-underline-offset:3px}
   /* a reminder's colour: a straight strip at its very left edge, the whole height, its ends cut off by the round corners — no thin
      tails running along the top and the bottom edge, as the inset shadow drew them (owner, 12.11.2026) */
   :root .alert,:root #sysAlerts .upd{box-shadow:none;background-image:linear-gradient(var(--alert-c,var(--warn)),var(--alert-c,var(--warn)));background-repeat:no-repeat;background-position:0 0;background-size:3px 100%}
@@ -6590,7 +6594,7 @@ $('exportBtn').onclick=async()=>{
   const mq=matchMedia('(prefers-color-scheme: dark)');
   /* the button's name says which view is on and which one it turns on: a screen reader heard «Переключить вид: тёмный или светлый»
      in both — and both views are dark (the black one and the dark blue one) */
-  const applyTheme=t=>{document.documentElement.setAttribute('data-theme',t);const b=$('themeToggle');if(b){b.textContent=t==='dark'?'☀️':'🌙';b.setAttribute('aria-label',t==='dark'?'Вид: чёрный. Включить тёмно-синий':'Вид: тёмно-синий. Включить чёрный')}};
+  const applyTheme=t=>{document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t==='dark'?'#000000':'#0D1320');const b=$('themeToggle');if(b){b.textContent=t==='dark'?'☀️':'🌙';b.setAttribute('aria-label',t==='dark'?'Вид: чёрный. Включить тёмно-синий':'Вид: тёмно-синий. Включить чёрный')}};
   applyTheme(document.documentElement.getAttribute('data-theme')||(mq.matches?'dark':'light'));
   mq.addEventListener('change',e=>{try{if(!localStorage.getItem(KEY))applyTheme(e.matches?'dark':'light')}catch(x){}});
   /* the view picked is the one the phone's look gives: the choice is not kept, the app follows the phone again (owner's choice, 11.11.2026) —
