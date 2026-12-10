@@ -3400,10 +3400,14 @@ function renderTrip(){
   if(state.editing==='allow'){
     /* the last trip ended with his own money put in: money coming now may be for it — ticked at once only when surely so (lateTrip) */
     const {px,p0}=lateTrip();
+    /* already put in for this trip (since the last one ended): said in the window, «Далее» becomes «Внести ещё» — a second tap
+       by mistake doubled the sum and its rest became income (check 10.12.2026) */
+    const got=state.items.filter(i=>typeOf(i)==='in'&&isTrip(i)&&catOf(i.cat).id==='t_allow'&&(+i.created||0)>(+state.settings.tripEnd||0)),
+      gotNote=got.length?`В эту командировку уже внесено ${money(r2(sum(got)))} — ${dayText(got.reduce((d,i)=>i.date>d?i.date:d,''))}. Внести ещё?`:'';
     /* the sum (28 500, changed by a tap) with «Далее» on its right — then «Куда пришли?»: the account tiles of a record, none picked,
        no comment (owner, 03.12.2026) */
-    host.insertAdjacentHTML('beforeend',win('a','Получил командировочные',`<div class="row"><input id="aInput" class="num" inputmode="decimal" value="${vIn(tripAllow())}" aria-label="Сумма командировочных"><button class="primary" type="submit">Далее</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`
-      +(px?`<label class="echk"><input type="checkbox" id="aPast"${p0?' checked':''}>Это за прошлую командировку: закончилась ${dayText(anchorDay({at:+state.settings.tripEnd}))}, докинули из своих ${money(+px.amount)}</label>`:''),''));
+    host.insertAdjacentHTML('beforeend',win('a','Получил командировочные',`<div class="row"><input id="aInput" class="num" inputmode="decimal" value="${vIn(tripAllow())}" aria-label="Сумма командировочных"><button class="primary" type="submit">${got.length?'Внести ещё':'Далее'}</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`
+      +(px?`<label class="echk"><input type="checkbox" id="aPast"${p0?' checked':''}>Это за прошлую командировку: закончилась ${dayText(anchorDay({at:+state.settings.tripEnd}))}, докинули из своих ${money(+px.amount)}</label>`:''),'',gotNote));
     $('aInput').oninput=()=>$('aErr').hidden=true;selIn($('aInput'));
     $('aForm').onsubmit=e=>{e.preventDefault();const raw=$('aInput').value, v=parseNum(raw);if(!(v>0)||v>MAX_ENTRY){const er=$('aErr');er.textContent=v>MAX_ENTRY?BIG_ERR():raw.trim()&&isNaN(v)?NUM_ERR+'.':'Введите сумму больше нуля.';er.hidden=false;fieldErr($('aInput'),er);$('aInput').focus({preventScroll:true});return}
       /* for the last trip (ticked): saveEntry puts it into that trip only when its result is found (opt.past) */
