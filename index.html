@@ -2934,7 +2934,10 @@ function renderLedger(){
   /* «Перевести» opens the transfer on «Деньги» as its «⇄ Перевод между счетами» does: closed, the focus goes back to that link (this button
      is left on a hidden tab). The sum as in every field — with a comma */
   if($('oPay')) $('oPay').onclick=e=>{fresh();const v=+e.currentTarget.dataset.v;setTab('money');$('xOpen')?.focus({preventScroll:true});
-    state.xfer={from:'vtb',to:'broker',amount:vIn(v)};state.xferOpen=true;render();$('xForm')?.scrollIntoView?.({block:'center'})};
+    /* from the account the last transfer to the broker came from (owner, 11.12.2026: it was always ВТБ); none yet — the first card */
+    const ok=id=>id!=='broker'&&WALLETS.some(w=>w.id===id),
+      last=state.items.filter(i=>typeOf(i)==='tr'&&i.to==='broker'&&ok(i.from)).reduce((m,i)=>!m||i.date>m.date||i.date===m.date&&(+i.created||0)>(+m.created||0)?i:m,null);
+    state.xfer={from:last?.from||(WALLETS.find(w=>w.g==='card'&&ok(w.id))||WALLETS.find(w=>ok(w.id)))?.id||'',to:'broker',amount:vIn(v)};state.xferOpen=true;render();$('xForm')?.scrollIntoView?.({block:'center'})};
   renderWallets();
   renderBreakdown(out,inc,tripShown().outs);
   renderList(items);
