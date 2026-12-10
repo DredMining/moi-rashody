@@ -4975,8 +4975,9 @@ function listHtml(shown,af){
   const groups={};shown.forEach(i=>(groups[i.date]??=[]).push(i));
   const afW=af&&ALL_ACCS.find(w=>w.id===af), afT=afW?` title="${esc('Движение по счёту «'+afW.name+'»')}"`:'';
   return Object.entries(groups).map(([d,arr])=>{
-    /* the day's sums are exactly the signed rows shown: personal ones, then trip ones in the trip colour */
-    const tot=(p,tr)=>r2(arr.filter(i=>isTrip(i)===tr).reduce((a,i)=>{const v=rowDelta(i,af);return a+(p?Math.max(v,0):Math.max(-v,0))},0)),
+    /* the day's sums are exactly the signed rows shown: personal ones, then trip ones in the trip colour. Debts only with an account
+       picked (the money moved on it): else they are no income or spending, as on Итоги (owner, 11.12.2026) */
+    const tot=(p,tr)=>r2(arr.filter(i=>isTrip(i)===tr&&(af||typeOf(i)!=='debt')).reduce((a,i)=>{const v=rowDelta(i,af);return a+(p?Math.max(v,0):Math.max(-v,0))},0)),
       chips=[[tot(1,false),'+','pos'],[tot(0,false),'−','out'],[tot(1,true),'+','trip',1],[tot(0,true),'−','trip',1]].filter(x=>x[0]),
       chip=([v,s,c,tr])=>`<span class="${c}"${tr?' title="командировка" aria-label="командировка '+s+money(v)+'"':''}>${s}${money(v)}</span>`;
     return `<div class="day"><div class="dayhead"><h3>${dayName.format(isoToDate(d))}</h3><span class="num"${afT}>${chips.map(chip).join('')}</span></div><div class="dayitems">${rgRuns(arr).map(x=>Array.isArray(x)?rgRow(x,false,af):itemRow(x,false,af)).join('')}</div></div>`;
