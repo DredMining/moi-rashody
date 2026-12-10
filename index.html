@@ -3978,7 +3978,8 @@ function bindAccSet(box){
   f.onsubmit=e=>{e.preventDefault();fresh();const nm=accName($('aeName').value), a=cp(state.settings.accounts);
     if(!nm&&!base){say('Впишите название.');$('aeName').focus({preventScroll:true});return}
     const shown=nm||base.name;
-    if(ALL_ACCS.some(x=>x.id!==E.id&&x.name.toLowerCase()===shown.toLowerCase())){say('Счёт с таким названием уже есть.');$('aeName').focus({preventScroll:true});return}
+    /* the short name counts too: «Сбер» next to «Сбербанк» made two «Сбер» on the tiles and chips (check 10.12.2026) */
+    if(ALL_ACCS.some(x=>x.id!==E.id&&[x.name,x.short].some(n=>String(n||'').toLowerCase()===shown.toLowerCase()))){say('Счёт с таким названием уже есть.');$('aeName').focus({preventScroll:true});return}
     if(!w){const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
       a.custom=[...(Array.isArray(a.custom)?a.custom:[]),{id,name:nm,g:E.g,color:E.color||ACC_COLORS[5]}];if(E.ic)a.icons={...a.icons,[id]:E.ic};done(a,`Счёт «${nm}» добавлен`);return}
     if(w.custom) a.custom=(a.custom||[]).map(c=>c.id===w.id?{...c,name:nm,g:E.g||c.g,color:E.color||c.color}:c);
