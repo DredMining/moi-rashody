@@ -852,6 +852,13 @@ input.num::placeholder{font-family:var(--f-body)}
 .wmodal:has(.bkpanel){padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .bkpanel{position:relative;width:min(440px,100%);display:flex;flex-direction:column;gap:var(--sp-3);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .28s cubic-bezier(.2,.8,.2,1)}
 .bkpanel .bkgrid>button{min-height:var(--h-l)}
+/* «Разделы» in «Настройки и копия»: the switch of «Заплатил и за напарника», on — the accent of each look; its note under it */
+.bkpanel h3{margin:0 2px}
+.bksw{display:flex;flex-direction:column;gap:2px}
+.bksw small{font-size:var(--fs-xs);color:var(--muted);line-height:1.35}
+.bksw label{font-weight:500}
+#taForm input{flex:1 1 100px;width:auto;min-width:0}
+.bkpanel .pswitch[aria-checked="true"] i{background:var(--accent-btn);border-color:var(--accent-btn)}
 /* under the accounts: «Данные и копия · 9 окт» on the left (the date in yellow when the copy is over a week old), the transfer on the right */
 #wallets .whead{padding-bottom:5px}
 #wallets .whead b{padding:1px 8px}
@@ -1958,11 +1965,16 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
     </section>
     <div class="wallets" id="wallets"></div>
     <button type="button" class="zline" id="zakatLine" hidden></button>
-    <div class="mfoot"><button type="button" class="mrow" id="bkOpen" aria-haspopup="dialog" title="Данные и копия"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ml">Копия<span id="bkLast"></span></span></button><div class="moneyacts" id="moneyActs"></div><button type="button" class="mrow" id="catSetOpen" aria-haspopup="dialog" aria-label="Категории: названия и значки"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="ml">Категории</span></button><button type="button" class="mrow" id="accSetOpen" aria-haspopup="dialog" aria-label="Настройки счетов"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="ml">Счета</span></button></div>
-    <!-- «Данные и копия»: a window in the middle of the screen, the note on keeping a copy and the four buttons -->
+    <div class="mfoot"><button type="button" class="mrow" id="bkOpen" aria-haspopup="dialog" title="Настройки и копия"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span class="ml">Копия<span id="bkLast"></span></span></button><div class="moneyacts" id="moneyActs"></div><button type="button" class="mrow" id="catSetOpen" aria-haspopup="dialog" aria-label="Категории: названия и значки"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="ml">Категории</span></button><button type="button" class="mrow" id="accSetOpen" aria-haspopup="dialog" aria-label="Настройки счетов"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="ml">Счета</span></button></div>
+    <!-- «Настройки и копия»: a window in the middle of the screen — the sections' switches, the trip sum, then the note on keeping a copy and its buttons -->
     <div class="wmodal" id="bkModal" hidden role="dialog" aria-modal="true" aria-labelledby="bkT"><div class="sheet-bg" data-bkclose></div>
       <div class="bkpanel">
-        <div class="dp-head"><div class="dp-t"><b id="bkT" tabindex="-1">Данные и резервная копия</b></div><button type="button" class="dp-x" data-bkclose aria-label="Закрыть">✕</button></div>
+        <div class="dp-head"><div class="dp-t"><b id="bkT" tabindex="-1">Настройки и копия</b></div><button type="button" class="dp-x" data-bkclose aria-label="Закрыть">✕</button></div>
+        <h3>Разделы</h3>
+        <div class="bksw"><button type="button" class="pswitch" id="swBroker" role="switch" aria-checked="true" aria-describedby="swBrokerN"><span>Откладывать % с дохода</span><i aria-hidden="true"></i></button><small id="swBrokerN"></small></div>
+        <div class="bksw"><button type="button" class="pswitch" id="swZakat" role="switch" aria-checked="true" aria-describedby="swZakatN"><span>Закят</span><i aria-hidden="true"></i></button><small id="swZakatN"></small></div>
+        <div class="bksw"><label for="taInput">Командировочные</label><form class="inline-edit" id="taForm" novalidate><input id="taInput" class="num" inputmode="decimal" aria-describedby="taN"><button class="ghost" type="submit">Сохранить</button><p class="err" role="alert" id="taErr" hidden></p></form><small id="taN">Сумма, которую подставляет «+&nbsp;Получил»</small></div>
+        <h3>Данные</h3>
         <p class="storenote" id="storeNote">Загрузка…</p>
         <div class="bkgrid">
           <button class="ghost" id="exportBtn" aria-label="Скачать CSV за месяц">CSV за месяц</button>
@@ -2374,7 +2386,8 @@ const sum=a=>a.reduce((s,i)=>s+(+i.amount||0),0);
 const isoToDate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
 /* a day written as the app writes it (YYYY-MM-DD) that is a real calendar day */
 const isoOk=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(isoToDate(s))===s;
-const TRIP_ALLOWANCE=28500;
+/* the sum «+ Получил» puts in: his own from «Настройки и копия»; none or a broken one — 28 500 */
+const TRIP_ALLOWANCE=28500, tripAllow=()=>{const v=+state.settings.tripAllow;return v>0&&v<=MAX_ENTRY?v:TRIP_ALLOWANCE};
 
 let now=new Date();
 const state={retAcc:{},editItem:null,recon:null,xfer:{from:'tbank',to:'broker'},items:[],debts:[],settings:{},y:now.getFullYear(),m:now.getMonth(),
@@ -2852,7 +2865,7 @@ function render(){
   /* one part that fails to draw (damaged saved data) doesn't leave the other tabs at «Загружаю…» */
   try{applyAccs()}catch(e){console.error(e)}
   try{applyCats()}catch(e){console.error(e)}
-  for(const f of [renderTabs,renderSys,scopeFollow,renderLedger,renderDebts]) try{f()}catch(e){console.error(e)}
+  for(const f of [renderTabs,renderSys,scopeFollow,renderLedger,renderDebts,renderSets]) try{f()}catch(e){console.error(e)}
   try{renderItemEditor()}catch(e){console.error(e)}
   if(fo&&fo!==document.body&&!fo.isConnected){const n=refind(fo);if(n&&n.getClientRects().length)n.focus({preventScroll:true})}
   /* held: where the tap left it — after the redraw and whatever its handler brought into view right after (inView; the top is not that) */
@@ -2902,9 +2915,12 @@ function renderLedger(){
   requestAnimationFrame(fitMonth);
   renderTrip();
   renderTripLine();
-  const brokerAlert=renderBroker(inc,out0)||'';
+  /* «Разделы»: no key — on */
+  const bOn=state.settings.showBroker!==false, brokerAlert=bOn?renderBroker(inc,out0)||'':'';
+  $('brokerBox').parentElement.hidden=!bOn;
   renderBudget(inLimit,r2(spent0-inLimit0));
-  const zakatAlert=renderZakat()||'';
+  const zOn=state.settings.showZakat!==false, zakatAlert=zOn?renderZakat()||'':'';
+  if(!zOn) $('zakatLine').hidden=true;
   /* things that need an action — between the month card and the form */
   const al=$('alerts');al.innerHTML=zakatAlert+brokerAlert+renderDataBox();
   if($('bkGo')) $('bkGo').onclick=()=>$('backupBtn').onclick();
@@ -3337,7 +3353,7 @@ function renderTrip(){
       /* the report comes up at once; «Отменить» in the message over it opens the trip again and takes the report away (the window closes).
          Closed, it gives the focus to «Отчёт по прошлой командировке» — «Командировка закончилась» is gone */
       $('tRep')?.focus({preventScroll:true});repSheet(rep);
-      toast(z?'Командировка закрыта: командировочные потрачены ровно':v>0?`Остаток ${money(v)} записан в доходы${pct?` · ${fmt.format(pct)}% на брокер`:''}`:!got?`Командировочные не внесены — ${money(-v)} записаны в расходы из своих денег, входят в лимит месяца`:`Перерасход ${money(-v)} записан в расходы из своих денег, входит в лимит месяца${od!==d?' · за '+dayText(od):''}`,
+      toast(z?'Командировка закрыта: командировочные потрачены ровно':v>0?`Остаток ${money(v)} записан в доходы${pct&&state.settings.showBroker!==false?` · ${fmt.format(pct)}% на брокер`:''}`:!got?`Командировочные не внесены — ${money(-v)} записаны в расходы из своих денег, входят в лимит месяца`:`Перерасход ${money(-v)} записан в расходы из своих денег, входит в лимит месяца${od!==d?' · за '+dayText(od):''}`,
         /* the report closes (renderTrip) and its link may be gone: the focus goes to «Командировка закончилась», drawn again —
            unless it is somewhere else on the page by now (left in the closed report window it is lost: the browser takes it to the page's start) */
         ()=>store.batch(o=>{if(id){endDel(o,state.items.find(i=>i.id===id));o.remove(id)}tripReopen(o,prev);o.patchSettings({tripReports:rp0})})
@@ -3382,7 +3398,7 @@ function renderTrip(){
     const {px,p0}=lateTrip();
     /* the sum (28 500, changed by a tap) with «Далее» on its right — then «Куда пришли?»: the account tiles of a record, none picked,
        no comment (owner, 03.12.2026) */
-    host.insertAdjacentHTML('beforeend',win('a','Получил командировочные',`<div class="row"><input id="aInput" class="num" inputmode="decimal" value="${TRIP_ALLOWANCE}" aria-label="Сумма командировочных"><button class="primary" type="submit">Далее</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`
+    host.insertAdjacentHTML('beforeend',win('a','Получил командировочные',`<div class="row"><input id="aInput" class="num" inputmode="decimal" value="${vIn(tripAllow())}" aria-label="Сумма командировочных"><button class="primary" type="submit">Далее</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`
       +(px?`<label class="echk"><input type="checkbox" id="aPast"${p0?' checked':''}>Это за прошлую командировку: закончилась ${dayText(anchorDay({at:+state.settings.tripEnd}))}, докинули из своих ${money(+px.amount)}</label>`:''),''));
     $('aInput').oninput=()=>$('aErr').hidden=true;selIn($('aInput'));
     $('aForm').onsubmit=e=>{e.preventDefault();const raw=$('aInput').value, v=parseNum(raw);if(!(v>0)||v>MAX_ENTRY){const er=$('aErr');er.textContent=v>MAX_ENTRY?BIG_ERR():raw.trim()&&isNaN(v)?NUM_ERR+'.':'Введите сумму больше нуля.';er.hidden=false;fieldErr($('aInput'),er);$('aInput').focus({preventScroll:true});return}
@@ -3426,6 +3442,14 @@ function brokerOwed(raw){
      a record saved after it, or deleted: brokerFix (endDel) moves the typed debt */
   const after=state.items.filter(i=>(i.created||0)>(o.at||0)&&!isTrip(i)), v=(+o.amount||0)+brokerDue(after)-toBroker(after);
   return raw?v:r2(v);
+}
+/* «Разделы» in «Настройки и копия». The sum typed and not saved stays in its field until the window closes */
+function renderSets(){
+  const s=state.settings, b=s.showBroker!==false, z=s.showZakat!==false, t=$('taInput');
+  $('swBroker').setAttribute('aria-checked',b);$('swZakat').setAttribute('aria-checked',z);
+  $('swBrokerN').textContent=b?`Сейчас ${pctT(brokerPctOf())} — на брокерский счёт`:'Выключено: нет плашки «Долг себе на брокер», на «Итогах» — только лимит';
+  $('swZakatN').textContent=z?'Расчёт, напоминания, оплата':'Выключено: закят не считается, напоминаний не будет';
+  if(!t.dataset.v) t.value=vIn(tripAllow());
 }
 function renderBroker(inc,out){
   const box=$('brokerBox'), pct=brokerPctOf();
@@ -5092,6 +5116,9 @@ function renderStatSeg(){
   /* made once, then only marked (applyStatView): buttons made anew took the keyboard focus away with the one pressed */
   if(!$('statSeg').children.length) $('statSeg').innerHTML='<span class="sv-cap" aria-hidden="true"></span>'+SV.map(([k,n])=>`<button type="button" data-svb="${k}" aria-pressed="${k===v}">${n}</button>`).join('');
   $('statSeg').querySelectorAll('[data-svb]').forEach(b=>b.onclick=()=>setStatView(b.dataset.svb));
+  /* «Откладывать %» off: that page holds only the limit */
+  const bOn=state.settings.showBroker!==false, bb=$('statSeg').querySelector('[data-svb="broker"]'), bl=bOn?'Брокер':'Лимит';if(bb.textContent!==bl)bb.textContent=bl;
+  document.querySelector('[data-sv="broker"]').setAttribute('aria-label',bOn?'Брокер и лимит':'Лимит');
   const index=SV.findIndex(([k])=>k===v),track=$('statsTrack');
   applyStatView(index);track.style.transform=`translate3d(calc(-${index*20}% - ${index*STAT_GAP}px),0,0)`;
   requestAnimationFrame(()=>syncStatsViewport(index));
@@ -5738,7 +5765,7 @@ function renderChips(){
   $('sOwn').parentElement.hidden=t==='in'||!on;$('sOwn').parentElement.parentElement.classList.toggle('one',t==='in'||!on);
   segCap($('tOut').parentElement);segCap($('sOwn').parentElement);
   const sb=$('submitBtn');sb.textContent=(t==='in'?'Добавить доход':'Добавить расход')+(s==='trip'?' в командировке':'');sb.classList.toggle('in',t==='in');
-  $('amount').placeholder=s==='trip'&&t==='in'?String(TRIP_ALLOWANCE):'0';
+  $('amount').placeholder=s==='trip'&&t==='in'?vIn(tripAllow()):'0';
   $('hint').hidden=s!=='trip'||t!=='in';
   $('hint').textContent=t==='in'?`Командировочные считаются отдельно и не входят в личные доходы.`:'';
 }
@@ -6427,7 +6454,20 @@ $('wipeBk').onclick=()=>{if(Date.now()-$('wipeBtn').dataset.armed<600)return;wip
 $('brokenDlBtn').onclick=brokenDl;
 /* a closed window drops both questions: «Очистить всё» and a picked copy waiting for its second tap */
 const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();dlgSync()})};
-$('bkOpen').onclick=()=>{$('bkModal').hidden=false;dlgSync()};
+$('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=vIn(tripAllow());$('taErr').hidden=true;$('bkModal').hidden=false;dlgSync()};
+/* turned on again: the % counts from now — what came in while it was off doesn't become a «долг себе» (owner, 09.12.2026) */
+$('swBroker').onclick=async()=>{const s=state.settings, on=s.showBroker===false, prev={showBroker:s.showBroker,brokerOwed:s.brokerOwed};
+  if(await saveSettings(on?{showBroker:true,brokerOwed:{amount:0,at:Date.now()}}:{showBroker:false}))
+    toast(on?'«Откладывать %» включено — считается с сегодняшнего дня':'«Откладывать %» выключено',()=>saveSettings(prev))};
+/* off even with a sum unpaid: the person's choice (owner, 09.12.2026); on again — the years missed are counted at once */
+$('swZakat').onclick=async()=>{const s=state.settings, on=s.showZakat===false, prev={showZakat:s.showZakat};
+  if(await saveSettings({showZakat:on})) toast(on?'Закят включён':'Закят выключен — напоминаний не будет',()=>saveSettings(prev))};
+$('taInput').oninput=()=>{$('taInput').dataset.v=1;$('taErr').hidden=true};
+$('taForm').onsubmit=async e=>{e.preventDefault();const x=$('taInput'), er=$('taErr'), raw=x.value, v=parseNum(raw);
+  if(!(v>0)||v>MAX_ENTRY){er.textContent=v>MAX_ENTRY?BIG_ERR():raw.trim()&&isNaN(v)?NUM_ERR+'.':'Введите сумму больше нуля.';er.hidden=false;fieldErr(x,er);x.focus({preventScroll:true});return}
+  delete x.dataset.v;
+  if(v===tripAllow()){x.value=vIn(v);return}
+  if(await saveSettings({tripAllow:v})) toast('Командировочные: '+money(v)+' — в «+ Получил»')};
 $('bkModal').querySelectorAll('[data-bkclose]').forEach(b=>b.onclick=closeBk);
 $('wipeBtn').onclick=async()=>{
   const b=$('wipeBtn');
@@ -6437,7 +6477,7 @@ $('wipeBtn').onclick=async()=>{
   if(Date.now()-b.dataset.armed<600) return;
   wipeReset();b.disabled=true;b.textContent='Очищаю…';
   const st=state.settings, keep={};
-  for(const k of Object.keys(st)) if(/^seed|^limitSet$|^limitDefault$|^brokerPctHist$/.test(k)) keep[k]=st[k];
+  for(const k of Object.keys(st)) if(/^seed|^limitSet$|^limitDefault$|^brokerPctHist$|^show[A-Z]|^tripAllow$/.test(k)) keep[k]=st[k];
   const next={...keep,budget:st.budget===undefined?DEFAULT_LIMIT:st.budget,limitSet:true,...(st.budget===undefined?{limitDefault:true}:{}),brokerPct:st.brokerPct||10};
   state.editing=null;state.recon=null;state.xferOpen=false;
   try{await store.clearAll(next);toast('Всё очищено: записи, долги, остатки счетов и закят удалены')}

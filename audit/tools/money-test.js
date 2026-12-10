@@ -1,6 +1,7 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
-// оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получил» командировочные — 2, каждый на своём наборе записей;
+// оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получил» командировочные — 2,
+// выключатели разделов и сумма командировочных — 10, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -228,6 +229,38 @@ const ZPGOT = `const r=window.__r||{}, z=zset(), y=z.years||[], L=zLedger(z), x=
   return {...r,rec:x?[x.cat,x.amount,x.acc]:null,owed:L.owed,adv:L.adv,sber:walletValue('sber'),years:y.map(q=>q.amount),forced:y.map(q=>q.forced||0),
     dues:y.map(q=>q.due+(q.below?' ниже':'')),yearStart:y[0]?.start??z.start??null,start:z.start??null,wait:z.wait??null}`;
 
+// «Разделы» в «Настройки и копия» (09.12.2026): выключатели только прячут — суммы те же; «Откладывать %», включённый снова,
+// считает долг себе с сегодняшнего дня; выключенный закят не считается и не пишет годы; своя сумма командировочных.
+// [что проверяем, набор, что ждём, что нажать или null]
+const SECT = x => ({ ...SEED, settings: { ...SEED.settings, ...x } });
+const BK = `$('bkOpen').click();await w(300);`, SW = id => `$('${id}').click();await w(500);`;
+const ALLOW = v => `${BK}$('taInput').value=${JSON.stringify(v)};$('taInput').dispatchEvent(new Event('input',{bubbles:true}));$('taForm').requestSubmit();await w(500);r.err=$('taErr').hidden?'':$('taErr').textContent;`;
+const OPENA = `state.editing='allow';render();await w(200);r.a=$('aInput').value;`;
+const SECTS = [
+  ['оба выключены: лимит и долг себе те же, плашки «Долг себе на брокер» нет, кнопка «Лимит»', SECT({ showBroker: false, showZakat: false }),
+    { inLimit: 5151.25, left: 24848.75, brokerOwed: 6685.18, plate: false, box: false, seg: 'Лимит' }, null],
+  ['ключей нет — всё включено, как раньше', SEED, { inLimit: 5151.25, brokerOwed: 6685.18, plate: true, box: true, seg: 'Брокер', show: [null, null] }, null],
+  // 500 по сверке + 6 185,18 — до выключения; включили 20.11: с этой минуты новых доходов нет — 0
+  ['«Откладывать %» выключить и включить кнопкой: долг себе с сегодняшнего дня — 0', SEED,
+    { show: [true, null], brokerOwed: 0, plate: false, box: true, toast: '«Откладывать %» включено — считается с сегодняшнего дня' }, BK + SW('swBroker') + SW('swBroker')],
+  ['… и «Отменить»: долг себе снова 6 685,18, «Откладывать %» выключено', SEED,
+    { show: [false, null], brokerOwed: 6685.18, plate: false, box: false }, BK + SW('swBroker') + SW('swBroker') + `$('toast').querySelector('[data-u]').click();await w(600);`],
+  ['закят выключен: год не считается и не записывается', { ...ZS([], [], '2025-06-01'), settings: { ...ZS([], [], '2025-06-01').settings, showZakat: false } },
+    { years: [], zline: false }, null],
+  ['закят включили кнопкой: пропущенный год посчитан — 2 500', { ...ZS([], [], '2025-06-01'), settings: { ...ZS([], [], '2025-06-01').settings, showZakat: false } },
+    { years: [2500], zline: true, show: [null, true] }, BK + SW('swZakat')],
+  ['командировочные 30 000 → «+ Получил» подставляет 30000', TS([], []), { allow: 30000, err: '', a: '30000' }, ALLOW('30 000') + OPENA],
+  ['командировочные 0 — ошибка, сумма прежняя', TS([], []), { allow: null, err: 'Введите сумму больше нуля.', a: '28500' }, ALLOW('0') + OPENA],
+  ['испорченная сумма в данных — 28 500', { ...TS([], []), settings: { ...TS([], []).settings, tripAllow: 'abc' } }, { a: '28500' }, OPENA],
+  ['«Очистить всё» оставляет выключатели и сумму', SECT({ showBroker: false, showZakat: false, tripAllow: 30000 }),
+    { show: [false, false], allow: 30000, inLimit: 0 }, BK + `$('wipeBtn').click();await w(700);$('wipeBtn').click();await w(900);`]
+];
+const SECTACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), r=window.__r={};${a}r.toast=r.toast??($('toast').hidden?'':$('toast').querySelector('span')?.textContent);return 1`;
+const SECTGOT = `const r=window.__r||{}, s=state.settings, v=id=>$(id)._full??$(id).textContent, num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.');
+  return {...r,inLimit:num(v('limitSpent')),left:num(v('total')),brokerOwed:brokerOwed(),plate:$('alerts').textContent.includes('Долг себе на брокер'),
+    box:!$('brokerBox').parentElement.hidden,seg:document.querySelector('[data-svb="broker"]').textContent,zline:!$('zakatLine').hidden,
+    years:(zset().years||[]).map(x=>x.amount),show:[s.showBroker??null,s.showZakat??null],allow:s.tripAllow??null}`;
+
 // Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
 const KEYS = [
   ['сумма: 0, потом 5 → 5', '#amount', ['0', '5'], '5'],
@@ -295,6 +328,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Оплата и «Пересчитать» закята', ZPAY, ZPGOT, ZPACT);
   await block('Командировочные «+ Получил»', GETS, GGOT, GACT);
   await block('Настройки счетов', SETS, SETGOT, SETACT);
+  await block('Разделы и сумма командировочных', SECTS, SECTGOT, SECTACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -313,10 +347,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, настроек счетов: ${SETS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
