@@ -524,7 +524,7 @@ input.num::placeholder{font-family:var(--f-body)}
 .bar .track i{display:block;height:100%;background:var(--c);border-radius:var(--r-pill)}
 /* room around the chips so the focus ring is never cut by the scrolling row */
 /* the row goes on past the screen's edge: it fades out there, so the cut chip reads as «more to the side»; the last chip scrolls clear of the fade */
-#accFilter{flex-wrap:nowrap;overflow-x:auto;gap:var(--sp-2);padding:4px 28px 4px 4px;margin:-4px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+#accFilter{flex-wrap:nowrap;overflow-x:auto;gap:var(--sp-2);padding:8px 28px 8px 4px;margin:-8px -4px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
 #accFilter .chip{white-space:nowrap;flex:none;min-height:var(--h-s);padding:4px 9px;font-size:var(--fs-xs)}
 .days{display:flex;align-items:flex-end;gap:2px;height:72px;padding-top:4px;border-bottom:1px solid var(--line)}
 .days div{flex:1;min-width:0;background:var(--accent);border-radius:3px 3px 0 0;opacity:.85}
@@ -616,7 +616,8 @@ input.num::placeholder{font-family:var(--f-body)}
 :root #viewHistory #scopeFilter{background:linear-gradient(180deg,rgb(255 255 255 / .08),rgb(255 255 255 / 0) 55%),var(--glass-solid);box-shadow:0 12px 32px rgb(0 0 0 / .5),0 2px 8px rgb(0 0 0 / .35)}
 :root #viewHistory #scopeFilter .sv-cap{box-shadow:none}
 :root #viewHistory #scopeFilter button[aria-pressed="true"]{box-shadow:none}
-#accFilter .chip{min-height:30px;font-size:13px;padding:2px 10px}
+#accFilter .chip{min-height:30px;font-size:13px;padding:2px 10px;position:relative}
+#accFilter .chip::after{content:"";position:absolute;inset:-8px 0}
 .recs .item{font-size:14px;min-height:44px;box-sizing:border-box;padding-block:2px}
 .recs .itemacts .linkbtn,.recs .itemacts .del{font-size:14px}
 /* «Изменить» и «Удалить» — две плитки 104×36 справа, так же в листе категории «Итогов»; цвета — общие правила с #recent (Али, 09.12.2026) */
@@ -1422,6 +1423,7 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .dedit .full{grid-column:1/-1}
 .dedit .row{display:flex;gap:var(--sp-3);align-items:center}
 .dedit .err{margin:0}
+.dedit .linkbtn{font-size:14px}
 @media (max-width:374px){.dedit{grid-template-columns:minmax(0,1fr)}}
 #oweTotal{font-family:var(--f-num);font-weight:500;font-size:var(--fs-md);color:var(--bad)}
 .debt .acts input{width:130px}
@@ -2816,7 +2818,7 @@ document.addEventListener('mousedown',e=>{if(e.isTrusted&&ptr==='mouse'&&isFresh
 const showMonth=d=>{const [y,m]=d.split('-').map(Number);state.y=y;state.m=m-1;state.scopeFilter='';state.accFilter=null;setTab('history');$('hTitle').focus({preventScroll:true})};
 /* a sum typed in a field: «15 000», «15000,50», «15000.50» (a pasted «₽» is fine); anything else — «1e5», «12abc», «1,000,000»,
    «15.000», «0,555» — is NaN, so the form shows NUM_ERR instead of guessing. dec: digits allowed after the comma */
-const NUM_ERR='Введите сумму числом, например 15 000,50';
+const NUM_ERR='Введите сумму числом, не больше двух знаков после запятой: 15 000,50';
 /* every date field: max is today, and a later date (an iPhone wheel ignores max) is stopped with this */
 const FUTURE_ERR='Дата не может быть позже сегодняшней.';
 /* a year typed not in full from a keyboard (0026, 0203): such a day is in no month here, and at the next start it was replaced by the day of entry.
@@ -2836,8 +2838,8 @@ const sameWatch=(a,b,er)=>[a,b].forEach(x=>x.addEventListener('change',()=>{if(a
 function parseNum(s,dec=2){const t=String(s).replace(/₽/g,'').replace(/\s+/g,' ').trim(), m=t.match(/^(\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d*))?$/);
   if(!m||(m[2]||'').length>dec) return NaN;
   const v=+(m[1].replace(/ /g,'')+'.'+(m[2]||0));return v<1e10?r2(v):NaN}
-/* a sum put into a field to edit: with a comma, as it is typed — «26500,5», not «26500.5» */
-const vIn=n=>String(r2(n)).replace('.',',');
+/* a sum put into a field to edit: with a comma, as it is typed; kopecks both digits — «26500,50», not «26500,5» (check 10.12.2026) */
+const vIn=n=>{const v=r2(n);return Number.isInteger(v)?String(v):v.toFixed(2).replace('.',',')};
 
 /* ---------- render ---------- */
 /* the iPhone may throw the content area back to the top while what is in it is drawn anew (a record's «Изменить / Удалить», its form):
@@ -3360,7 +3362,7 @@ function renderTrip(){
       /* the report comes up at once; «Отменить» in the message over it opens the trip again and takes the report away (the window closes).
          Closed, it gives the focus to «Отчёт по прошлой командировке» — «Командировка закончилась» is gone */
       $('tRep')?.focus({preventScroll:true});repSheet(rep);
-      toast(z?'Командировка закрыта: командировочные потрачены ровно':v>0?`Остаток ${money(v)} записан в доходы${pct&&state.settings.showBroker!==false?` · ${fmt.format(pct)}% на брокер`:''}`:!got?`Командировочные не внесены — ${money(-v)} записаны в расходы из своих денег, входят в лимит месяца`:`Перерасход ${money(-v)} записан в расходы из своих денег, входит в лимит месяца${od!==d?' · за '+dayText(od):''}`,
+      toast(z?'Командировка закрыта: командировочные потрачены ровно':v>0?`Остаток ${money(v)} записан в доходы${pct&&state.settings.showBroker!==false?` · ${pctT(pct)} на брокер`:''}`:!got?`Командировочные не внесены — ${money(-v)} записаны в расходы из своих денег, входят в лимит месяца`:`Перерасход ${money(-v)} записан в расходы из своих денег, входит в лимит месяца${od!==d?' · за '+dayText(od):''}`,
         /* the report closes (renderTrip) and its link may be gone: the focus goes to «Командировка закончилась», drawn again —
            unless it is somewhere else on the page by now (left in the closed report window it is lost: the browser takes it to the page's start) */
         ()=>store.batch(o=>{if(id){endDel(o,state.items.find(i=>i.id===id));o.remove(id)}tripReopen(o,prev);o.patchSettings({tripReports:rp0})})
@@ -3474,7 +3476,7 @@ function renderBroker(inc,out){
       const h0=state.settings.brokerPctHist, h=[...(Array.isArray(h0)&&h0.length?h0:[{pct,from:0}]),{pct:v,from:Date.now()}];
       /* the whole history is kept: dropping an old change would recount the incomes saved under it (past months). One entry per change made by hand */
       if(!await saveSettings({brokerPct:v,brokerPctHist:h},true)){reopen('pct','#pInput',raw);const x=$('pErr');if(x){x.textContent=saveErr(saveSettings.err);x.hidden=false}else toast(saveErr(saveSettings.err));return}
-      toast(v?`На брокер ${fmt.format(v)}% — с новых доходов`:'Процент на брокер — 0: с новых доходов ничего не откладывается');back('pSet')};
+      toast(v?`На брокер ${pctT(v)} — с новых доходов`:'Процент на брокер — 0: с новых доходов ничего не откладывается');back('pSet')};
     $('pCancel').onclick=()=>{state.editing=null;render();back('pSet')};
     $('pInput').oninput=()=>$('pErr').hidden=true;selIn($('pInput'));
     return '';
@@ -4364,7 +4366,7 @@ function renderZakat(){
     if(z.start) dip=zDip(z,M);
     const ended=dip&&dip.ended;
     const hero=!!z.start&&!ended&&!cur.below, heroSum=ea>=0.01?rest:cur.amount;
-    if(hero) html+=`<div class="zhero"><span class="zcap">${ea>=0.01?'Осталось отдать':'Закят к сроку'}</span><b>${money(heroSum)}</b><small>к сроку ${gDate(end)}${days>0?` · через ${days} ${plural(days,'день','дня','дней')}`:''}</small></div><!--HOW-->`;
+    if(hero) html+=`<div class="zhero"><span class="zcap">${dip?'Предварительно':ea>=0.01?'Осталось отдать':'Закят к сроку'}</span><b>${money(heroSum)}</b><small>к сроку ${gDate(end)}${days>0?` · через ${days} ${plural(days,'день','дня','дней')}`:''}</small></div><!--HOW-->`;
     html+=`<div class="zcard zchain">${zRow('Облагается сейчас',money(cur.base))}${zRow('Нисаб',money(nisab),`${NISAB_G[metal]} г ${METAL[metal]} × ${money(+z.price)}`,'m')}
       ${!z.start||ended?'':cur.below?zRow('Закят к сроку','—','сейчас ниже нисаба — закята не будет')
         /* given early: the year's zakat, minus what was given, what is left by the due date — short rows, not one long sentence */
@@ -4624,7 +4626,7 @@ function barsHtml(list,total,pm){
   /* bar length = the share */
   return {n:rows.length,html:rows.map(([c,v])=>`<button type="button" class="bar${String(CAT[c].name).split(/\s+/).some(w=>w.length>11)?' long-label':''}" data-cat="${c}" style="--c:${cvar(c)}" aria-haspopup="dialog">
     <span class="name"><span class="dot"></span><span>${esc(CAT[c].name)}</span></span>
-    <span class="val num">${money(v)}<small>${esc(pctTxt(pm[c],v))}%</small></span>
+    <span class="val num">${money(v)}<small>${esc(pctTxt(pm[c],v))} %</small></span>
     <span class="track"><i style="width:${Math.min(100,v/total*100)}%"></i></span></button>`).join('')};
 }
 /* the bars of a month. Повседневные and Отдельно are parts of one month's spending: their percents add up to 100 together */
@@ -5317,7 +5319,7 @@ const debtLeft=d=>r2(Math.max(0,(+d.amount||0)-(+d.returned||0)-(+d.forgiven||0)
 /* why a debt's sum can't go lower: what is already returned, forgiven, or both — each called what it is (a forgiven debt
    said «Уже вернули», though nothing came back) */
 const backWhy=d=>{const r=+d.returned||0, f=+d.forgiven||0, w=d.mine?'отдано':'вернули', both=r>0.005&&f>0.005;
-  return `Уже ${both?`${w} ${money(r)} и прощено ${money(f)}`:f>0.005?`прощено ${money(f)}`:`${w} ${money(r)}`} — сумма не может быть меньше${both?' '+money(r+f):''}.`};
+  return `Уже ${both?`${w} ${money(r)} и прощено ${money(f)}`:f>0.005?`прощено ${money(f)}`:`${w} ${money(r)}`} — сумма не может быть меньше ${money(r+f)}.`};
 const nk=n=>String(n||'').trim().toLowerCase();
 /* «Дал в долг» / «Взял в долг» — the loan itself; «Возврат долга» / «Отдал долг» — money back */
 const isLoan=i=>typeOf(i)==='debt'&&['out','in'].includes(i.dir||'out');
@@ -5376,7 +5378,7 @@ const accOf=(d,def)=>{const a=loanRec(d)?.acc;return ACCS.some(([v])=>v===a)?a:d
 const retAccOf=d=>state.retAcc[d.id]||accOf(d,'cash'), payAccOf=d=>(state.payAcc||{})[d.id]||accOf(d,'tbank');
 const accSel=(attr,id,sel,lbl)=>`<label class="dacc"><span>${lbl}</span><select ${attr}="${esc(id)}">${ACCS.map(([v,n])=>`<option value="${v}" ${sel===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
 /* «Закрытые» stays as it was left; it opens by itself for the debt being changed */
-const closedBox=(key,list,one)=>`<details data-cbox="${key}"${state[key]||list.some(d=>state.editing==='de-'+d.id)?' open':''}><summary>Закрытые (${list.length})</summary>${list.map(d=>one(d,false)).join('')}</details>`;
+const closedBox=(key,list,one)=>`<details data-cbox="${key}"${state[key]||list.some(d=>state.editing==='de-'+d.id)?' open':''}><summary>Закрытые (${list.length} ${plural(list.length,'долг','долга','долгов')})</summary>${list.map(d=>one(d,false)).join('')}</details>`;
 const bindClosedBox=list=>list.querySelectorAll('[data-cbox]').forEach(x=>x.ontoggle=()=>state[x.dataset.cbox]=x.open);
 const debtPeople=list=>new Set(list.map(d=>nk(d.name))).size;
 /* «Отменить» of one return, payment or forgiving (as gBack's for a person's loans): its record (rid; «Мне простили» has none)
@@ -5434,9 +5436,10 @@ function renderDebts(){
   /* the person's «Вернул всё / часть» go to this account: picked in the select, else the one his oldest loan was given from */
   const gAcc=g=>state.retAcc['g:'+g.k]||accOf(g.list[0],'cash'), gName=g=>g.name.charAt(0).toUpperCase()+g.name.slice(1);
   const gSum=g=>r2(g.list.reduce((s,d)=>s+debtLeft(d),0));
-  /* «2 долга · с 5 октября»; the partner's part of trip spending («Заплатил и за напарника»): every open loan of his came from it */
+  /* «2 долга · с 5 октября»; the partner's part of trip spending («Заплатил и за напарника»): every open loan of his came from it;
+     «сомнительный» seen in the list too, not only in his window (check 10.12.2026) */
   const gSub=g=>{const n=g.list.length, first=g.list[0].date;
-    return [`${n} ${plural(n,'долг','долга','долгов')}`,first?(n>1?'с ':'')+dayText(first):'',g.list.every(d=>d.trip)?'за командировку':''].filter(Boolean).join(' · ')};
+    return [`${n} ${plural(n,'долг','долга','долгов')}`,first?(n>1?'с ':'')+dayText(first):'',g.list.every(d=>d.trip)?'за командировку':'',g.list.some(d=>d.doubtful)?'сомнительный':''].filter(Boolean).join(' · ')};
   const groupHtml=g=>`<button type="button" class="dgroup" data-dg="${esc(g.k)}" aria-haspopup="dialog"><b>${esc(gName(g))}</b><span class="sumv">${money(gSum(g))}</span><small>${gSub(g)}</small></button>`;
   /* the person's window: «Вернул всё / часть» for all of them at once, then each loan with its own buttons */
   const gModal=g=>{const sumL=gSum(g), n=g.list.length, nm=esc(gName(g)), k=esc(g.k), sel=accSel('data-racc','g:'+g.k,gAcc(g),'Куда вернул');
@@ -5605,7 +5608,7 @@ function renderOwe(){
 function debtEditForm(d){
   return `<form class="dedit" data-deform="${esc(d.id)}" novalidate>
     <label class="full">${d.mine?'У кого взяли':'Имя'}<input name="who" maxlength="60" value="${esc(d.name)}" autocomplete="off"></label>
-    <label>Сумма, ₽<input name="amount" class="num" inputmode="decimal" value="${String(r2(+d.amount||0)).replace('.',',')}" autocomplete="off"></label>
+    <label>Сумма, ₽<input name="amount" class="num" inputmode="decimal" value="${vIn(+d.amount||0)}" autocomplete="off"></label>
     <label>Дата<input name="date" type="date" max="${esc((d.date||'')>iso(now)?d.date:iso(now))}" value="${esc(d.date||'')}"></label>
     <label class="full">Комментарий<input name="note" maxlength="80" value="${esc(d.note||'')}"></label>
     <p class="err full" role="alert" hidden></p>
@@ -5705,9 +5708,9 @@ var jigW=jiggle($('wallets'),{sel:'.wlist>.wrow',grow:1.03,host:()=>document.bod
     if(v!==null){await iAlert(document.body,`На счёте «${w.name}» ${money(v)}`,'Сначала переведите деньги на другой счёт.',[['Понятно']]);return false}
     /* his own account with no records goes for good; one with records (or the app's own) is hidden — its records keep its name */
     const gone=w.custom&&!accUsed(w.id);
-    if(await iAlert(document.body,`Удалить «${w.name}»?`,gone?'Счёт удалится.':'Счёт пропадёт из списков, его записи останутся. Вернуть — в «Счета».',[['Удалить','danger'],['Отмена']]))return false;
+    if(await iAlert(document.body,`${gone?'Удалить':'Скрыть'} «${w.name}»?`,gone?'Счёт удалится.':'Счёт пропадёт из списков, его записи останутся. Вернуть — в «Счета».',[[gone?'Удалить':'Скрыть','danger'],['Отмена']]))return false;
     const p=accDrop(w,gone), prev={accounts:state.settings.accounts,wallets:state.settings.wallets};
-    setTimeout(async()=>{if(await saveSettings(p,true))toast(`«${w.name}» удалён`,()=>saveSettings(prev));else toast(saveErr(saveSettings.err))},180);return true}});
+    setTimeout(async()=>{if(await saveSettings(p,true))toast(`«${w.name}» ${gone?'удалён':'скрыт'}`,()=>saveSettings(prev));else toast(saveErr(saveSettings.err))},180);return true}});
 $('catSetOpen').onclick=()=>{fresh();const full=state.editing!=null&&!String(state.editing).startsWith('w-');state.editing=null;state.recon=null;state.accSet={open:[],cats:1};state.accEd=null;accDraw(full)};
 $('debtForm').onsubmit=async e=>{
   e.preventDefault();
@@ -6668,7 +6671,7 @@ $('exportBtn').onclick=async()=>{
   const q=s=>{let v=String(s??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return `"${v.replace(/"/g,'""')}"`};
   /* an account or a debt's way the app doesn't know (a hand-made copy): «?» or empty, never «undefined» or a part of every object */
   const wn=wName, lim=i=>typeOf(i)!=='out'?'':isTrip(i)||NOT_IN_LIMIT.includes(catOf(i.cat).id)?'нет':'да';
-  const csv='\ufeffДата;Тип;Раздел;Категория;Счёт;Сумма;В лимит;Комментарий\n'+rows.map(i=>{const t=typeOf(i);return [i.date,t==='in'?'Доход':t==='tr'?'Перевод':t==='debt'?(['back','in','pay'].includes(i.dir)?{back:'Возврат долга',in:'Взял в долг',pay:'Отдал долг'}[i.dir]:'Дал в долг'):'Расход',t==='tr'?'':isTrip(i)?'Командировка':'Личное',q(t==='tr'?'':nameOf(i)),q(t==='tr'?`${wn(i.from)||'?'} → ${wn(i.to)||'?'}`:wn(i.acc)),String(i.amount).replace('.',','),lim(i),q(i.note)].join(';')}).join('\n');
+  const csv='\ufeffДата;Тип;Раздел;Категория;Счёт;Сумма;В лимит;Комментарий\n'+rows.map(i=>{const t=typeOf(i);return [i.date,t==='in'?'Доход':t==='tr'?'Перевод':t==='debt'?(['back','in','pay'].includes(i.dir)?{back:'Возврат долга',in:'Взял в долг',pay:'Отдал долг'}[i.dir]:'Дал в долг'):'Расход',t==='tr'?'':isTrip(i)?'Командировка':'Личное',q(t==='tr'?'':nameOf(i)),q(t==='tr'?`${wn(i.from)||'?'} → ${wn(i.to)||'?'}`:wn(i.acc)),vIn(i.amount),lim(i),q(i.note)].join(';')}).join('\n');
   const r=await saveFile(`moi-rashody-${monthKey()}.csv`,csv,'text/csv');
   if(r) toast(`CSV за ${ml} сохранён`);else if(r===false) toast(FILE_ERR);
 };
