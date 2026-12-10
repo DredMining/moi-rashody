@@ -2358,7 +2358,9 @@ function applyAccs(a=state.settings.accounts||{}){
   /* the forms on «Долги» list the accounts too: drawn again, the account picked stays (gone — the first one) */
   for(const [id,def,none] of [['oAcc','tbank','Не зачислять — уже учтено'],['dAcc','cash','Не списывать — уже учтено']]){const s=$(id);if(!s)continue;
     const v=s.options.length?s.value:def;s.innerHTML=[...ACCS.map(([k,n])=>`<option value="${k}">${esc(n)}</option>`),`<option value="">${none}</option>`].join('');
-    s.value=v===''||ACCS.some(([k])=>k===v)?v:(ACCS[0]?.[0]||'')}
+    s.value=v===''||ACCS.some(([k])=>k===v)?v:(ACCS[0]?.[0]||'');
+    /* the account the app picks is the list's default: else the update check takes it for one Али picked and never reloads */
+    for(const o of s.options)o.defaultSelected=o.selected}
 }
 const isTrip=i=>i.scope==='trip'||['trip','tripin'].includes(catOf(i.cat).g);
 const cvar=id=>`var(--${catOf(id).c})`;
@@ -3449,7 +3451,7 @@ function brokerOwed(raw){
 function renderSets(){
   const s=state.settings, t=$('taInput'), tr=tripsOn();
   $('swBroker').setAttribute('aria-checked',s.showBroker!==false);$('swZakat').setAttribute('aria-checked',s.showZakat!==false);$('swTrip').setAttribute('aria-checked',tr);
-  $('taForm').hidden=!tr;if(!t.dataset.v) t.value=vIn(tripAllow());
+  $('taForm').hidden=!tr;if(!t.dataset.v) t.value=t.defaultValue=vIn(tripAllow());
 }
 function renderBroker(inc,out){
   const box=$('brokerBox'), pct=brokerPctOf();
@@ -6458,7 +6460,7 @@ $('wipeBk').onclick=()=>{if(Date.now()-$('wipeBtn').dataset.armed<600)return;wip
 $('brokenDlBtn').onclick=brokenDl;
 /* a closed window drops both questions: «Очистить всё» and a picked copy waiting for its second tap */
 const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();dlgSync()})};
-$('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=vIn(tripAllow());$('taErr').hidden=true;$('bkModal').hidden=false;dlgSync()};
+$('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=t.defaultValue=vIn(tripAllow());$('taErr').hidden=true;$('bkModal').hidden=false;dlgSync()};
 /* turned on again: the % counts from now — what came in while it was off doesn't become a «долг себе» (owner, 09.12.2026) */
 $('swBroker').onclick=async()=>{const s=state.settings, on=s.showBroker===false, prev={showBroker:s.showBroker,brokerOwed:s.brokerOwed};
   if(await saveSettings(on?{showBroker:true,brokerOwed:{amount:0,at:Date.now()}}:{showBroker:false}))
