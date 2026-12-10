@@ -1,7 +1,7 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получил» командировочные — 2,
-// выключатели разделов и сумма командировочных — 10, каждый на своём наборе записей;
+// выключатели разделов и сумма командировочных — 13, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -230,7 +230,8 @@ const ZPGOT = `const r=window.__r||{}, z=zset(), y=z.years||[], L=zLedger(z), x=
     dues:y.map(q=>q.due+(q.below?' ниже':'')),yearStart:y[0]?.start??z.start??null,start:z.start??null,wait:z.wait??null}`;
 
 // «Разделы» в «Настройки и копия» (09.12.2026): выключатели только прячут — суммы те же; «Откладывать %», включённый снова,
-// считает долг себе с сегодняшнего дня; выключенный закят не считается и не пишет годы; своя сумма командировочных.
+// считает долг себе с сегодняшнего дня; выключенный закят не считается и не пишет годы; своя сумма командировочных;
+// «Командировки» (10.12.2026): без страницы на «Итогах» и фильтра в «Записях», не выключаются, пока командировка идёт.
 // [что проверяем, набор, что ждём, что нажать или null]
 const SECT = x => ({ ...SEED, settings: { ...SEED.settings, ...x } });
 const BK = `$('bkOpen').click();await w(300);`, SW = id => `$('${id}').click();await w(500);`;
@@ -253,13 +254,20 @@ const SECTS = [
   ['командировочные 0 — ошибка, сумма прежняя', TS([], []), { allow: null, err: 'Введите сумму больше нуля.', a: '28500' }, ALLOW('0') + OPENA],
   ['испорченная сумма в данных — 28 500', { ...TS([], []), settings: { ...TS([], []).settings, tripAllow: 'abc' } }, { a: '28500' }, OPENA],
   ['«Очистить всё» оставляет выключатели и сумму', SECT({ showBroker: false, showZakat: false, tripAllow: 30000 }),
-    { show: [false, false], allow: 30000, inLimit: 0 }, BK + `$('wipeBtn').click();await w(700);$('wipeBtn').click();await w(900);`]
+    { show: [false, false], allow: 30000, inLimit: 0 }, BK + `$('wipeBtn').click();await w(700);$('wipeBtn').click();await w(900);`],
+  ['«Командировки» выключены: на «Итогах» без «Командировки», в «Записях» нет фильтра, суммы те же', SECT({ showTrips: false }),
+    { segs: ['Расходы', 'Доходы', 'Брокер', 'Сравнение'], tpage: false, sfilter: false, inLimit: 5151.25, left: 24848.75 }, null],
+  ['командировка идёт — «Командировки» не выключаются, об этом сообщение', TS([], []),
+    { trips: null, segs: ['Расходы', 'Доходы', 'Командировка', 'Брокер', 'Сравнение'], toast: 'Командировка идёт — выключить можно после «Закончилась» на «Итогах»' }, BK + SW('swTrip')],
+  ['без командировки — выключаются кнопкой', { items: [], debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW } },
+    { trips: false, segs: ['Расходы', 'Доходы', 'Брокер', 'Сравнение'], tpage: false, toast: 'Командировки выключены' }, BK + SW('swTrip')]
 ];
 const SECTACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), r=window.__r={};${a}r.toast=r.toast??($('toast').hidden?'':$('toast').querySelector('span')?.textContent);return 1`;
 const SECTGOT = `const r=window.__r||{}, s=state.settings, v=id=>$(id)._full??$(id).textContent, num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.');
   return {...r,inLimit:num(v('limitSpent')),left:num(v('total')),brokerOwed:brokerOwed(),plate:$('alerts').textContent.includes('Долг себе на брокер'),
     box:!$('brokerBox').parentElement.hidden,seg:document.querySelector('[data-svb="broker"]').textContent,zline:!$('zakatLine').hidden,
-    years:(zset().years||[]).map(x=>x.amount),show:[s.showBroker??null,s.showZakat??null],allow:s.tripAllow??null}`;
+    years:(zset().years||[]).map(x=>x.amount),show:[s.showBroker??null,s.showZakat??null],allow:s.tripAllow??null,trips:s.showTrips??null,
+    segs:[...document.querySelectorAll('#statSeg [data-svb]')].filter(b=>!b.hidden).map(b=>b.textContent),tpage:!document.querySelector('[data-stat-page="trip"]').hidden,sfilter:!$('scopeFilter').hidden}`;
 
 // Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
 const KEYS = [
