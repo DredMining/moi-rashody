@@ -1,4 +1,5 @@
 ﻿# Лист «до / после»: несколько снимков в ряд, над каждым подпись.
+# ТОЛЬКО WINDOWS: внутри System.Drawing, на Mac не работает (даже с pwsh).
 # Вызов: powershell -File sheet.ps1 -Out <файл.png> -Items "подпись|путь","подпись|путь",… [-H 1000]
 param([Parameter(Mandatory = $true)][string]$Out, [Parameter(Mandatory = $true)][string[]]$Items, [int]$H = 1000)
 Add-Type -AssemblyName System.Drawing

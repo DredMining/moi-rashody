@@ -1,4 +1,5 @@
 ﻿# Контактные листы: все ramka_*.png папки по 5 в ряд, с именем файла над каждым.
+# ТОЛЬКО WINDOWS: внутри System.Drawing, на Mac не работает (даже с pwsh).
 # Вызов: & contact.ps1 -Dir <папка со снимками> -Out <папка для листов> [-H 860] [-Per 5]
 param([Parameter(Mandatory = $true)][string]$Dir, [Parameter(Mandatory = $true)][string]$Out, [int]$H = 860, [int]$Per = 5)
 Add-Type -AssemblyName System.Drawing

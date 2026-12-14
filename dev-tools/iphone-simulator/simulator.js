@@ -78,7 +78,7 @@ function showFacts() {
     rows.push(['Пиксели экрана', `${Math.round(width * dpr)} × ${Math.round(height * dpr)}`, '']);
     const safe = info.safeArea;
     rows.push(['Безопасная зона', safe ? `↑${safe.top} →${safe.right} ↓${safe.bottom} ←${safe.left}` : 'нет', safe ? 'ok' : 'warn']);
-    rows.push(info.theme === 'none' ? ['Оформление', 'как в Windows: приложение не переключается', 'warn']
+    rows.push(info.theme === 'none' ? ['Оформление', 'как в системе компьютера: приложение не переключается', 'warn']
       : info.theme === 'own' ? ['Оформление', 'тема выбрана в самом приложении', '']
       : ['Оформление', info.theme === 'app' ? `${themeName} · data-theme` : themeName, 'ok']);
     rows.push(['Service worker', win.navigator.serviceWorker?.controller ? 'работает' : 'не запущен', '']);

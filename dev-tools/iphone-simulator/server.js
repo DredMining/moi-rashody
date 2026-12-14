@@ -191,7 +191,12 @@ function openWindow(url) {
     // --app: отдельное окно без вкладок и адресной строки — удобно поставить рядом с VS Code
     return chrome ? run(chrome, [`--app=${url}`, '--window-size=1000,1080']) : run('cmd', ['/c', 'start', '', url]);
   }
-  run(process.platform === 'darwin' ? 'open' : 'xdg-open', [url]);
+  if (process.platform === 'darwin') {
+    // Mac: такое же отдельное окно Chrome; -n нужен, чтобы уже открытый Chrome получил --app
+    const chrome = !has('--browser') && fs.existsSync('/Applications/Google Chrome.app');
+    return chrome ? run('open', ['-na', 'Google Chrome', '--args', `--app=${url}`, '--window-size=1000,1080']) : run('open', [url]);
+  }
+  run('xdg-open', [url]);
 }
 
 const address = `http://localhost:${PORT}/simulator/`;
@@ -213,7 +218,7 @@ server.listen(PORT, HOST, () => {
     `  Симулятор:   ${address}`,
     `  Приложение:  http://localhost:${PORT}/app/   (папка ${APP_DIR})`,
     '  Сохрани файл приложения — оно перезагрузится в телефоне само.',
-    `  Alt+клик по элементу в телефоне — он запишется в ${PICK_FILE}`,
+    `  ${process.platform === 'darwin' ? '⌥ Option' : 'Alt'}+клик по элементу в телефоне — он запишется в ${PICK_FILE}`,
     '  Остановить: Ctrl+C',
     '',
   ].join('\n'));

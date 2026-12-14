@@ -2,7 +2,9 @@
 // Chrome без окна, временный пустой профиль; приложение и его данные не открываются вовсе.
 // Запуск (сервер на localhost:8791 уже работает):  node audit/tools/shots-preview.js [страница макета] [папка для снимков]
 const { spawn } = require('child_process'); const fs = require('fs'), path = require('path'), os = require('os');
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = process.env.CHROME || (process.platform === 'darwin'
+  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  : 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe');
 const PORT = 9378, BASE = 'http://localhost:8791', PAGE = process.argv[2] || 'uchet.html', OUT = path.resolve(process.argv[3] || 'audit/screenshots');
 const PROFILE = path.join(os.tmpdir(), 'moi-rashody-style-preview-profile');
 fs.rmSync(PROFILE, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });

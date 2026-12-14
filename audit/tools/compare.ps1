@@ -1,4 +1,5 @@
 ﻿# Попиксельное сравнение двух папок со снимками (одинаковые имена файлов).
+# ТОЛЬКО WINDOWS: внутри System.Drawing, на Mac не работает (даже с pwsh).
 # Вызов:  powershell -File audit\tools\compare.ps1 <папка «до»> <папка «после»>
 param([Parameter(Mandatory = $true)][string]$Before, [Parameter(Mandatory = $true)][string]$After)
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'

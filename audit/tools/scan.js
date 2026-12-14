@@ -3,7 +3,9 @@
 // шрифт мельче 11 px, окно за экраном, низкий контраст текста). Реальные данные не затрагиваются: временный профиль Chrome.
 // Запуск (сервер на localhost:8791 уже работает):  node audit/tools/scan.js      SCHEME=light — светлое оформление телефона
 const { spawn } = require('child_process'); const fs = require('fs'), path = require('path'), os = require('os');
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = process.env.CHROME || (process.platform === 'darwin'
+  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  : 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe');
 const PORT = 9379, BASE = 'http://localhost:8791', SCHEME = process.env.SCHEME === 'light' ? 'light' : 'dark';
 const PROFILE = path.join(os.tmpdir(), 'moi-rashody-style-scan-profile');
 const SIZES = [[320, 568], [360, 780], [375, 667], [390, 844], [414, 896], [430, 932], [440, 956], [568, 320], [780, 360], [667, 375], [844, 390], [896, 414], [932, 430], [956, 440]];

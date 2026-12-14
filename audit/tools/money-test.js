@@ -8,7 +8,9 @@
 // Ожидаемые суммы посчитаны руками в копейках (расчёт — в комментарии у каждой). Тест упал — приложение стало считать иначе.
 // Запуск:  node audit/tools/money-test.js [путь к index.html]
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path'), os = require('os'), http = require('http');
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const CHROME = process.env.CHROME || (process.platform === 'darwin'
+  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+  : 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe');
 const PAGE = fs.readFileSync(path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'index.html')));
 const at = (d, h = 9) => Date.parse(`${d}T${String(h).padStart(2, '0')}:00:00+03:00`);
 const NOW = at('2026-11-20', 12), OCT1 = at('2026-10-01', 0);
