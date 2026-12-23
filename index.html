@@ -316,7 +316,7 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
 #tripStat .tacts .linkbtn{font-size:12px;min-height:var(--h-m)}
 /* the trip window's field is one line high (in .wallet-edit a field normally stands in a row) */
 #tripWinHost .wmodal input{flex:none}
-/* «Получил командировочные»: the sum and «Далее» on one line, as in the window of an account */
+/* «Получено командировочных»: the sum and «Далее» on one line, as in the window of an account */
 #tripWinHost .wmodal .row>input{flex:1 1 140px}
 /* The stats panels move like a horizontal gallery; vertical page scrolling stays native. */
 #viewStats,#statsViewport,#scroller.stats-swipe{touch-action:pan-y pinch-zoom}
@@ -426,7 +426,7 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
 .segs.one{grid-template-columns:1fr}
 .form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .form>*{min-width:0}
-/* «+ Дал в долг» and «+ Взял в долг»: the same row-button, each opens its window */
+/* «+ Дать в долг» and «+ Взять в долг»: the same row-button, each opens its window */
 .debt-add-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:var(--h-l);padding:10px var(--pad-card);border:1px solid var(--card-line);border-radius:var(--r);background:var(--surface);color:var(--ink);font:inherit;font-size:var(--fs-md);font-weight:600;text-align:left;cursor:pointer}
 .debt-add-trigger::after{content:'›';content:'›'/'';font-size:20px;font-weight:400;line-height:1;color:var(--muted)}
 .wmodal:has(.debt-add-modal){align-items:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
@@ -436,7 +436,7 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
 .debt-add-head>div{display:flex;flex-direction:column;gap:2px;min-width:0}
 .debt-add-head b{font-size:18px;font-weight:600}
 .debt-add-head span{font-size:var(--fs-xs);color:var(--muted)}
-/* «Добавить долг» and «Взял в долг»: two fields a line, a label over each */
+/* «Добавить долг» and «Взять в долг»: two fields a line, a label over each */
 .debt-add-modal .form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sp-2)}
 .debt-add-modal .debt-field{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:var(--fs-xs);color:var(--muted)}
 .debt-add-modal .debt-field>span{line-height:1.2}
@@ -804,10 +804,10 @@ input.num::placeholder{font-family:var(--f-body)}
 #addBox .amount input{font-size:18px;padding-block:7px}
 #addBox .amount span{font-size:16px}
 #addBox .chipbtn{font-size:var(--fs-xs);min-height:var(--h-s);padding:4px 12px}
-/* the reminders on «Учёт» («Долг себе на брокер», «Закят к оплате»): lower, with an M button */
+/* the reminders on «Учёт» («Не отложено на брокерский счёт», «Закят к оплате»): lower, with an M button */
 #viewLedger .alert{padding:6px var(--pad-card);font-size:var(--fs-sm);gap:6px 10px}
 #viewLedger .alert .primary,#viewLedger .alert .ghost{font-size:var(--fs-sm);min-height:var(--h-m);padding:4px 12px}
-/* «Долг себе на брокер» (owner, 12.11.2026 — design «А»): a round mark with a rising line in the reminder's colour on its left, the name
+/* «Не отложено на брокерский счёт» (owner, 12.11.2026 — design «А»): a round mark with a rising line in the reminder's colour on its left, the name
    small and grey over the sum, the sum larger — no stripe at the edge */
 #viewLedger .alert.al-ic{flex-wrap:nowrap;gap:12px;padding:6px 12px;min-height:52px;box-sizing:border-box;box-shadow:none;background-image:none}
 .alert>.al-mark{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--alert-c,var(--warn));
@@ -991,6 +991,8 @@ input.num::placeholder{font-family:var(--f-body)}
 /* a dangerous button («Очистить всё»): the outline one in red */
 .ghost.danger{color:var(--bad);border-color:var(--bad)}
 .bkgrid>button{min-width:0}
+/* «Таблица за сентябрь» in one line on a phone 390px wide */
+.bkgrid #exportBtn{padding-left:4px;padding-right:4px}
 /* «Очистить всё» asking: its long question takes a whole line of its own (in half of one it made the window taller than a small screen); «Загрузить копию» stays where it was — a second quick tap on the old place finds nothing */
 #wipeBk,#prevBtn,#updBtn,#updList,#brokenDlBtn,#wipeBtn[data-armed]{grid-column:1/-1}
 /* «Очистить всё» asks: the warning and «Сначала скачать копию» are scrolled into view with the card's edge under them */
@@ -1239,7 +1241,7 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 #debtList details>summary,#oweList details>summary{font-size:16px}
 #debtList>details:last-of-type:not([open])>summary,#oweList>details:last-of-type:not([open])>summary{min-height:0;padding-block:12px 0;margin-bottom:-4px}
 .dgroup.closed b,.dgroup.closed .sumv{color:var(--muted);font-weight:500}
-/* the person's window: «Вернул всё» / «Вернул часть» for all of it, then each loan with its buttons */
+/* the person's window: «Вернули всё» / «Вернули часть» for all of it, then each loan with its buttons */
 .dg{display:flex;flex-direction:column;gap:10px}
 .dperson{position:relative;width:min(440px,100%);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-xl);padding:var(--pad-card);box-shadow:var(--shadow-modal);animation:up .28s cubic-bezier(.2,.8,.2,1)}
 /* a window's head: its title (17px) and what it is about, ✕ on the right */
@@ -1259,12 +1261,12 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .dp-sum b{font-family:var(--f-num);font-size:22px;font-weight:500;color:var(--ink);flex-shrink:0}
 .dp-repay{display:flex;flex-direction:column;gap:var(--sp-1);padding:4px 8px 6px;border:1px solid transparent;border-radius:var(--r-md);background:var(--inset)}
 .dp-section-title,.dinner-head{font-size:var(--fs-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-/* the account on its own line, 6px under it «Вернул всё» on the left half and «Вернул часть» on the right (the same for «Отдал всё / часть»);
+/* the account on its own line, 6px under it «Вернули всё» on the left half and «Вернули часть» on the right (the same for «Отдать всё / часть»);
    a form («Записать») takes the whole width */
 .dp-repay .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;margin:0}
 .dp-repay .acts>.inline-edit{grid-column:1/-1}
 .dperson .dp-repay .acts>.dacc{grid-column:1/-1;display:grid;grid-template-columns:auto max-content;justify-content:start;align-items:center;gap:var(--sp-2)}
-/* «Вернул всё» / «Вернул часть»: the app's own primary and outline buttons, M size — as the same buttons of each loan below */
+/* «Вернули всё» / «Вернули часть»: the app's own primary and outline buttons, M size — as the same buttons of each loan below */
 .dperson .dp-repay .acts>button{font-size:14px;min-height:var(--h-m);padding:4px 12px}
 .dinner{display:flex;flex-direction:column;gap:5px;padding:0;border-top:0}
 .dinner-head{padding:5px 8px 0;border-top:1px solid var(--line)}
@@ -2087,7 +2089,7 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
         <h3>Данные</h3>
         <p class="storenote" id="storeNote">Загрузка…</p>
         <div class="bkgrid">
-          <button class="ghost" id="exportBtn" aria-label="Скачать CSV за месяц">CSV за месяц</button>
+          <button class="ghost" id="exportBtn" aria-label="Скачать таблицу за месяц">Таблица за месяц</button>
           <button class="ghost" id="backupBtn" aria-label="Скачать резервную копию">Скачать копию</button>
           <button class="ghost" id="restoreBtn" aria-label="Загрузить резервную копию">Загрузить копию</button>
           <button class="ghost danger" id="wipeBtn">Очистить всё</button>
@@ -2128,7 +2130,7 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
         <span class="sub" id="debtSub">&nbsp;</span>
       </div>
     </section>
-    <button class="debt-add-trigger" id="debtAddOpen" type="button" aria-haspopup="dialog" aria-controls="debtAddModal">+ Дал в долг</button>
+    <button class="debt-add-trigger" id="debtAddOpen" type="button" aria-haspopup="dialog" aria-controls="debtAddModal">+ Дать в долг</button>
     <div class="wmodal" id="debtAddModal" hidden role="dialog" aria-modal="true" aria-labelledby="debtAddTitle">
       <div class="sheet-bg" data-debtaddclose></div>
       <section class="debt-add-modal">
@@ -2152,12 +2154,12 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
       <div class="listhead"><h2 id="oweH" tabindex="-1">Я должен</h2><b class="num" id="oweTotal"></b></div>
       <div id="oweList"></div>
     </section>
-    <!-- «+ Взял в долг»: the same button and window as «+ Дал в долг» -->
-    <button class="debt-add-trigger" id="oweAddOpen" type="button" aria-haspopup="dialog" aria-controls="oweAddModal">+ Взял в долг</button>
+    <!-- «+ Взять в долг»: the same button and window as «+ Дать в долг» -->
+    <button class="debt-add-trigger" id="oweAddOpen" type="button" aria-haspopup="dialog" aria-controls="oweAddModal">+ Взять в долг</button>
     <div class="wmodal" id="oweAddModal" hidden role="dialog" aria-modal="true" aria-labelledby="oweAddTitle">
       <div class="sheet-bg" data-oweaddclose></div>
       <section class="debt-add-modal">
-        <div class="debt-add-head"><div><b id="oweAddTitle" tabindex="-1">Взял в долг</b><span>Заполните данные о долге</span></div><button type="button" class="dp-x" data-oweaddclose aria-label="Закрыть">✕</button></div>
+        <div class="debt-add-head"><div><b id="oweAddTitle" tabindex="-1">Взять в долг</b><span>Заполните данные о долге</span></div><button type="button" class="dp-x" data-oweaddclose aria-label="Закрыть">✕</button></div>
         <form class="form" id="oweForm" novalidate>
           <label class="debt-field"><span>У кого взяли</span><input id="oName" placeholder="Имя" maxlength="60" aria-label="У кого взяли" autocomplete="off"></label>
           <label class="debt-field"><span>Сумма долга</span><input id="oAmount" class="num" inputmode="decimal" placeholder="Сумма, ₽" aria-label="Сумма долга" autocomplete="off"></label>
@@ -2287,7 +2289,7 @@ const CATS=[
   {id:'invest',name:'Копильник',g:'sep',c:'p7',kw:['инвестиции','копилка','копильник']},
   {id:'sadaqa',name:'Садака',g:'sep',c:'p4',kw:['садака']},
   {id:'zakat',name:'Закят',g:'sep',c:'p3',kw:['закят']},
-  {id:'trip_extra',name:'Докинул на командировку',g:'sep',c:'p6',kw:[],auto:true},
+  {id:'trip_extra',name:'Добавлено на командировку',g:'sep',c:'p6',kw:[],auto:true},
   {id:'salary',name:'Зарплата',g:'in',c:'p3',kw:['зп','зарплата']},
   {id:'stipend',name:'Стипендия',g:'in',c:'p1',kw:['стипендия','стипедия']},
   {id:'side',name:'Подработка',g:'in',c:'p4',kw:['ггнту','подработка','гид']},
@@ -2428,7 +2430,10 @@ const hasOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const catOf=id=>(hasOwn(CAT,id)&&CAT[id])||(hasOwn(LEGACY,id)&&CAT[LEGACY[id]])||CAT.other;
 /* «tr»: a transfer saved from «Учёт» by a version that spelled it so — read as the transfer it is */
 const typeOf=i=>i.type==='in'?'in':i.type==='transfer'||(i.type==='tr'&&i.from&&i.to)?'tr':i.type==='debt'?'debt':'out';
-const nameOf=i=>i.label||catOf(i.cat).name;
+/* a debt's record is saved as «Дал в долг: …» (loans are found by it: loanRec, DEBT_LBL) and shown in words for anyone (owner, 23.12.2026) */
+const DEBT_SHOW={'Дал в долг':'Дано в долг','Взял в долг':'Взято в долг','Отдал долг':'Отдан долг','Вернул долг':'Возврат долга'};
+const labelOf=i=>i.type==='debt'?String(i.label||'').replace(/^(Дал в долг|Взял в долг|Отдал долг|Вернул долг)(?=:)/,m=>DEBT_SHOW[m]):i.label;
+const nameOf=i=>labelOf(i)||catOf(i.cat).name;
 /* the accounts. The app's own seven, then those he added on «Деньги» → «Настройки счетов» (settings.accounts, owner, 03.12.2026):
    names / colors — his own for any of them; hidden — gone from every list (only with nothing on it), its records keep its name;
    custom — [{id,name,g,color}]. One order everywhere (the sheet, «Деньги», the filter on «Записи», every list): by group — cards, cash,
@@ -2506,7 +2511,7 @@ const sum=a=>a.reduce((s,i)=>s+(+i.amount||0),0);
 const isoToDate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
 /* a day written as the app writes it (YYYY-MM-DD) that is a real calendar day */
 const isoOk=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(isoToDate(s))===s;
-/* the sum «+ Получил» puts in: his own from «Настройки и копия»; none or a broken one — 28 500 */
+/* the sum «+ Получено» puts in: his own from «Настройки и копия»; none or a broken one — 28 500 */
 const TRIP_ALLOWANCE=28500, tripAllow=()=>{const v=+state.settings.tripAllow;return v>0&&v<=MAX_ENTRY?v:TRIP_ALLOWANCE};
 
 let now=new Date();
@@ -3072,7 +3077,7 @@ function renderLedger(){
   const inLimit0=r2(sum(out0.filter(i=>!NOT_IN_LIMIT.includes(catOf(i.cat).id))));
   /* a trip still going on, its money spent and more paid from his own pocket: that overspend is his own spending — in the month of the
      spending it came of (tripOverBy), in the limit, the month's «Расходы» and its bars, Сравнение and the CSV alike; when the trip ends it
-     becomes the «Докинул на командировку» record, which counts the same way. In the bars it is that category: a line with no record (tripOver) */
+     becomes the «Добавлено на командировку» record, which counts the same way. In the bars it is that category: a line with no record (tripOver) */
   const ov=tripOverRec(), over=ov?ov.amount:0, out=ov?[...out0,ov]:out0, spent=r2(spent0+over), bal=r2(earned-spent), inLimit=r2(inLimit0+over);
   /* the big sum of the month card (#total, what may still be spent) is set by renderBudget */
   /* _full: the whole sum, kept for fitMonth (it may show it shorter) */
@@ -3190,7 +3195,7 @@ function tripClosed(i){
   const x=state.items.filter(x=>TRIP_END.includes(catOf(x.cat).id)&&(x.created||0)>=c).sort((a,b)=>(a.created||0)-(b.created||0))[0], p=x?.tripPrev;
   return x&&!(p&&(c<=(+p.tripEnd||0)||(p.tripStart&&inAnchor(i,tripAnc(p.tripStart,p.tripEnd)))))?x:null;
 }
-/* the «Докинул на командировку» «Указать остаток» writes for an overspend while a trip goes on: its tripPrev holds the balance typed with it,
+/* the «Добавлено на командировку» «Указать остаток» writes for an overspend while a trip goes on: its tripPrev holds the balance typed with it,
    at its own moment (no «Командировка закончилась» record has that) — not a trip's result, even saved seconds before one */
 const tripSync=x=>+x.created>0&&+x.tripPrev?.tripStart?.at===+x.created;
 /* a trip record saved after the last trip ended but dated before the day it ended (forgotten till then): it belongs to that trip —
@@ -3203,7 +3208,7 @@ function pastTripOf(i,endDay){
   if(!isTrip(i)||!end||(i.created||0)<=end||(st&&inAnchor(i,st))||!(typeof i.date==='string'&&(i.date<ed||endDay&&i.date===ed))) return null;
   return state.items.find(x=>TRIP_END.includes(catOf(x.cat).id)&&!tripSync(x)&&Math.abs((x.created||0)-end)<=5000)||null;
 }
-/* trip money coming now may be for the last trip, ended with his own money put in («Докинул на командировку») — often closed before its money came.
+/* trip money coming now may be for the last trip, ended with his own money put in («Добавлено на командировку») — often closed before its money came.
    px: that result record, or null; p0: surely for it — that trip had no trip money at all (closed with nothing come), and nothing goes on since.
    The report and tripNow see only what came after a typed balance: none may be typed since it ended (the zero it left, tripAnc) nor in it
    (its start was the zero the trip before left, or none) — else money may have come before that balance */
@@ -3213,7 +3218,7 @@ function lateTrip(){
   return {px,p0:!!r&&!(+r.allow>0)&&!(+r.start>0)&&!(+r.over>0)&&!(t.avail>0)&&!(t.spent>0)&&!tripOn()
     &&!!tripAnc(state.settings.tripStart,end)?.reset&&(!ps||!!tripAnc(ps,px.tripPrev.tripEnd)?.reset)};
 }
-/* the trip result after its money changed by d: a leftover is «Остаток командировочных», a minus — «Докинул на командировку» */
+/* the trip result after its money changed by d: a leftover is «Остаток командировочных», a minus — «Добавлено на командировку» */
 const closeAfter=(x,d)=>r2((catOf(x.cat).id==='trip_left'?1:-1)*(+x.amount||0)+d);
 const closeTxt=L=>Math.abs(L)<0.005?'0 ₽':L>0?`«${CAT.trip_left.name}» ${money(L)}`:`«${CAT.trip_extra.name}» ${money(-L)}`;
 /* a result of exactly 0 keeps its record (at 0 ₽, its kind as it was): a change made back later — a record moved into that trip and out
@@ -3261,7 +3266,7 @@ function tripPre(){
 /* the trip going on now (since the last «Командировка закончилась»): trip money received — the typed balance and what came after it — and spent.
    A balance below zero (a trip opened again with its overspend) counts as spent; left is always tripBalance().
    got: this trip has had trip money — some came, or it was opened again with its overspend (that money was recorded back then);
-   a balance typed since keeps it so — trip money came before it, or it was typed with an overspend recorded («Докинул», tripSync) */
+   a balance typed since keeps it so — trip money came before it, or it was typed with an overspend recorded («Добавлено…», tripSync) */
 function tripNow(){
   const st=state.settings.tripStart, b0=+st?.amount||0, after=tripAfter();
   const avail=r2(Math.max(0,b0)+sum(after.filter(i=>typeOf(i)==='in'))), spent=r2(Math.max(0,-b0)+sum(after.filter(i=>typeOf(i)==='out')));
@@ -3270,7 +3275,7 @@ function tripNow(){
 /* the overspend of the trip going on, by the month of the spending it came of (owner's choice, 24.10.2026): the trip money covers its
    spending from the earliest day on, what it didn't cover is the latest spending — its month's limit holds it, midnight of the 1st doesn't
    move it. {'2026-12': [sum, the last day of that spending]}, in all — the whole overspend to the kopeck; none once the trip ended
-   (its «Докинул на командировку» record counts as any record) */
+   (its «Добавлено на командировку» record counts as any record) */
 function tripOverBy(){
   const t=tripNow();if(!(t.got&&t.left<0))return {};
   const st=state.settings.tripStart, b0=+st?.amount||0, k=v=>Math.round((+v||0)*100), by={};
@@ -3281,10 +3286,10 @@ function tripOverBy(){
   for(let n=outs.length-1;n>=0&&o>0;n--){const [d,,v]=outs[n], x=Math.min(o,v), e=by[d.slice(0,7)]||=[0,d];o-=x;e[0]+=x;if(d>e[1])e[1]=d}
   return Object.fromEntries(Object.entries(by).map(([m,[v,d]])=>[m,[v/100,d]]));
 }
-/* that overspend of a month (the month shown) as a line of its «Расходы» and its CSV: «Докинул на командировку», the record it becomes —
+/* that overspend of a month (the month shown) as a line of its «Расходы» and its CSV: «Добавлено на командировку», the record it becomes —
    not a record yet (tripOver), dated by its last spending; or null */
 const tripOverRec=(k=monthKey())=>{const o=tripOverBy()[k];return o?{type:'out',cat:'trip_extra',amount:r2(o[0]),date:o[1],note:'командировка идёт — перерасход, запишется при «Командировка закончилась»',tripOver:1}:null};
-/* the day the «Докинул на командировку» of that overspend is saved on («Командировка закончилась», «Указать остаток»): its month keeps it,
+/* the day the «Добавлено на командировку» of that overspend is saved on («Командировка закончилась», «Указать остаток»): its month keeps it,
    as it held it while the trip went on (owner's choice, 25.10.2026) — all of it from one earlier month: the last day of that spending;
    from this month, or from several (one record can't keep them all): today */
 const overDay=day=>{const o=Object.values(tripOverBy());return o.length===1&&o[0][1].slice(0,7)!==day.slice(0,7)?o[0][1]:day};
@@ -3335,7 +3340,7 @@ const repList=()=>Array.isArray(state.settings.tripReports)?state.settings.tripR
 /* the first trip of the profile (none ended before it), marked «Командировка началась», with a balance typed in it: its report is the whole
    trip as well — what was saved since the mark and the trip money that came right before it (no trip spending in between: that would be
    an older trip, never closed). It used to start at the typed balance: «Выдано 0 · Потрачено 0». Only the report — the money is counted
-   as before (tripPre); such a report is marked (pre), so «Докинул при сверке» is found for it too (repTopUp) */
+   as before (tripPre); such a report is marked (pre), so «Добавлено при сверке» is found for it too (repTopUp) */
 function repPre(){
   const pre=tripPre(), st=state.settings.tripStart, tb=tripOn();
   if(pre.length||+state.settings.tripEnd||!st||!tb) return pre;
@@ -3385,7 +3390,7 @@ function repTitle(r){
   return 'Командировка: '+(r.from===r.to?'':d(a)+(a.getFullYear()!==b.getFullYear()?' '+a.getFullYear():'')+' — ')+d(b)+' '+b.getFullYear();
 }
 /* what the window and the shared text both say: [label, sum, note, kind] — kind: 'sum' the result, 'cat' a category under «Потрачено» */
-/* «Докинул на командировку» saved with a balance typed in a trip at an overspend (tripSync) — his own money put into that trip: found by the
+/* «Добавлено на командировку» saved with a balance typed in a trip at an overspend (tripSync) — his own money put into that trip: found by the
    records, between the end before that trip (its result's tripPrev) and its end; none when its result record is gone, or no trip ended
    before it and the report starts at the balance typed (tripPre; a first trip's whole report is marked pre — repPre) */
 const repTopUp=r=>{const x=state.items.find(i=>TRIP_END.includes(catOf(i.cat).id)&&!tripSync(i)&&Math.abs((i.created||0)-(+r.at||0))<=5000), e=+x?.tripPrev?.tripEnd||0;
@@ -3399,15 +3404,15 @@ function repLines(r){
   const pl=p&&ds.length&&ds.every(Boolean), pa=pl?r2(ds.reduce((s,d)=>s+(+d.amount||0),0)+gn.reduce((s,g)=>s+g.amount,0)):+p?.amount||0, pn=pl&&!gn.length?[...new Set(ds.map(d=>d.name.trim()))]:p?.names||[], pf=pl?r2(pa-pr.ret-pr.left):0;
   const cats=[...r.cats.map(([c,v])=>[catOf(c).name,+v||0]),...(+r.over>0?[['Перерасход на начало',+r.over]]:[])], spent=r2(cats.reduce((s,x)=>s+x[1],0)), L=+r.left||0;
   /* what a balance typed in the trip corrected: the result less what came in and went out (0 in a report of a trip without one);
-     of it, his own money put in for an overspend then («Докинул на командировку» saved with that balance) is a line of its own */
+     of it, his own money put in for an overspend then («Добавлено на командировку» saved with that balance) is a line of its own */
   const f0=r2(L-((+r.allow||0)+(+r.start||0)-spent)), tu=Math.abs(f0)>=0.005?repTopUp(r):0, h=+r.hand||0, fx=r2(f0-tu-h);
   return [['Выдано',r2((+r.allow||0)+(+r.start||0)),+r.start>0?(+r.allow>0?`командировочные ${money(+r.allow)} + остаток на начало ${money(+r.start)}`:'остаток на начало'):''],
     ['Потрачено',spent,p?'только ваша часть':''],...cats.map(([n,v])=>[n,v,'','cat']),
     ...(p?[[pn.length>1?'Напарники должны':'Напарник должен',pa,[pn.join(', '),pr.left<0.005&&pf>=0.01?(pr.ret>=0.01?`вернул ${money(pr.ret)}, прощено ${money(pf)}`:`прощено ${money(pf)}`):pr.left<0.005?'вернул всё ✓':pr.ret>=0.01?`вернул ${money(pr.ret)}, осталось ${money(pr.left)}`:'ещё не вернул'].filter(Boolean).join(' · ')]]:[]),
-    ...(tu>=0.005?[['Докинул при сверке',tu,'перерасход, записанный вашим расходом']]:[]),
+    ...(tu>=0.005?[['Добавлено при сверке',tu,'перерасход, записанный вашим расходом']]:[]),
     ...(Math.abs(fx)>=0.005?[['Поправка при сверке',fx,fx>0?'вписанный остаток больше, чем по записям':'вписанный остаток меньше, чем по записям','fix']]:[]),
     ...(Math.abs(h)>=0.005?[['Итог исправлен вручную',h,h>0?'итог больше, чем по записям':'итог меньше, чем по записям','fix']]:[]),
-    L>=0.005?['Остаток — в доходы',L,'','sum good']:L<=-0.005?['Перерасход — докинул',-L,'','sum bad']:['Остаток',0,'командировочные потрачены ровно','sum']];
+    L>=0.005?['Остаток — в доходы',L,'','sum good']:L<=-0.005?['Перерасход — из своих денег',-L,'','sum bad']:['Остаток',0,'командировочные потрачены ровно','sum']];
 }
 /* a line's sum: the correction at a typed balance has its sign (+ more money than by the records) */
 const repSum=(v,k)=>(k==='fix'&&v>0?'+':'')+money(v);
@@ -3478,11 +3483,11 @@ function renderTrip(){
   $('tripNav').hidden=t.n<2;$('tNavT').textContent=t.label;$('tNavS').textContent=`${t.cur?(tripOn()?'идёт':'эта командировка'):'закончилась'} · ${t.k+1} из ${t.n}`;
   $('tPrev').disabled=t.k<=0;$('tNext').disabled=t.k>=t.n-1;$('tPrev').onclick=()=>go(-1);$('tNext').onclick=()=>go(1);
   /* an ended trip: how it ended, what came and went; its report window if it is still kept. The last one between trips (nothing newer
-     to page to) keeps the buttons of the trip to come under it — «Началась», «+ Получил» start the next one */
+     to page to) keeps the buttons of the trip to come under it — «Началась», «+ Получено» start the next one */
   let pastTop='';
   if(t.past){
     const x=t.end, v=r2(+x.amount||0), r=t.rep, ins=t.recs.filter(i=>typeOf(i)==='in'), av=r?r2((+r.start||0)+(+r.allow||0)):r2(sum(ins));
-    pastTop=`<span>${v<0.005?'Командировочные потрачены ровно':catOf(x.cat).id==='trip_left'?'Остаток стал доходом':'Докинул своих'}</span>${v<0.005?'':`<b>${money(v)}</b>`}<small>${esc(t.label)}</small>
+    pastTop=`<span>${v<0.005?'Командировочные потрачены ровно':catOf(x.cat).id==='trip_left'?'Остаток стал доходом':'Добавлено из своих'}</span>${v<0.005?'':`<b>${money(v)}</b>`}<small>${esc(t.label)}</small>
       <div class="trows"><div class="tr2"><span>Выдано</span><b>${money(av)}</b></div><div class="tr2"><span>Потрачено</span><b>${money(sum(t.outs))}</b></div></div>`;
     if(t.k<t.n-1){
       box.innerHTML=pastTop+(r?'<div class="acts tacts"><button class="linkbtn" id="tRepK" aria-haspopup="dialog" aria-label="Отчёт по этой командировке">Отчёт</button></div>':'');
@@ -3497,11 +3502,11 @@ function renderTrip(){
   /* the same words as the trip line on Учёт: this trip's money and spending, not the month's */
   /* none: nothing at all in this trip — no trip money, nothing spent, before a balance typed in it either */
   const {avail,spent,got}=tripNow(), on=tripOn(), none=!(avail>0)&&!(spent>0)&&!got&&!tripPre().length;
-  box.innerHTML=pastTop?pastTop+`<div class="acts tacts"><button class="linkbtn" id="tEdit" aria-haspopup="dialog">${st?'Сверить':'Указать остаток'}</button><button class="linkbtn" id="tAllow" aria-haspopup="dialog" aria-label="Получил командировочные">+ Получил</button><button class="linkbtn" id="tBegin" aria-label="Командировка началась">Началась</button>${rb}</div>`
+  box.innerHTML=pastTop?pastTop+`<div class="acts tacts"><button class="linkbtn" id="tEdit" aria-haspopup="dialog">${st?'Сверить':'Указать остаток'}</button><button class="linkbtn" id="tAllow" aria-haspopup="dialog" aria-label="Получено командировочных">+ Получено</button><button class="linkbtn" id="tBegin" aria-label="Командировка началась">Началась</button>${rb}</div>`
     :`${!got&&spent>0?`<span>Потрачено в командировке</span><b>${money(spent)}</b><small>командировочные не внесены</small>`
     :bal<0?`<span>Перерасход командировочных</span><b class="neg">${money(-bal)}</b>`:`<span>Осталось командировочных</span><b>${any?money(bal):'—'}</b>`}
     ${on?`<small>идёт с ${dayText(anchorDay({at:on}))}</small>`:''}${avail>0&&spent>0?`<div class="trows"><div class="tr2"><span>Выдано</span><b>${money(avail)}</b></div><div class="tr2"><span>Потрачено</span><b>${money(spent)}</b></div></div>`:''}
-    <div class="acts tacts"><button class="linkbtn" id="tEdit" aria-haspopup="dialog">${st?'Сверить':'Указать остаток'}</button><button class="linkbtn" id="tAllow" aria-haspopup="dialog" aria-label="Получил командировочные">+ Получил</button>${on?'<button class="linkbtn" id="tEnd" aria-label="Командировка закончилась">Закончилась</button>':'<button class="linkbtn" id="tBegin" aria-label="Командировка началась">Началась</button>'}${rb}</div>`;
+    <div class="acts tacts"><button class="linkbtn" id="tEdit" aria-haspopup="dialog">${st?'Сверить':'Указать остаток'}</button><button class="linkbtn" id="tAllow" aria-haspopup="dialog" aria-label="Получено командировочных">+ Получено</button>${on?'<button class="linkbtn" id="tEnd" aria-label="Командировка закончилась">Закончилась</button>':'<button class="linkbtn" id="tBegin" aria-label="Командировка началась">Началась</button>'}${rb}</div>`;
   rOn();
   /* a field gets the cursor only when he opens its form with a tap (never on a redraw), and the page doesn't move for it */
   $('tEdit').onclick=()=>{fresh();state.editing='trip';render();focusEmpty($('tInput'))};
@@ -3558,7 +3563,7 @@ function renderTrip(){
     <form class="wallet-edit" id="${id}Form" novalidate><div class="dp-head"><div class="dp-t"><b id="${id}T" tabindex="-1">${title}</b></div><button type="button" class="dp-x" data-tclose aria-label="Закрыть">✕</button></div>${field}<p class="err" role="alert" id="${id}Err" hidden></p>${note?`<p>${note}</p>`:''}
     ${btn?`<div class="row"><button class="primary" type="submit">${btn}</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`:''}</form></div>`;
   if(state.editing==='trip'){
-    /* an overspend (his own money, counted in the limit) doesn't vanish with a typed balance: said here, and kept as «Докинул на командировку» */
+    /* an overspend (his own money, counted in the limit) doesn't vanish with a typed balance: said here, and kept as «Добавлено на командировку» */
     const ov=got&&bal<0?r2(-bal):0;
     host.insertAdjacentHTML('beforeend',win('t','Сколько сейчас осталось командировочных',`<input id="tInput" class="num" inputmode="decimal" placeholder="Например, 12000" value="${st&&bal>=0?vIn(bal):''}" aria-label="Остаток командировочных">`,'Сохранить',(ov?`Сейчас перерасход ${money(ov)} — он запишется вашим расходом «${CAT.trip_extra.name}» и останется в лимите месяца. `:'')+'Дальше к этой сумме прибавятся новые командировочные и вычтутся траты в командировке.'));
     $('tInput').oninput=()=>$('tErr').hidden=true;selIn($('tInput'));
@@ -3581,8 +3586,8 @@ function renderTrip(){
       gotNote=got.length?`В эту командировку уже внесено ${money(r2(sum(got)))} — ${dayText(got.reduce((d,i)=>i.date>d?i.date:d,''))}. Внести ещё?`:'';
     /* the sum (28 500, changed by a tap) with «Далее» on its right — then «Куда пришли?»: the account tiles of a record, none picked,
        no comment (owner, 03.12.2026) */
-    host.insertAdjacentHTML('beforeend',win('a','Получил командировочные',`<div class="row"><input id="aInput" class="num" inputmode="decimal" value="${vIn(tripAllow())}" aria-label="Сумма командировочных"><button class="primary" type="submit">${got.length?'Внести ещё':'Далее'}</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`
-      +(px?`<label class="echk"><input type="checkbox" id="aPast"${p0?' checked':''}>Это за прошлую командировку: закончилась ${dayText(anchorDay({at:+state.settings.tripEnd}))}, докинули из своих ${money(+px.amount)}</label>`:''),'',gotNote));
+    host.insertAdjacentHTML('beforeend',win('a','Получено командировочных',`<div class="row"><input id="aInput" class="num" inputmode="decimal" value="${vIn(tripAllow())}" aria-label="Сумма командировочных"><button class="primary" type="submit">${got.length?'Внести ещё':'Далее'}</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`
+      +(px?`<label class="echk"><input type="checkbox" id="aPast"${p0?' checked':''}>Это за прошлую командировку: закончилась ${dayText(anchorDay({at:+state.settings.tripEnd}))}, добавлено из своих ${money(+px.amount)}</label>`:''),'',gotNote));
     $('aInput').oninput=()=>$('aErr').hidden=true;selIn($('aInput'));
     $('aForm').onsubmit=e=>{e.preventDefault();const raw=$('aInput').value, v=parseNum(raw);if(!(v>0)||v>MAX_ENTRY){const er=$('aErr');er.textContent=v>MAX_ENTRY?BIG_ERR():raw.trim()&&isNaN(v)?NUM_ERR+'.':'Введите сумму больше нуля.';er.hidden=false;fieldErr($('aInput'),er);$('aInput').focus({preventScroll:true});return}
       /* for the last trip (ticked): saveEntry puts it into that trip only when its result is found (opt.past) */
@@ -3654,26 +3659,26 @@ function renderBroker(inc,out){
   if(state.editing==='owed'){
     const cur=brokerOwed(), over=cur!==null&&cur<=-0.01;
     /* an overpayment isn't put into the field: empty — it stays as it is */
-    box.innerHTML=`<form class="inline-edit" id="oForm" novalidate><input id="oInput" class="num" inputmode="decimal" placeholder="${over?'0':'Например, 8000'}" value="${cur===null||over?'':vIn(Math.max(0,cur))}" aria-label="Долг себе на брокер сейчас"><button class="ghost" type="submit">Сохранить</button><button class="linkbtn" type="button" id="oCancel">Отмена</button><p class="err" role="alert" id="oErr" hidden></p></form>${over?`<div class="row"><span>Сейчас переплата ${money(-cur)}: она уменьшит то, что положено с новых доходов. Оставьте поле пустым, чтобы её сохранить.</span></div>`:''}`;
+    box.innerHTML=`<form class="inline-edit" id="oForm" novalidate><input id="oInput" class="num" inputmode="decimal" placeholder="${over?'0':'Например, 8000'}" value="${cur===null||over?'':vIn(Math.max(0,cur))}" aria-label="Сколько сейчас не отложено на брокерский счёт"><button class="ghost" type="submit">Сохранить</button><button class="linkbtn" type="button" id="oCancel">Отмена</button><p class="err" role="alert" id="oErr" hidden></p></form>${over?`<div class="row"><span>Сейчас отложено больше, чем нужно, на ${money(-cur)}: это уменьшит то, что положено с новых доходов. Оставьте поле пустым, чтобы так и осталось.</span></div>`:''}`;
     $('oForm').onsubmit=async e=>{e.preventDefault();const s=$('oInput').value.trim(), v=parseNum(s), er=$('oErr');
       /* nothing typed (an overpayment stays as it is): nothing changes; the same sum is still saved — it dates the check, so records saved before it count as included */
       if(!s){state.editing=null;render();back('oSet');return}
       if(!(v>=0)||v>MAX_ENTRY){er.textContent=v>MAX_ENTRY?BIG_ERR():NUM_ERR+'.';er.hidden=false;fieldErr($('oInput'),er);$('oInput').focus({preventScroll:true});return}
-      state.editing=null;if(!await saveSettings({brokerOwed:{amount:v,at:Date.now(),...(+state.settings.brokerOwed?.since>0?{since:+state.settings.brokerOwed.since}:{})}},true)){reopen('owed','#oInput',s);const x=$('oErr');if(x){x.textContent=saveErr(saveSettings.err);x.hidden=false}else toast(saveErr(saveSettings.err));return}toast('Долг себе на брокер: '+money(v));back('oSet')};
+      state.editing=null;if(!await saveSettings({brokerOwed:{amount:v,at:Date.now(),...(+state.settings.brokerOwed?.since>0?{since:+state.settings.brokerOwed.since}:{})}},true)){reopen('owed','#oInput',s);const x=$('oErr');if(x){x.textContent=saveErr(saveSettings.err);x.hidden=false}else toast(saveErr(saveSettings.err));return}toast('Не отложено на брокерский счёт: '+money(v));back('oSet')};
     $('oCancel').onclick=()=>{state.editing=null;render();back('oSet')};
     $('oInput').oninput=()=>$('oErr').hidden=true;selIn($('oInput'));
     return '';
   }
   /* a card of short rows: the % (its link on the right), the month — положено, отложено, what is left to put aside — and the debt to himself */
   const o=brokerOwed(), sv=`<button type="button" class="linkbtn zre" id="oSet">${o===null?'Указать':'Сверить'}</button>`;
-  const oRow=o===null?zRow('Есть старый долг себе на брокер?','','','',sv)
-    :o>=0.01?zRow('Долг себе на брокер',money(o),'','',sv)
-    :o<=-0.01?zRow('Переплата на брокер',money(-o),'уменьшит то, что положено с новых доходов','',sv)
-    :zRow('Долг себе на брокер','<span class="zv zok">Долгов нет</span>','','',sv);
+  const oRow=o===null?zRow('Не отложили за прошлые месяцы?','','','',sv)
+    :o>=0.01?zRow('Не отложено на брокерский счёт',money(o),'','',sv)
+    :o<=-0.01?zRow('Отложено больше, чем нужно',money(-o),'уменьшит то, что положено с новых доходов','',sv)
+    :zRow('На брокерский счёт','<span class="zv zok">Всё отложено</span>','','',sv);
   const own=inMonth().filter(i=>!isTrip(i)), due=brokerDue(inc), done=brokerIn(own), wd=brokerOutOf(own);
   const head=(t,l,n)=>`<div class="zrow zhd"><div><span>${t}</span>${n?`<small>${n}</small>`:''}</div><button type="button" class="linkbtn" id="pSet">${l}</button></div>`;
   /* 0 now, and nothing was due this month at an older % either */
-  if(!pct&&!(due>0)) box.innerHTML=`<div class="zcard">${head(`С заработка · ${pctT(0)} — ничего не откладывается`,'+ Указать %')}${o!==null&&Math.abs(o)>=0.01?oRow:''}</div>`;
+  if(!pct&&!(due>0)) box.innerHTML=`<div class="zcard">${head(`С дохода · ${pctT(0)} — ничего не откладывается`,'+ Указать %')}${o!==null&&Math.abs(o)>=0.01?oRow:''}</div>`;
   else{
     const R=brokerRates(inc);
     /* the debt to himself the month began with: the debt now without what this month's records and later ones added (a debt typed
@@ -3697,17 +3702,17 @@ function renderBroker(inc,out){
         const cE=r2(rest-e), cN=r2(e-v), bo=state.settings.brokerOwed, ck=(bo?.at||0)>=new Date(state.y,state.m,1).getTime(), off=ck&&+bo?.since>0&&bo.since===bo.at;
         const n=[cE>=0.01?(off?`до включения не считалось: ${money(cE)}`:ck?`по сверке покрыто ${money(cE)}`:`переплата прошлых месяцев покрыла ${money(cE)}`):'',cN>=0.01?`переводы следующих месяцев покрыли ${money(cN)}`:''].filter(Boolean).join(', ');
         return v>=0.01?zRow('Осталось перевести',money(v),n,'zsum'):`<div class="zrow zsum zgood"><div><span>Отложено всё ✓</span>${n?`<small>${n}</small>`:''}</div></div>`}
-      const x=-rest, d=toOld(x), ov=r2(x-d), dn=!d?'':ov>=0.01?`ещё ${money(d)} ушло в счёт долга себе`:`и ещё ${money(d)} — в счёт долга себе`;
+      const x=-rest, d=toOld(x), ov=r2(x-d), dn=!d?'':ov>=0.01?`ещё ${money(d)} — за прошлые месяцы`:`и ещё ${money(d)} — за прошлые месяцы`;
       return ov>=0.01?zRow('Переплата',money(ov),dn,'zsum zgood'):`<div class="zrow zsum zgood"><div><span>Отложено всё ✓</span>${dn?`<small>${dn}</small>`:''}</div></div>`};
     /* nothing due this month (no income yet): only what was sent or taken out — «Положено 0 ₽» and «Переплата» would mislead */
-    const dd=toOld(r2(done-wd)), dSub=dd?(dd>=r2(done-wd)-0.005?'в счёт долга себе':`из них ${money(dd)} — в счёт долга себе`):'';
-    box.innerHTML=`<div class="zcard">${head(`С заработка · ${R.head}`,'Изменить',[R.note,inc.some(i=>i.acc==='broker')?'кроме пришедшего прямо на брокерский счёт':''].filter(Boolean).join(' · '))}
+    const dd=toOld(r2(done-wd)), dSub=dd?(dd>=r2(done-wd)-0.005?'за прошлые месяцы':`из них ${money(dd)} — за прошлые месяцы`):'';
+    box.innerHTML=`<div class="zcard">${head(`С дохода · ${R.head}`,'Изменить',[R.note,inc.some(i=>i.acc==='broker')?'кроме пришедшего прямо на брокерский счёт':''].filter(Boolean).join(' · '))}
       ${due>0?zRow('Нужно отложить за месяц',money(dueR),'','zp')+zRow('Уже переведено',money(done),'',wd>=0.01?'zp':'')+(wd>=0.01?zRow('Выведено со счёта',money(wd)):'')+last()
         :(done>=0.01?zRow('Уже переведено за месяц',money(done),dSub,wd>=0.01?'zp':''):'')+(wd>=0.01?zRow('Выведено со счёта',money(wd)):'')}${oRow}</div>`;
   }
   $('pSet').onclick=()=>{fresh();state.editing='pct';render();focusEmpty($('pInput'))};
   if($('oSet')) $('oSet').onclick=()=>{fresh();state.editing='owed';render();focusEmpty($('oInput'))};
-  return o!==null&&o>=0.01?`<div class="alert al-ic"><span class="al-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><span class="al-two"><span>Долг себе на брокер</span><b>${money(o)}</b></span><button class="primary" id="oPay" data-v="${Math.round(o*100)/100}">Перевести</button></div>`:'';
+  return o!==null&&o>=0.01?`<div class="alert al-ic"><span class="al-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><span class="al-two"><span>Не отложено на брокерский счёт</span><b>${money(o)}</b></span><button class="primary" id="oPay" data-v="${Math.round(o*100)/100}">Перевести</button></div>`:'';
 }
 
 const DEFAULT_LIMIT=30000;
@@ -3739,7 +3744,7 @@ function limitFor(k){
 /* a sum with its kopecks smaller and grey: the rubles are what is read first */
 const kop=t=>esc(t).replace(/,(\d\d)/,'<span class="kop">,$1</span>');
 /* everything in «Отдельно» (Семья, Садака, Брокер, Копильник, Закят and any category added there later) is a spending but not a limit one;
-   «Докинул на командировку» is the exception: a trip overspend paid from his own money stays in the limit (owner, 09.12.2026) */
+   «Добавлено на командировку» is the exception: a trip overspend paid from his own money stays in the limit (owner, 09.12.2026) */
 const NOT_IN_LIMIT={includes:id=>{const c=CAT[id];return !!c&&c.g==='sep'&&id!=='trip_extra'}};
 /* «≈ 800 ₽ в день до 31 октября»: what is left of the limit for each day of the month still to come, today included (whole rubles, down) */
 function perDay(left){
@@ -3794,7 +3799,7 @@ function renderBudget(spent,out){
     /* how far the month's spending has gone (owner, 13.11.2026 — nine steps): nothing spent in the limit yet, then by the share spent —
        from 25 %, 50 %, 65 %, 80 %, 90 %; the limit spent to the kopeck, then over it */
     const q=p*100, st=left<0?'over':spent<0.01?'start':left<0.01?'zero':q>=90?'last':q>=80?'slow':q>=65?'past':q>=50?'half':q>=25?'calm':'ok';
-    card.dataset.st=st;lbl.textContent={start:'Бюджет доступен',ok:'Можно потратить',calm:'Тратишь спокойно',half:'Половина позади',past:'Больше половины позади',
+    card.dataset.st=st;lbl.textContent={start:'Бюджет доступен',ok:'Можно потратить',calm:'Тратите спокойно',half:'Половина позади',past:'Больше половины позади',
       slow:'Пора притормозить',last:'Осталось совсем немного',zero:'Лимит исчерпан',over:'Превышение лимита'}[st];
     big.textContent=big._full=(left<0?'−':'')+money(Math.abs(left));msg.textContent=st==='over'?'':pd;
     meter.hidden=false;meter.firstElementChild.style.width=Math.min(100,p*100)+'%';meter.setAttribute('aria-valuenow',Math.min(100,pc));meter.setAttribute('aria-valuetext',`потрачено ${money(spent)} из ${money(budget)}`);
@@ -3969,8 +3974,8 @@ function renderWallets(){
   /* broker account and piggy bank: the difference is a change in value — only the new amount, no income or spending record */
   /* another open copy of the app may have changed this account since the question came up: the difference is from what it holds now */
   if(rc){rc.from=walletValue(rc.id);const d=r2(rc.to-rc.from), sv=SAVE_ACCS.includes(rc.id), ok=Math.abs(d)<1;
-    html=`<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="rcT"><div class="sheet-bg" data-wclose></div><div class="recon"><div class="dp-head"><div class="dp-t"><b>Сверка счёта</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div><p id="rcT" tabindex="-1"><b>${esc(WNAME[rc.id])}</b>: в приложении ${money(rc.from)}, ${sv?'сейчас':'на самом деле'} ${money(rc.to)}.</p>
-      <p>${ok?'Расхождения больше нет: сумма уже сходится с записями.':`${sv?'Изменение':'Расхождение'} <b class="${d<0?'neg':'pos'}">${d>0?'+':''}${money(d)}</b> — ${sv?'изменилась стоимость. Это не доход и не трата: в лимит и в процент на брокер не попадёт':d<0?'похоже, какую-то трату не записали':'похоже, какой-то доход не записали'}.`}</p>
+    html=`<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="rcT"><div class="sheet-bg" data-wclose></div><div class="recon"><div class="dp-head"><div class="dp-t"><b>Проверка остатка</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div><p id="rcT" tabindex="-1"><b>${esc(WNAME[rc.id])}</b>: в приложении ${money(rc.from)}, ${sv?'сейчас':'на самом деле'} ${money(rc.to)}.</p>
+      <p>${ok?'Разницы больше нет: сумма уже сходится с записями.':`${sv?'Изменение':'Разница'} <b class="${d<0?'neg':'pos'}">${d>0?'+':''}${money(d)}</b> — ${sv?'изменилась стоимость. Это не доход и не трата: в лимит и в процент на брокер не попадёт':d<0?'похоже, какую-то трату не записали':'похоже, какой-то доход не записали'}.`}</p>
       <div class="row">${sv||ok?`<button class="primary" id="rcFix">${ok?'Сохранить сумму':'Обновить сумму (изменилась стоимость)'}</button>`:`<button class="primary" id="rcAdd">${d<0?'Записать как неучтённую трату':'Записать как неучтённый доход'}</button><button class="ghost" id="rcFix">Просто исправить сумму</button>`}<button class="linkbtn" id="rcCancel">Отмена</button></div></div></div>`+html}
   box.innerHTML=html;
   {const m=box.querySelector('.wmodal.accmod'), k=m&&(state.accEd?'ed':'set');if(m&&accSeen)m.classList.add(k===accSeen?'same':'swap');accSeen=k||null}
@@ -3978,13 +3983,13 @@ function renderWallets(){
     const d=r2(rc.to-rc.from);
     if($('rcAdd')) $('rcAdd').onclick=async()=>{fresh();
       /* no record over the limit of one record: a digit too many in the balance would become a huge «неучтённый доход» (owner, 18.11.2026) */
-      if(Math.abs(d)>MAX_ENTRY){toast(`Расхождение больше ${money(MAX_ENTRY)} — проверьте, нет ли лишней цифры. Одной записью его не внести.`,null,6000);return}
+      if(Math.abs(d)>MAX_ENTRY){toast(`Разница больше ${money(MAX_ENTRY)} — проверьте, нет ли лишней цифры. Одной записью его не внести.`,null,6000);return}
       state.recon=null;
       /* the account was just checked: «сверено …» goes away as after any other check — in the same write as the record.
          Its day is today (past midnight it moves first), never before the day the balance was typed: dated earlier, the balance would hold it already (inAnchor) */
       const w=state.settings.wallets||{}, day=[today(),anchorDay(w[rc.id])].sort().pop(), t=Date.now();
-      try{let id;await store.batch(o=>{id=o.add(d<0?{type:'out',amount:-d,cat:'other',label:'Неучтённое',acc:rc.id,date:day,note:'расхождение при сверке',created:t+1}
-        :{type:'in',amount:d,cat:'in_other',label:'Неучтённое',acc:rc.id,date:day,note:'расхождение при сверке',created:t+1});o.patchSettings({wallets:{...w,[rc.id]:{...w[rc.id],checked:Date.now()}}})});
+      try{let id;await store.batch(o=>{id=o.add(d<0?{type:'out',amount:-d,cat:'other',label:'Неучтённое',acc:rc.id,date:day,note:'разница при проверке остатка',created:t+1}
+        :{type:'in',amount:d,cat:'in_other',label:'Неучтённое',acc:rc.id,date:day,note:'разница при проверке остатка',created:t+1});o.patchSettings({wallets:{...w,[rc.id]:{...w[rc.id],checked:Date.now()}}})});
         /* «Отменить»: the record goes, the account shows what it did before it (it stays checked: he did look at it) */
         toast(`${WNAME[rc.id]}: ${money(walletValue(rc.id)??rc.to)}`,()=>store.remove(id))}catch(x){state.recon=rc;render();toast(saveErr(x))}};
     /* a failed save: the same question stays open */
@@ -4562,7 +4567,7 @@ function renderZakat(){
     :zRow(esc(zxLabel(r.x)),money(r.amount),`${gDate(r.x.date)} · ${paidSub(r)}`)).join('')}${L.paid?zRow('Всего выплачено',money(L.paid),'','zsum'):''}</div>`;
   const histGo=hist.length?`<button type="button" class="zgo" data-zview="hist"><span>История по годам</span><span aria-hidden="true">›</span></button>`:'';
   if(setup){
-    html+=`${due}<p class="zs">Приложение посчитает закят по всем счетам, напомнит о сроке и запишет выплаты. Нужно один раз указать цену грамма ${METAL[metal]} и примерную дату, когда ваши деньги дошли до нисаба.</p>
+    html+=`${due}<p class="zs">Приложение посчитает закят по всем счетам, напомнит о сроке и запишет выплаты. Нужно один раз указать цену грамма ${METAL[metal]} и примерную дату, когда ваши деньги дошли до нисаба — суммы, с которой платят закят.</p>
       ${M?'':'<p class="zs">Сначала впишите, сколько денег на счетах: вкладка «Деньги» → нажмите на счёт и введите сумму.</p>'}${histGo}
       <div class="acts"><button class="primary" id="zSet">Настроить закят</button></div>`;
     line=owed>=0.01?zLineCols([['К оплате',money(owed),'neg'],['Расчёт','настроить']]):zLine1('настроить');
@@ -4579,11 +4584,11 @@ function renderZakat(){
     const ended=dip&&dip.ended;
     const hero=!!z.start&&!ended&&!cur.below, heroSum=ea>=0.01?rest:cur.amount;
     if(hero) html+=`<div class="zhero"><span class="zcap">${dip?'Предварительно':ea>=0.01?'Осталось отдать':'Закят к сроку'}</span><b>${money(heroSum)}</b><small>к сроку ${gDate(end)}${days>0?` · через ${days} ${plural(days,'день','дня','дней')}`:''}</small></div><!--HOW-->`;
-    html+=`<div class="zcard zchain">${zRow('Облагается сейчас',money(cur.base))}${zRow('Нисаб',money(nisab),`${NISAB_G[metal]} г ${METAL[metal]} × ${money(+z.price)}`,'m')}
+    html+=`<div class="zcard zchain">${zRow('Сумма для закята',money(cur.base))}${zRow('Нисаб',money(nisab),`${NISAB_G[metal]} г ${METAL[metal]} × ${money(+z.price)}`,'m')}
       ${!z.start||ended?'':cur.below?zRow('Закят к сроку','—','сейчас ниже нисаба — закята не будет')
         /* given early: the year's zakat, minus what was given, what is left by the due date — short rows, not one long sentence */
-        :(ea>=0.01?zRow('Закят за год',money(cur.amount),ZAKAT_PCT+' от облагаемого')+zRow('Отдано досрочно',money(-ea),'','m')+(hero?'':zRow('Осталось отдать',money(rest),'к сроку '+gDate(end),'zsum'))
-        :(hero?zRow('Закят за год',money(cur.amount),ZAKAT_PCT+' от облагаемого'):zRow('Закят к сроку',money(cur.amount),gDate(end),'zsum')))+(hero?'':'<p class="zfoot">Прогноз: сумма меняется вместе с остатками</p>')}</div>`;
+        :(ea>=0.01?zRow('Закят за год',money(cur.amount),ZAKAT_PCT+' от суммы для закята')+zRow('Отдано досрочно',money(-ea),'','m')+(hero?'':zRow('Осталось отдать',money(rest),'к сроку '+gDate(end),'zsum'))
+        :(hero?zRow('Закят за год',money(cur.amount),ZAKAT_PCT+' от суммы для закята'):zRow('Закят к сроку',money(cur.amount),gDate(end),'zsum')))+(hero?'':'<p class="zfoot">Прогноз: сумма меняется вместе с остатками</p>')}</div>`;
     if(z.start){
       html+=ended
         ?`<div class="zwarn"><p><b>Срок наступил ${bothDates(end)}</b>, но за год сумма опускалась ниже нисаба — решите ниже, как быть с этим годом.</p></div>`
@@ -4621,7 +4626,7 @@ function renderZakat(){
       ${cur.doubt?zRow('Сомнительные долги',money(cur.doubt),'только для нисаба, закят — когда вернут'):''}
       ${cur.owedPrev?zRow('Неоплаченный закят','−'+money(cur.owedPrev)):''}
       ${cur.adv?zRow('Отдано досрочно','+'+money(cur.adv),'считается, как будто ещё у вас'):''}
-      ${zRow('Итого облагается',money(cur.base),'','zsum')}${cur.below?zRow('Закят 2,5%','—',`не начисляется (ниже нисаба): ${money(cur.forNisab)} меньше ${money(cur.nisab)}`,'zsum')
+      ${zRow('Итого для закята',money(cur.base),'','zsum')}${cur.below?zRow('Закят 2,5%','—',`не начисляется (ниже нисаба): ${money(cur.forNisab)} меньше ${money(cur.nisab)}`,'zsum')
         :zRow('Закят 2,5%',money(cur.amount),'','zsum')+(ea>=0.01?zRow('Осталось отдать к сроку',money(rest),`отдано досрочно ${money(ea)}`,'zsum'):'')}</div>
       ${miss.length?`<div class="zhint">Не вписаны на вкладке «Деньги»: ${miss.join(', ')} — они не учтены.${bMiss?' Стоимость брокерского счёта можно указать в настройках закята.':''}</div>`:''}
       <div class="zhint"><b>Как считается</b><span>Ставка 2,5% со всей суммы, а не только сверх нисаба.</span><span>Деньги, пришедшие в этом году, тоже входят — с них закят отдаётся досрочно, это допустимо.</span><span>Свои долги не вычитаются (шафиитский мазхаб).</span><span>Жильё, машина и вещи не облагаются.</span></div>`;
@@ -4640,7 +4645,7 @@ function renderZakat(){
   /* not counted yet (no price, no balances): its years can still be looked at */
   if((setup||!M)&&state.zView==='hist'&&histHtml) html='<div class="zk">'+histHtml;
   const zv=(state.zView==='hist'&&histHtml)||(state.zView==='why'&&!setup&&M)||(state.zView==='how'&&how)?state.zView:null;
-  if(!zv) html+=`<div class="zhint zfine"><b>Расчёт ориентировочный</b><span>Шафиитский мазхаб, нисаб по ${metal==='gold'?'золоту (Муфтият ЧР считает по серебру)':'серебру, как у Муфтията ЧР'}.</span><span>По спорным вопросам уточните у имама.</span></div>`;
+  if(!zv) html+=`<div class="zhint zfine"><b>Расчёт ориентировочный</b><span>Шафиитский мазхаб, нисаб по ${metal==='gold'?'золоту (Муфтият Чеченской Республики считает по серебру)':'серебру, как у Муфтията Чеченской Республики'}.</span><span>По спорным вопросам уточните у имама.</span></div>`;
   html+='</div>';
   $('zakatSheetT').textContent=zv==='how'?'Как посчитано':zv==='why'?'Почему столько':zv==='hist'?'История по годам':'Закят';
   $('zBack').hidden=!zv;
@@ -4681,7 +4686,7 @@ function zWaitHtml(z,metal,price,M){
 function zForm(z){
   const metal=zMetal(z), bNow=walletValue('broker');
   return `<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="zFormT"><div class="sheet-bg" data-zclose></div><form class="wallet-edit zform" id="zForm" novalidate><div class="dp-head"><div class="dp-t"><b id="zFormT" tabindex="-1">Настройки закята</b></div><button type="button" class="dp-x" data-zclose aria-label="Закрыть">✕</button></div>
-    <label>Нисаб считать по (Муфтият ЧР — по серебру)<select id="zMetal"><option value="silver" ${metal==='silver'?'selected':''}>серебру — 595 г</option><option value="gold" ${metal==='gold'?'selected':''}>золоту — 85 г</option></select></label>
+    <label>Нисаб считать по (Муфтият Чеченской Республики — по серебру)<select id="zMetal"><option value="silver" ${metal==='silver'?'selected':''}>серебру — 595 г</option><option value="gold" ${metal==='gold'?'selected':''}>золоту — 85 г</option></select></label>
     <label><span id="zPriceL">Цена грамма ${METAL[metal]}, ₽</span><input id="zPrice" class="num" inputmode="decimal" placeholder="Например, 215" value="${+z.price>0?esc(String(+z.price).replace('.',',')):''}"></label>
     <div class="zhint"><span>Нисаб: <b id="zNis">${z.price?money(zNisab(z)):'—'}</b></span></div>
     <label>Когда ваши деньги дошли до нисаба<input id="zStart" type="date" min="1900-01-01" max="${iso(now)}" value="${isoOk(z.start)?z.start:''}"></label>
@@ -5094,7 +5099,7 @@ function itemRow(i,showDate,af,own,ttl){
   let what, amt, cls='', acls='', titleText='';
   /* a record at 0 ₽ (a sum that didn't read, set to 0 on the way in — to be fixed here) has no sign: «0 ₽», not «−0 ₽» */
   const sg=s=>Math.abs(+i.amount||0)<0.005?'':s;
-  if(t==='debt'){cls='tr';titleText=String(ttl?ttl[0]:i.label||'Долг');what=ttl?`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`:`<b>${esc(i.label||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>`;amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
+  if(t==='debt'){cls='tr';titleText=String(ttl?ttl[0]:labelOf(i)||'Долг');what=ttl?`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`:`<b>${esc(labelOf(i)||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>`;amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
   else if(t==='tr'){cls='tr';titleText='Перевод';what=`<b>Перевод</b>${sp}${sj(dd,`${accTag(i.from)||'?'} → ${accTag(i.to)||'?'}`)}</span>${i.note?`<span>${esc(i.note)}</span>`:''}`;amt=money(+i.amount||0)}
   else{cls=inc?'in':'';acls=inc?'pos':'spend';const pl=i._pt, nn=pl?String(i.note||'').replace(/(^| · )за напарника .*$/,''):i.note, nt=own&&!i.label&&nn;titleText=String(own?(i.label||nn||nameOf(i)):nameOf(i));
     const sub=sj(dd,af&&i.acc!==af?`${accTag(i.acc)} → ${accTag(af)}`:accTag(i.acc),nn&&!nt?esc(nn):'',pl?esc(i._ptn)+' должен '+money(+pl.amount||0):'');
@@ -5105,7 +5110,7 @@ function itemRow(i,showDate,af,own,ttl){
   const longWord=titleText.split(/\s+/).some(w=>w.length>11), veryLongWord=titleText.split(/\s+/).some(w=>w.length>28);
   return `<div class="item ${cls}${longWord?' long-label':''}${veryLongWord?' very-long-label':''}"${t==='in'||t==='out'?` style="--c:${cvar(i.cat)}"`:''}><span class="ic" aria-hidden="true">${ic}</span>
     <div class="what">${what}</div>
-    <button type="button" class="amt ${acls}" data-act="${id}" aria-expanded="${open}" aria-label="Действия с записью: ${esc(t==='tr'?`Перевод ${wName(i.from)||'?'} → ${wName(i.to)||'?'}`:t==='debt'?i.label||'Долг':(own?i.label||i.note||nameOf(i):nameOf(i))+(isTrip(i)?', командировка':''))}, ${esc(amt)}${dd?', '+dd:''}">${amt}</button>
+    <button type="button" class="amt ${acls}" data-act="${id}" aria-expanded="${open}" aria-label="Действия с записью: ${esc(t==='tr'?`Перевод ${wName(i.from)||'?'} → ${wName(i.to)||'?'}`:t==='debt'?labelOf(i)||'Долг':(own?i.label||i.note||nameOf(i):nameOf(i))+(isTrip(i)?', командировка':''))}, ${esc(amt)}${dd?', '+dd:''}">${amt}</button>
     ${open?`<div class="itemacts"><button type="button" class="linkbtn" data-open="${id}">Изменить</button><button type="button" class="del" data-id="${id}">Удалить</button></div>`:''}</div>`;
 }
 /* «Заплатил и за напарника»: the partner's loan saved in the same write as this expense (saveEntry gives both the same created,
@@ -5144,7 +5149,7 @@ const delAsk=id=>{const it=state.items.find(i=>i.id===id), d=it&&recDebt(it);if(
   const pd=it&&ptDebt(it), sh=pd?recsShift([it,...debtRecs(pd)]):'', pw=pd?[+pd.returned>0?`возвратами (${money(+pd.returned)})`:'',+pd.forgiven>0?`садакой (${money(+pd.forgiven)})`:''].filter(Boolean).join(' и '):'';
   return pd?[`Удалится и долг: ${pd.name} — ${money(+pd.amount||0)}${pw?', вместе с '+pw:''}.${sh?' '+sh+'.':''}${debtZxAsk(pd)} ${q||'Точно?'}`,['Только трату',x=>delItem(x,true),'долг напарника останется']]:q};
 const byNewest=(a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0);
-/* A return of several debts in one go («Вернул всё» / «Вернул часть» of a person with several loans) is written as one return per debt,
+/* A return of several debts in one go («Вернули всё» / «Вернули часть» of a person with several loans) is written as one return per debt,
    one after another a millisecond apart, with one day and one account (gBack). Shown as one row (owner, 12.11.2026): the person, the
    account, how many debts, their sum and ›; a tap opens the returns under it, each named by the day of its debt, each with its own
    «Изменить / Удалить». Only the showing changes: the records stay as they are. The day's sums count them as before.
@@ -5314,7 +5319,7 @@ function monthStats(k){
   const it=state.items.filter(i=>typeof i.date==='string'&&i.date.startsWith(k)&&!zeroEnd(i));
   const own=it.filter(i=>!isTrip(i)), out=own.filter(i=>typeOf(i)==='out'), inc=own.filter(i=>typeOf(i)==='in'), lim=out.filter(i=>!NOT_IN_LIMIT.includes(catOf(i.cat).id));
   const by=list=>{const m={};list.forEach(i=>{const c=catOf(i.cat).id;m[c]=(m[c]||0)+(+i.amount||0)});return m};
-  /* the overspend of a trip not yet ended counts in the limit of the month of its spending, as on Учёт (renderLedger) — under «Докинул на командировку», the record it becomes when the trip ends */
+  /* the overspend of a trip not yet ended counts in the limit of the month of its spending, as on Учёт (renderLedger) — under «Добавлено на командировку», the record it becomes when the trip ends */
   const ov=tripOverRec(k)?.amount||0, limBy=by(lim), sepBy=by(out.filter(i=>catOf(i.cat).g==='sep'));if(ov){limBy.trip_extra=(limBy.trip_extra||0)+ov;sepBy.trip_extra=(sepBy.trip_extra||0)+ov}
   /* any: a month with only trip, zakat or broker records is not an empty one.
      broker: what went in minus what came out — in kopecks, so 0,1 + 0,2 − 0,3 is 0 */
@@ -5504,7 +5509,7 @@ function renderCompare(){
   /* «командировочных», «Командировка»: a narrow column breaks them at a soft hyphen (with a dash), not anywhere inside the word */
   const row=(name,x,y,kind,cls='')=>`<div class="cmp-row ${cls}"><span class="cmp-name">${name.replace(/^Остаток (?=команди)/,'Остаток<br>').replace(/команди(?=ров)/gi,'$&\u00ad')}</span><span class="cmp-amount">${m0(x)}</span><span class="cmp-amount">${m0(y)}</span>${delta(x,y,kind)}</div>`;
   /* «А+Б» (owner, 05.12.2026): the biggest change first, 4 shown, the rest behind «Ещё N ›»; a category's difference is grey — colour only on a group's total */
-  /* «Отдельно» (owner, 05.12.2026, variant 2): Семья, Брокер, Копильник, Садака, Закят, «Докинул» as their own group; Семья is out of the limit since; «Докинул» counts in the limit, so it stands in «Траты в лимит» only — in both groups
+  /* «Отдельно» (owner, 05.12.2026, variant 2): Семья, Брокер, Копильник, Садака, Закят, «Добавлено…» as their own group; Семья is out of the limit since; «Добавлено…» counts in the limit, so it stands in «Траты в лимит» only — in both groups
      their totals together were more than was spent (owner, 23.12.2026) */
   const inLim=c=>CAT[c]?.g!=='sep'||c==='trip_extra', sumOf=m=>Object.entries(m).reduce((t,[c,v])=>inLim(c)?t:t+v,0);
   const dd=(ma,mb,c)=>Math.abs(Math.round(ma[c]||0)-Math.round(mb[c]||0));
@@ -5671,7 +5676,7 @@ function renderDebts(){
   /* one line per person, named as the newest loan spells it (from a capital letter); tap — a window with each loan and its buttons */
   const groups=[];open.forEach(d=>{const k=nk(d.name), c=+d.created||0;let g=groups.find(x=>x.k===k);if(!g){g={k,name:d.name.trim(),c,list:[]};groups.push(g)}else if(c>=g.c){g.name=d.name.trim();g.c=c}g.list.push(d)});
   groups.sort((a,b)=>b.list.reduce((s,d)=>s+debtLeft(d),0)-a.list.reduce((s,d)=>s+debtLeft(d),0));
-  /* the person's «Вернул всё / часть» go to this account: picked in the select, else the one his oldest loan was given from */
+  /* the person's «Вернули всё / часть» go to this account: picked in the select, else the one his oldest loan was given from */
   const gAcc=g=>accOf(g.list[0],'cash',state.retAcc['g:'+g.k]), gName=g=>g.name.charAt(0).toUpperCase()+g.name.slice(1);
   const gSum=g=>r2(g.list.reduce((s,d)=>s+debtLeft(d),0));
   /* «2 долга · с 5 октября»; the partner's part of trip spending («Заплатил и за напарника»): every open loan of his came from it;
@@ -5679,30 +5684,30 @@ function renderDebts(){
   const gSub=g=>{const n=g.list.length, first=g.list[0].date;
     return [`${n} ${plural(n,'долг','долга','долгов')}`,first?(n>1?'с ':'')+dayText(first):'',g.list.every(d=>d.trip)?'за командировку':'',zakOn()&&g.list.some(d=>d.doubtful)?'сомнительный':''].filter(Boolean).join(' · ')};
   const groupHtml=g=>`<button type="button" class="dgroup" data-dg="${esc(g.k)}" aria-haspopup="dialog"><b>${esc(gName(g))}</b><span class="sumv">${money(gSum(g))}</span><small>${gSub(g)}</small></button>`;
-  /* the person's window: «Вернул всё / часть» for all of them at once, then each loan with its own buttons */
-  const gModal=g=>{const sumL=gSum(g), n=g.list.length, nm=esc(gName(g)), k=esc(g.k), sel=accSel('data-racc','g:'+g.k,gAcc(g),'Куда вернул');
+  /* the person's window: «Вернули всё / часть» for all of them at once, then each loan with its own buttons */
+  const gModal=g=>{const sumL=gSum(g), n=g.list.length, nm=esc(gName(g)), k=esc(g.k), sel=accSel('data-racc','g:'+g.k,gAcc(g),'Куда вернули');
     return `<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="dpT"><div class="sheet-bg" data-dpclose></div><div class="dg dperson">
       <div class="dp-head"><div class="dp-t"><b id="dpT" tabindex="-1">${nm}</b><small>${gSub(g)}</small></div><button type="button" class="dp-x" data-dpclose aria-label="Закрыть">✕</button></div>
       <div class="dp-sum"><span>Должен</span><b>${moneyW(sumL)}</b></div>
-      <div class="dp-repay"><div class="dp-section-title">Общий возврат</div><div class="acts">${state.editing==='g-'+g.k?`<form class="inline-edit" data-gpart="${k}">${sel}<input class="num" inputmode="decimal" placeholder="Сумма, ₽" aria-label="Сколько вернул ${nm}"><button class="primary" type="submit">Записать</button><button class="linkbtn" type="button" data-gcancel>Отмена</button></form>`
-        :`${sel}<button class="primary" data-gfull="${k}" aria-label="${nm} вернул всё: ${money(sumL)}">Вернул всё</button><button class="ghost" data-gpartbtn="${k}" aria-label="${nm} вернул часть">Вернул часть</button>`}</div></div>
+      <div class="dp-repay"><div class="dp-section-title">Общий возврат</div><div class="acts">${state.editing==='g-'+g.k?`<form class="inline-edit" data-gpart="${k}">${sel}<input class="num" inputmode="decimal" placeholder="Сумма, ₽" aria-label="Сколько вернули: ${nm}"><button class="primary" type="submit">Записать</button><button class="linkbtn" type="button" data-gcancel>Отмена</button></form>`
+        :`${sel}<button class="primary" data-gfull="${k}" aria-label="${nm}: вернули всё — ${money(sumL)}">Вернули всё</button><button class="ghost" data-gpartbtn="${k}" aria-label="${nm}: вернули часть">Вернули часть</button>`}</div></div>
       <div class="dinner"><div class="dinner-head">Отдельные долги</div>${g.list.map(d=>one(d,true,true,n===1)).join('')}</div>${n>1?cardOf(g.list,true):''}</div></div>`};
   /* the window goes by itself when the person has nothing left to return */
   /* «Закрытые» the same way: one line per person (how many loans, how much came back); tap — a window with each of them */
   const cgroups=[];closed.forEach(d=>{const k=nk(d.name), c=+d.created||0;let g=cgroups.find(x=>x.k===k);if(!g){g={k,name:d.name.trim(),c,list:[]};cgroups.push(g)}else if(c>=g.c){g.name=d.name.trim();g.c=c}g.list.push(d)});
   const cBack=g=>r2(g.list.reduce((s,d)=>s+(+d.returned||0),0)), cFg=g=>r2(g.list.reduce((s,d)=>s+(+d.forgiven||0),0)), cSub=g=>{const n=g.list.length;return `${n} ${plural(n,'долг','долга','долгов')}`};
   /* forgiven loans didn't come back: said so — and when nothing came back, the sum shown is what was forgiven, not «0 ₽» */
-  const cHow=g=>cFg(g)<0.005?'вернул всё':cBack(g)<0.005?(g.list.length>1?'прощены':'прощён'):'вернул часть · прощено '+money(cFg(g)), cSum=g=>cBack(g)>=0.005?cBack(g):cFg(g);
+  const cHow=g=>cFg(g)<0.005?'вернули всё':cBack(g)<0.005?(g.list.length>1?'прощены':'прощён'):'вернули часть · прощено '+money(cFg(g)), cSum=g=>cBack(g)>=0.005?cBack(g):cFg(g);
   const cgHtml=g=>`<button type="button" class="dgroup closed" data-dg="x:${esc(g.k)}" aria-haspopup="dialog"><b>${esc(gName(g))}</b><span class="sumv">${money(cSum(g))}</span><small>${cSub(g)} · ${cHow(g)}</small></button>`;
   const cModal=g=>`<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="dpT"><div class="sheet-bg" data-dpclose></div><div class="dg dperson">
       <div class="dp-head"><div class="dp-t"><b id="dpT" tabindex="-1">${esc(gName(g))}</b><small>${cSub(g)} · ${cHow(g)}</small></div><button type="button" class="dp-x" data-dpclose aria-label="Закрыть">✕</button></div>
-      <div class="dp-sum"><span>${cBack(g)>=0.005?'Вернул всего':'Прощено'}</span><b>${moneyW(cSum(g))}</b></div>
+      <div class="dp-sum"><span>${cBack(g)>=0.005?'Вернули всего':'Прощено'}</span><b>${moneyW(cSum(g))}</b></div>
       <div class="dinner"><div class="dinner-head">Закрытые долги</div>${g.list.map(d=>one(d,false,true,false)).join('')}</div>${cardOf(g.list,false)}</div></div>`;
   const cBox=()=>`<details data-cbox="closedOpen"${state.closedOpen?' open':''}><summary>Закрытые (${cgroups.length} ${plural(cgroups.length,'человек','человека','человек')})</summary>${cgroups.map(cgHtml).join('')}</details>`;
   const og=groups.find(g=>g.k===state.openDebt), oc=cgroups.find(g=>'x:'+g.k===state.openDebt);if(!og&&!oc)state.openDebt=null;
   const editD=state.editing?.startsWith('de-')?state.debts.find(d=>'de-'+d.id===state.editing):null;
   const dpTop=list.querySelector('.wmodal:has(>.dperson)')?.scrollTop||0;
-  list.innerHTML=(open.length?groups.map(groupHtml).join(''):`<div class="empty"><p>Здесь будут люди, которые должны вам деньги. Нажмите «+ Дал в долг».</p></div>`)
+  list.innerHTML=(open.length?groups.map(groupHtml).join(''):`<div class="empty"><p>Здесь будут люди, которые должны вам деньги. Нажмите «+ Дать в долг».</p></div>`)
     +(closed.length?cBox():'')+(editD&&!editD.mine?debtEditModal(editD):og?gModal(og):oc?cModal(oc):'');
   {const p=list.querySelector('.wmodal>.dperson'), k=p?state.openDebt:null;if(p&&k===dpSeen){p.style.animation='none';p.parentElement.scrollTop=dpTop}dpSeen=k;
     /* a list longer than the screen: the picked debt's card stands in the middle of what is seen, not of the whole list — the page jumped to it and stayed there (audit 23.12.2026) */
@@ -5769,7 +5774,7 @@ function renderDebts(){
         o.updateDebt(d.id,{returned:ret,...(shut?{closedAt:t}:{})});done.push({rid,take,shut});const x=zDebtBack(o,d,take,rid);if(x)xs.push(x)}
       return xs});
     const got=r2(done.reduce((s,x)=>s+x.take,0)), shut=done.filter(x=>x.shut).length, left=r2(g.list.reduce((s,d)=>s+debtLeft(d),0)-got), n=g.list.length, zv=r2(sum(xs)), ids=done.map(x=>x.rid);
-    toast(`${nm} — вернул ${money(got)} ${toAcc(acc)}`+(left>=0.01?(shut?`, ${shut===1?'закрыт 1 долг':`закрыто ${shut} ${plural(shut,'долг','долга','долгов')}`}`:'')+`, осталось ${money(left)}`:n===1?', долг закрыт':n===2?', оба долга закрыты':`, все ${n} ${plural(n,'долг','долга','долгов')} закрыты`)+(zv>=0.01?` · закят с долга: ${money(zv)}`:''),
+    toast(`${nm} — вернули ${money(got)} ${toAcc(acc)}`+(left>=0.01?(shut?`, ${shut===1?'закрыт 1 долг':`закрыто ${shut} ${plural(shut,'долг','долга','долгов')}`}`:'')+`, осталось ${money(left)}`:n===1?', долг закрыт':n===2?', оба долга закрыты':`, все ${n} ${plural(n,'долг','долга','долгов')} закрыты`)+(zv>=0.01?` · закят с долга: ${money(zv)}`:''),
       ()=>store.batch(o=>{ids.forEach(id=>o.remove(id));was.forEach(([id,p])=>o.updateDebt(id,p));if(xs.length){const z=o.settings().zakat||{};o.patchSettings({zakat:{...z,extra:(z.extra||[]).filter(x=>!ids.includes(x.rec))}})}}));
   };
   /* the list is drawn again and the next person comes up under the finger: the second tap of a double tap is let go of (fresh) */
@@ -5797,7 +5802,7 @@ function renderOwe(){
   $('oweTotal').textContent=open.length?money(open.reduce((s,d)=>s+debtLeft(d),0)):'';
   if(!mine.length){list.innerHTML='';return}
   state.payAcc=state.payAcc||{};
-  /* as «Должники»: one line per debt (to whom, what is left, since when); a tap opens its window — «Отдал всё / часть» and the rest.
+  /* as «Должники»: one line per debt (to whom, what is left, since when); a tap opens its window — «Отдать всё / часть» and the rest.
      A closed one opens as «x:id», with only «Изменить» and «Удалить» */
   const oSub=(d,isOpen)=>{const ret=+d.returned||0;
     return [d.date?dayText(d.date):'',isOpen&&ret>0?`отдано ${money(ret)} из ${money(+d.amount||0)}`:'',isOpen?'':closedHow(d),d.note?esc(d.note):''].filter(Boolean).join(' · ')};
@@ -5808,7 +5813,7 @@ function renderOwe(){
       <div class="dp-sum"><span>${isOpen?'Осталось отдать':'Сумма долга'}</span><b>${moneyW(isOpen?debtLeft(d):+d.amount||0)}</b></div>
       ${isOpen?`<div class="dp-repay"><div class="dp-section-title">Отдать долг</div><div class="acts">${state.editing==='o-'+d.id
         ?`<form class="inline-edit" data-opart="${id}">${sel}<input class="num" inputmode="decimal" placeholder="Сумма, ₽" aria-label="Сколько отдано"><button class="primary" type="submit">Записать</button><button class="linkbtn" type="button" data-ocancel>Отмена</button></form>`
-        :`${sel}<button class="primary" data-ofull="${id}">Отдал всё</button><button class="ghost" data-opartbtn="${id}">Отдал часть</button>`}</div></div>`:''}
+        :`${sel}<button class="primary" data-ofull="${id}">Отдать всё</button><button class="ghost" data-opartbtn="${id}">Отдать часть</button>`}</div></div>`:''}
       <div class="debt-manage"><span class="debt-actions-label">${isOpen?'Другие действия':'Управление записью'}</span>${isOpen?`<button class="linkbtn" data-oforgive="${id}">Мне простили</button>`:''}<button class="linkbtn" data-dedit="${id}" aria-haspopup="dialog">Изменить</button><button class="del" data-id="${id}" aria-label="Удалить запись о долге">Удалить</button></div></div></div>`};
   /* the window goes by itself when its debt is paid, forgiven or deleted */
   const oo=open.find(d=>d.id===state.openOwe), oc=closed.find(d=>'x:'+d.id===state.openOwe);if(!oo&&!oc)state.openOwe=null;
@@ -5825,7 +5830,7 @@ function renderOwe(){
   list.querySelectorAll('[data-ofull]').forEach(b=>b.onclick=async()=>{const day=today(), B=refind(b)||b, d=state.debts.find(x=>x.id===b.dataset.ofull), left=debtLeft(d), acc=payAccOf(d);
     /* more than the account holds: the message says what would be left, a second tap pays anyway */
     if(overStop(B,overdraw(payRec(d,left,day)),toast,B,'отдать всё')){clearTimeout(B._ot);B._ot=setTimeout(()=>{if(B.isConnected)overOff(B,B)},5000);return}
-    /* the next debt's «Отдал всё» comes up under the finger */
+    /* the next debt's «Отдать всё» comes up under the finger */
     B.disabled=true;fresh();
     try{let rid;await store.batch(o=>{rid=o.add(payRec(d,left,day));o.updateDebt(d.id,{returned:r2((+d.amount||0)-(+d.forgiven||0)),closedAt:Date.now()})});toast(`Долг отдан: ${d.name} — ${money(left)} ${fromAcc(acc)}`,debtUndo(d,rid))}catch(e){B.disabled=false;toast(saveErr(e))}});
   list.querySelectorAll('[data-oforgive]').forEach(b=>b.onclick=async()=>{const d=state.debts.find(x=>x.id===b.dataset.oforgive), left=debtLeft(d);
@@ -5870,7 +5875,7 @@ function bindDebtEdit(list){
   /* the window opens with no cursor (as every edit window with a figure in it); a tap on the sum chooses it whole (owner, 18.11.2026) */
   list.querySelectorAll('form[data-deform] input[name="amount"]').forEach(selIn);
   list.querySelectorAll('form[data-deform]').forEach(f=>{
-    /* the form goes and the debt's «Вернули всё» / «Отдал всё» comes up under the finger (fresh) */
+    /* the form goes and the debt's «Вернули всё» / «Отдать всё» comes up under the finger (fresh) */
     f.querySelector('[data-decancel]').onclick=()=>{fresh();state.editing=null;render()};
     overWatch(f,f.querySelector('button[type=submit]'),f.querySelector('.err'));futWatch(f,f.elements.date,f.querySelector('.err'));
     f.onsubmit=async e=>{e.preventDefault();
@@ -6376,7 +6381,7 @@ function afterCat(labelDone){
   const p=state.pend;
   if(CAT[p.cat].custom&&!labelDone){stepLabel();return}
   if(p.type==='in'&&p.cat==='dividends'){saveEntry('broker');return}
-  /* командировочные: «Куда пришли?» as on «+ Получил» on Итоги (owner, 03.12.2026). The last trip closed before any of its money came
+  /* командировочные: «Куда пришли?» as on «+ Получено» on Итоги (owner, 03.12.2026). The last trip closed before any of its money came
      and nothing goes on since: they are for it (lateTrip) — as that window ticks it */
   if(p.cat==='t_allow'){const l=lateTrip();p.past=l.p0?l.px:null}
   stepAcc();
@@ -6431,7 +6436,7 @@ function entryNote(p){const w=CAT[p.cat].custom?'':p.hit&&p.hit.id===p.cat?p.hit
 function stepAcc(){
   const p=state.pend;
   /* ‹ always: a wrong guess («победа» is not food) is changed right here */
-  /* from «+ Получил» on Итоги: no tiles to go back to — ✕ closes */
+  /* from «+ Получено» on Итоги: no tiles to go back to — ✕ closes */
   sheetFrame(p.type==='in'?'Куда пришли?':'Откуда?',p.fromTrip?null:()=>CAT[p.cat].custom?stepLabel():stepCat());
   /* командировочные have no comment (owner, 03.12.2026) */
   const nn=p.cat==='t_allow';
@@ -6687,8 +6692,8 @@ const memPct=()=>Math.round((store?.size||0)/2.5e6*100);
 /* where the records live (seen without opening anything), the CSV button with its month, and a reminder on «Учёт»
    when 10+ records have had no backup for a week. Both say where to keep the copy: iCloud Drive outlives the phone */
 function renderDataBox(){
-  /* «CSV за октябрь»: short enough for half a line; the screen reader hears the whole of it */
-  $('exportBtn').textContent='CSV за '+monthLbl().split(' ')[0];$('exportBtn').setAttribute('aria-label','Скачать CSV за '+monthLbl());
+  /* «Таблица за октябрь»: short enough for half a line; the screen reader hears the whole of it */
+  $('exportBtn').textContent='Таблица за '+monthLbl().split(' ')[0];$('exportBtn').setAttribute('aria-label','Скачать таблицу за '+monthLbl());
   if(!state.ready||!store) return '';
   const lb=+state.settings.lastBackup||0;
   $('brokenDlBtn').hidden=!store.broken().length&&store.status!=='broken';prevLabel();updLabel();
@@ -6739,7 +6744,7 @@ $('taForm').onsubmit=async e=>{e.preventDefault();const x=$('taInput'), er=$('ta
   if(!(v>0)||v>MAX_ENTRY){er.textContent=v>MAX_ENTRY?BIG_ERR():raw.trim()&&isNaN(v)?NUM_ERR+'.':'Введите сумму больше нуля.';er.hidden=false;fieldErr(x,er);x.focus({preventScroll:true});return}
   delete x.dataset.v;
   if(v===tripAllow()){x.value=vIn(v);return}
-  if(await saveSettings({tripAllow:v})) toast('Командировочные: '+money(v)+' — в «+ Получил»')};
+  if(await saveSettings({tripAllow:v})) toast('Командировочные: '+money(v)+' — в «+ Получено»')};
 $('bkModal').querySelectorAll('[data-bkclose]').forEach(b=>b.onclick=closeBk);
 $('wipeBtn').onclick=async()=>{
   const b=$('wipeBtn'), zw=zakOn()||!!state.settings.zakat;
@@ -6828,7 +6833,7 @@ function normBackup(d){
     set(c,'icons',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>ok(k)&&ICONS.includes(x))));
     set(c,'hidden',h=>list(h,w).filter(k=>typeof k==='string'&&ok(k)&&(mine.has(k)||canHide(CAT[k]))));
     set(c,'order',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([g])=>hasOwn(GH0,g)).map(([g,l])=>[g,list(l,w).filter(k=>typeof k==='string'&&ok(k))])));return c});
-  set(st,'tripStart',v=>anc(v,'остатка командировочных'));set(st,'brokerOwed',v=>anc(v,'долга себе на брокер'));
+  set(st,'tripStart',v=>anc(v,'остатка командировочных'));set(st,'brokerOwed',v=>anc(v,'не отложенного на брокерский счёт'));
   set(st,'brokerPctHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.pct=N(h.pct,sw,'неверный процент на брокер');tm(h,['from'],sw);return h}));
   set(st,'zakat',v=>{const w='настроек закята', z={...obj(v,w)};
     if(z.metal!=null&&z.metal!=='silver'&&z.metal!=='gold') no(w,'неверный металл',z.metal);
@@ -6955,9 +6960,9 @@ $('exportBtn').onclick=async()=>{
   const q=s=>{let v=String(s??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return `"${v.replace(/"/g,'""')}"`};
   /* an account or a debt's way the app doesn't know (a hand-made copy): «?» or empty, never «undefined» or a part of every object */
   const wn=wName, lim=i=>typeOf(i)!=='out'?'':isTrip(i)||NOT_IN_LIMIT.includes(catOf(i.cat).id)?'нет':'да';
-  const csv='\ufeffДата;Тип;Раздел;Категория;Счёт;Сумма;В лимит;Комментарий\n'+rows.map(i=>{const t=typeOf(i);return [i.date,t==='in'?'Доход':t==='tr'?'Перевод':t==='debt'?(['back','in','pay'].includes(i.dir)?{back:'Возврат долга',in:'Взял в долг',pay:'Отдал долг'}[i.dir]:'Дал в долг'):'Расход',t==='tr'?'':isTrip(i)?'Командировка':'Личное',q(t==='tr'?'':nameOf(i)),q(t==='tr'?`${wn(i.from)||'?'} → ${wn(i.to)||'?'}`:wn(i.acc)),vIn(i.amount),lim(i),q(i.note)].join(';')}).join('\n');
+  const csv='\ufeffДата;Тип;Раздел;Категория;Счёт;Сумма;В лимит;Комментарий\n'+rows.map(i=>{const t=typeOf(i);return [i.date,t==='in'?'Доход':t==='tr'?'Перевод':t==='debt'?(['back','in','pay'].includes(i.dir)?{back:'Возврат долга',in:'Взято в долг',pay:'Отдан долг'}[i.dir]:'Дано в долг'):'Расход',t==='tr'?'':isTrip(i)?'Командировка':'Личное',q(t==='tr'?'':nameOf(i)),q(t==='tr'?`${wn(i.from)||'?'} → ${wn(i.to)||'?'}`:wn(i.acc)),vIn(i.amount),lim(i),q(i.note)].join(';')}).join('\n');
   const r=await saveFile(`moi-rashody-${monthKey()}.csv`,csv,'text/csv');
-  if(r) toast(`CSV за ${ml} сохранён`);else if(r===false) toast(FILE_ERR);
+  if(r) toast(`Таблица за ${ml} сохранена`);else if(r===false) toast(FILE_ERR);
 };
 (function(){
   const KEY='rashody-theme';

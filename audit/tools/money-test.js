@@ -1,6 +1,6 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
-// оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получил» командировочные — 2,
+// оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получено» командировочные — 2,
 // выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
@@ -120,14 +120,14 @@ const TRIPS = [
     { lines: [['Выдано', 28500], ['Потрачено', 17321.5], ['Квартира', 13000], ['Продукты', 4321.5], ['Остаток — в доходы', 11178.5]], rec: ['trip_left', 11178.5],
       window: true, title: 'Командировка: 1 нояб. — 20 нояб. 2026' }],
   ['28 500 − 30 000: перерасход 1 500 — ваш расход, в лимите месяца', TS([tp('2026-11-01', 't_allow', 28500, 'in'), tp('2026-11-03', 't_flat', 30000)], []),
-    { lines: [['Выдано', 28500], ['Потрачено', 30000], ['Квартира', 30000], ['Перерасход — докинул', 1500]], rec: ['trip_extra', 1500], inLimit: 1500, window: true }],
+    { lines: [['Выдано', 28500], ['Потрачено', 30000], ['Квартира', 30000], ['Перерасход — из своих денег', 1500]], rec: ['trip_extra', 1500], inLimit: 1500, window: true }],
   ['15 000 за двоих, напарник вернул 3 000: своя часть 7 500, «осталось 4 500»', TS([tp('2026-11-01', 't_allow', 28500, 'in'), { ...tp('2026-11-03', 't_flat', 7500), created: at('2026-11-03', 10) },
       rec('2026-11-03', { type: 'debt', dir: 'out', amount: 7500, acc: 'tbank', label: 'Дал в долг: Ислам', debt: 'p1', created: at('2026-11-03', 10) })],
     [{ id: 'p1', name: 'Ислам', amount: 7500, returned: 3000, date: '2026-11-03', note: 'командировка: Квартира', trip: 1, created: at('2026-11-03', 10) }]),
     { lines: [['Выдано', 28500], ['Потрачено', 7500], ['Квартира', 7500], ['Напарник должен', 7500, 'Ислам · вернул 3 000 ₽, осталось 4 500 ₽'], ['Остаток — в доходы', 21000]],
       rec: ['trip_left', 21000], window: true }]
 ];
-// «+ Получил» на Итогах (03.12.2026): сумма (28 500 — можно поменять) → «Далее» → «Куда пришли?», счёт не выбран, комментария нет.
+// «+ Получено» на Итогах (03.12.2026): сумма (28 500 — можно поменять) → «Далее» → «Куда пришли?», счёт не выбран, комментария нет.
 // [что проверяем, набор, что ждём, [сумма в поле или null — не трогать, плитка]]
 const GETS = [
   ['28 500 как есть → ВТБ: запись командировочных на ВТБ, без комментария', TS([], []),
@@ -241,7 +241,7 @@ const ALLOW = v => `${BK}$('taInput').value=${JSON.stringify(v)};$('taInput').di
 const OPENA = `state.editing='allow';render();await w(200);r.a=$('aInput').value;`;
 const EMPTYB = { items: [], debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW, wallets: { sber: { amount: 50000, at: NOW - 9 * 864e5 } } } };
 const SECTS = [
-  ['оба выключены: лимит и долг себе те же, плашки «Долг себе на брокер» нет, кнопка «Лимит»', SECT({ showBroker: false, showZakat: false }),
+  ['оба выключены: лимит и долг себе те же, плашки «Не отложено на брокерский счёт» нет, кнопка «Лимит»', SECT({ showBroker: false, showZakat: false }),
     { inLimit: 5151.25, left: 24848.75, brokerOwed: 6685.18, plate: false, box: false, seg: 'Лимит' }, null],
   ['ключей нет — всё включено, как раньше', SEED, { inLimit: 5151.25, brokerOwed: 6685.18, plate: true, box: true, seg: 'Брокер', show: [null, null] }, null],
   // 500 по сверке + 6 185,18 — до выключения; включили 20.11: с этой минуты новых доходов нет — 0
@@ -253,7 +253,7 @@ const SECTS = [
     { years: [], zline: false }, null],
   ['закят включили кнопкой: пропущенный год посчитан — 2 500', { ...ZS([], [], '2025-06-01'), settings: { ...ZS([], [], '2025-06-01').settings, showZakat: false } },
     { years: [2500], zline: true, show: [null, true] }, BK + SW('swZakat')],
-  ['командировочные 30 000 → «+ Получил» подставляет 30000', TS([], []), { allow: 30000, err: '', a: '30000' }, ALLOW('30 000') + OPENA],
+  ['командировочные 30 000 → «+ Получено» подставляет 30000', TS([], []), { allow: 30000, err: '', a: '30000' }, ALLOW('30 000') + OPENA],
   ['командировочные 0 — ошибка, сумма прежняя', TS([], []), { allow: null, err: 'Введите сумму больше нуля.', a: '28500' }, ALLOW('0') + OPENA],
   ['испорченная сумма в данных — 28 500', { ...TS([], []), settings: { ...TS([], []).settings, tripAllow: 'abc' } }, { a: '28500' }, OPENA],
   ['«Очистить всё» оставляет выключатели и сумму', SECT({ showBroker: false, showZakat: false, tripAllow: 30000 }),
@@ -279,7 +279,7 @@ const SECTS = [
 ];
 const SECTACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), r=window.__r={};${a}r.toast=r.toast??($('toast').hidden?'':$('toast').querySelector('span')?.textContent);return 1`;
 const SECTGOT = `const r=window.__r||{}, s=state.settings, v=id=>$(id)._full??$(id).textContent, num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.');
-  return {...r,inLimit:num(v('limitSpent')),left:num(v('total')),brokerOwed:brokerOwed(),plate:$('alerts').textContent.includes('Долг себе на брокер'),
+  return {...r,inLimit:num(v('limitSpent')),left:num(v('total')),brokerOwed:brokerOwed(),plate:$('alerts').textContent.includes('Не отложено на брокерский счёт'),
     box:!$('brokerBox').parentElement.hidden,seg:document.querySelector('[data-svb="broker"]').textContent,zline:!$('zakatLine').hidden,
     years:(zset().years||[]).map(x=>x.amount),show:[s.showBroker??null,s.showZakat??null],allow:s.tripAllow??null,trips:s.showTrips??null,
     segs:[...document.querySelectorAll('#statSeg [data-svb]')].filter(b=>!b.hidden).map(b=>b.textContent),tpage:!document.querySelector('[data-stat-page="trip"]').hidden,sfilter:!$('scopeFilter').hidden,
@@ -299,7 +299,7 @@ const FIRST = [
 ];
 const FIRSTGOT = `const r=window.__r||{}, s=state.settings, num=id=>+String($(id)._full??$(id).textContent).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), t=g=>tilesOf(g).map(c=>c.name).join();
   return {...r,steps:!!document.querySelector('#fr')||document.querySelector('.app').inert,left:num('total'),inLimit:num('limitSpent'),outside:num('limitLine'),card:walletValue(WALLETS[0].id),daily:t('daily'),sep:t('sep'),
-    plate:$('alerts').textContent.includes('Долг себе на брокер'),show:[s.showBroker??null,s.showZakat??null,s.showTrips??null]}`;
+    plate:$('alerts').textContent.includes('Не отложено на брокерский счёт'),show:[s.showBroker??null,s.showZakat??null,s.showTrips??null]}`;
 
 // Лимит по месяцам (23.12.2026): каждый месяц помнит свой. На «Учёте» (окно «Лимит») меняют лимит текущего месяца, на «Итогах» — того, что на экране.
 // Траты в лимит: сентябрь 1 000, октябрь 2 345,67, ноябрь 5 151,25. [что проверяем, набор, что ждём, что нажать или null]
@@ -407,7 +407,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Счета и переводы', ACCOUNTS, AGOT, () => `state.recon={id:'sber',from:walletValue('sber'),to:48765.43};render();document.getElementById('rcAdd').click();return 1`);
   await block('Отчёт командировки', TRIPS.map(c => [...c, 'end']), TGOT, () => END);
   await block('Оплата и «Пересчитать» закята', ZPAY, ZPGOT, ZPACT);
-  await block('Командировочные «+ Получил»', GETS, GGOT, GACT);
+  await block('Командировочные «+ Получено»', GETS, GGOT, GACT);
   await block('Настройки счетов', SETS, SETGOT, SETACT);
   await block('Разделы и сумма командировочных', SECTS, SECTGOT, SECTACT);
   await block('Первый запуск', FIRST, FIRSTGOT, SECTACT);
@@ -434,7 +434,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
