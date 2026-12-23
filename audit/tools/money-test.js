@@ -1,7 +1,7 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получил» командировочные — 2,
-// выключатели разделов и сумма командировочных — 13, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3, каждый на своём наборе записей;
+// выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -239,6 +239,7 @@ const SECT = x => ({ ...SEED, settings: { ...SEED.settings, ...x } });
 const BK = `$('bkOpen').click();await w(300);`, SW = id => `$('${id}').click();await w(500);`;
 const ALLOW = v => `${BK}$('taInput').value=${JSON.stringify(v)};$('taInput').dispatchEvent(new Event('input',{bubbles:true}));$('taForm').requestSubmit();await w(500);r.err=$('taErr').hidden?'':$('taErr').textContent;`;
 const OPENA = `state.editing='allow';render();await w(200);r.a=$('aInput').value;`;
+const EMPTYB = { items: [], debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW, wallets: { sber: { amount: 50000, at: NOW - 9 * 864e5 } } } };
 const SECTS = [
   ['оба выключены: лимит и долг себе те же, плашки «Долг себе на брокер» нет, кнопка «Лимит»', SECT({ showBroker: false, showZakat: false }),
     { inLimit: 5151.25, left: 24848.75, brokerOwed: 6685.18, plate: false, box: false, seg: 'Лимит' }, null],
@@ -262,14 +263,28 @@ const SECTS = [
   ['командировка идёт — «Командировки» не выключаются, об этом сообщение', TS([], []),
     { trips: null, segs: ['Расходы', 'Доходы', 'Командировка', 'Брокер', 'Сравнение'], toast: 'Командировка идёт — выключить можно после «Закончилась» на «Итогах»' }, BK + SW('swTrip')],
   ['без командировки — выключаются кнопкой', { items: [], debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW } },
-    { trips: false, segs: ['Расходы', 'Доходы', 'Брокер', 'Сравнение'], tpage: false, toast: 'Командировки выключены' }, BK + SW('swTrip')]
+    { trips: false, segs: ['Расходы', 'Доходы', 'Брокер', 'Сравнение'], tpage: false, toast: 'Командировки выключены' }, BK + SW('swTrip')],
+  // выключенный раздел исчезает целиком (Али, 23.12.2026): плитки, пустой «Брокерский счёт»; записи и суммы на месте
+  ['«Откладывать %» выключили, на «Брокерском счёте» пусто: счёт и плитки «Брокер», «Дивиденды» пропали', EMPTYB,
+    { show: [false, null], bhid: true, btiles: [], money: 50000, xto: 'sber' }, BK + SW('swBroker')],
+  ['… включили снова: счёт и плитки вернулись', EMPTYB,
+    { show: [true, null], bhid: false, btiles: ['broker', 'dividends'], money: 50000 }, BK + SW('swBroker') + SW('swBroker')],
+  // 50 000 − 9 000 на картах и 9 000 на брокерском: всего 50 000
+  ['… на счёте 9 000: счёт остаётся, «Всего денег» то же', { ...EMPTYB, items: [{ id: 'b1', type: 'transfer', from: 'sber', to: 'broker', amount: 9000, note: '', date: '2026-11-15', created: NOW - 5 * 864e5 }], settings: { ...EMPTYB.settings, wallets: { ...EMPTYB.settings.wallets, broker: { amount: 0, at: NOW - 9 * 864e5 } } } },
+    { show: [false, null], bhid: false, btiles: [], money: 50000, toast: '«Откладывать %» выключено. «Брокерский счёт» остаётся: на нём 9 000 ₽' }, BK + SW('swBroker')],
+  ['закят выключен: плитки «Закят» нет, прежняя запись «Закят» 1 000 в «Расходах» осталась', { ...EMPTYB, items: [{ id: 'z1', type: 'out', cat: 'zakat', amount: 1000, acc: 'sber', note: '', date: '2026-11-15', created: NOW - 5 * 864e5 }] },
+    { show: [null, false], ztile: false, out: 1000, money: 49000 }, BK + SW('swZakat')],
+  ['«Очистить всё» при выключенном «Откладывать %»: пустой «Брокерский счёт» не возвращается', { ...EMPTYB, settings: { ...EMPTYB.settings, showBroker: false, accounts: { hidden: ['broker'] } } },
+    { show: [false, null], bhid: true, btiles: [] }, BK + `$('wipeBtn').click();await w(700);$('wipeBtn').click();await w(900);`]
 ];
 const SECTACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), r=window.__r={};${a}r.toast=r.toast??($('toast').hidden?'':$('toast').querySelector('span')?.textContent);return 1`;
 const SECTGOT = `const r=window.__r||{}, s=state.settings, v=id=>$(id)._full??$(id).textContent, num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.');
   return {...r,inLimit:num(v('limitSpent')),left:num(v('total')),brokerOwed:brokerOwed(),plate:$('alerts').textContent.includes('Долг себе на брокер'),
     box:!$('brokerBox').parentElement.hidden,seg:document.querySelector('[data-svb="broker"]').textContent,zline:!$('zakatLine').hidden,
     years:(zset().years||[]).map(x=>x.amount),show:[s.showBroker??null,s.showZakat??null],allow:s.tripAllow??null,trips:s.showTrips??null,
-    segs:[...document.querySelectorAll('#statSeg [data-svb]')].filter(b=>!b.hidden).map(b=>b.textContent),tpage:!document.querySelector('[data-stat-page="trip"]').hidden,sfilter:!$('scopeFilter').hidden}`;
+    segs:[...document.querySelectorAll('#statSeg [data-svb]')].filter(b=>!b.hidden).map(b=>b.textContent),tpage:!document.querySelector('[data-stat-page="trip"]').hidden,sfilter:!$('scopeFilter').hidden,
+    bhid:accHidden('broker'),btiles:[...tilesOf('sep'),...tilesOf('in')].map(c=>c.id).filter(x=>x==='broker'||x==='dividends'),ztile:tilesOf('sep').some(c=>c.id==='zakat'),
+    money:num(v('moneyTotal')),out:num(v('allOut')),xto:(()=>{const d=document.createElement('div');d.innerHTML=xferForm();return d.querySelector('#xTo').value})()}`;
 
 // Первый запуск (23.12.2026): шаги видит только тот, у кого ничего нет и лимит — по умолчанию. [что проверяем, набор, что ждём, что нажать или null]
 const FSET = (q, v) => `{const e=document.querySelector('#fr ${q}');e.value='${v}';e.dispatchEvent(new Event('input',{bubbles:true}))}`, FTAP = q => `document.querySelector('#fr ${q}').click();await w(80);`, FNEXT = FTAP('.submit');
