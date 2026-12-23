@@ -1910,6 +1910,97 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
    of the system's colour inside it; the keyboard on a picked one — a thicker focus ring outside, so it is told from the ring of a plain one */
 @media (forced-colors:active){[aria-pressed="true"],.tabs [aria-selected="true"] .ico{outline:2px solid Highlight;outline-offset:-2px}
   [aria-pressed="true"]:focus-visible{outline-width:4px;outline-offset:2px}}
+/* first run (firstRun): six full-screen steps over the app and its windows, under the message (70) and the app's own keys (90) */
+#fr{position:fixed;inset:0;z-index:60;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(max(env(safe-area-inset-top,0px),var(--simulator-safe-top,0px)) + 14px) 16px calc(max(env(safe-area-inset-bottom,0px),var(--simulator-safe-bottom,0px)) + 16px);transition:opacity .35s ease,transform .35s ease}
+#fr.bye{opacity:0;transform:scale(1.03);pointer-events:none}
+#fr .fr-top{display:flex;align-items:center;gap:12px;min-height:44px;width:100%;max-width:440px;margin:0 auto}
+#fr .fr-back{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:20px;line-height:1;flex:none}
+#fr .fr-back[disabled]{visibility:hidden}
+#fr .fr-dots{flex:1;display:flex;justify-content:center;gap:6px}
+#fr .fr-dots i{width:22px;height:4px;border-radius:4px;background:var(--track);transition:background-color .25s}
+#fr .fr-dots i.on{background:var(--accent)}
+#fr .fr-end{width:36px;flex:none}
+/* 6px wider than what is in it: a field's focus ring isn't cut off at the sides */
+#fr .fr-body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;align-self:center;width:calc(100% + 12px);max-width:452px;padding:18px 6px 14px;display:flex;flex-direction:column;gap:14px}
+#fr .fr-body::-webkit-scrollbar{display:none}
+#fr .fr-body.in{animation:frIn .32s cubic-bezier(.2,.8,.2,1)}
+#fr .fr-body.back{animation:frBack .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes frIn{from{opacity:0;transform:translateX(28px)}}
+@keyframes frBack{from{opacity:0;transform:translateX(-28px)}}
+@media (prefers-reduced-motion:reduce){#fr .fr-body.in,#fr .fr-body.back{animation:none}}
+#fr h1{font-family:var(--f-body);font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+#fr .fr-sub{text-wrap:balance;margin:-6px 0 4px;color:var(--muted);font-size:15px;line-height:1.45}
+#fr .fr-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:6px 0 4px}
+#fr .fr-hero img{width:92px;height:92px;border-radius:22px;box-shadow:0 10px 30px rgb(0 0 0 / .5)}
+#fr .fr-hero .fr-sub{margin:0}
+#fr .fr-hero.mid{margin:auto 0}
+#fr .fr-step small{display:block;font-size:13px;color:var(--muted)}
+#fr .panel{gap:0;padding:4px 16px}
+#fr .fr-cap{padding:12px 0 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#fr .fr-step{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.35}
+#fr .fr-step svg{flex:none;width:36px;height:36px;padding:8px;border-radius:50%;background:var(--inset);fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#fr .fr-note{margin:0;font-size:13px;line-height:1.45;color:var(--muted)}
+#fr .panel>.fr-note{padding:10px 0 12px;border-top:1px solid var(--line)}
+#fr .fr-acc{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+#fr .fr-acc:first-child{border-top:0}
+#fr .fr-ic{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--inset);font-size:18px;font-weight:600}
+#fr .fr-ic.let{color:#111;font-size:16px}
+#fr .fr-acc input{min-width:0;min-height:44px;border:1px solid var(--field-line);border-radius:var(--r-md);background:var(--inset);color:var(--ink);padding:8px 12px;font-size:16px}
+#fr .fr-acc .nm{flex:1 1 0}
+#fr .fr-sum{position:relative;flex:0 0 116px}
+#fr .fr-sum input{width:100%;padding-right:28px;text-align:right}
+#fr .fr-sum span{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+#fr .fr-x{flex:none;width:28px;height:44px;margin-right:-8px;border:0;background:none;color:var(--muted);font-size:15px}
+#fr .fr-acc input::placeholder,#fr .amount input::placeholder{color:var(--muted);opacity:.75}
+#fr .fr-add{display:flex;flex-wrap:wrap;gap:8px}
+#fr .fr-add button,#fr .fr-q button{border:1px solid var(--field-line);background:transparent;color:var(--ink);border-radius:99px;min-height:40px;padding:6px 16px;font-size:14px;font-weight:500}
+#fr .fr-q{display:flex;gap:8px;flex-wrap:wrap}
+#fr .fr-q button[aria-pressed=true]{background:var(--accent-btn);border-color:var(--accent-btn);color:#fff}
+#fr .amount{position:relative;display:block}
+#fr .amount input{width:100%;min-height:68px;border:1px solid var(--field-line);border-radius:var(--r-lg);background:var(--surface);font-size:32px;font-weight:600;padding:10px 52px 10px 18px}
+#fr .amount span{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:26px;color:var(--muted)}
+#fr .fr-day{min-height:22px;margin:0;font-size:15px;color:var(--good-ink)}
+#fr .fr-sw{padding:12px 0;border-top:1px solid var(--line)}
+#fr .fr-sw:first-child{border-top:0}
+#fr .fr-sw .pswitch{min-height:36px;font-size:16px}
+#fr .fr-sw .pswitch[aria-checked=true] i{background:var(--accent-btn);border-color:var(--accent-btn)}
+#fr .fr-sw p{margin:2px 64px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
+#fr .fr-pct{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px}
+#fr .fr-pct input{width:72px;min-height:44px;border:1px solid var(--field-line);border-radius:var(--r-md);background:var(--inset);padding:8px 12px;font-size:16px;text-align:center}
+#fr .fr-foot{position:relative;padding-top:8px;width:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:4px}
+#fr .fr-foot::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:22px;background:linear-gradient(to top,var(--bg),transparent);pointer-events:none}
+#fr .fr-foot .submit{width:100%;min-height:52px}
+#fr .fr-alt{border:0;background:none;color:var(--ink);min-height:44px;font-size:15px;font-weight:500}
+#fr .fr-alt:empty{display:none}
+#fr .err{margin:0;color:var(--bad);font-size:14px;text-align:center}
+#fr .fr-cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 2px}
+#fr .fr-cat{border:0;background:none;padding:4px 0;min-height:76px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;line-height:1.2;text-align:center;color:var(--muted);transition:color .15s}
+#fr .fr-cat i{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:22px;background:var(--inset);border:1px solid var(--line);transition:background-color .15s,border-color .15s}
+#fr .fr-cat i span{filter:grayscale(1);opacity:.45;transition:filter .15s,opacity .15s}
+#fr .fr-cat[aria-pressed=true]{color:var(--ink)}
+#fr .fr-cat[aria-pressed=true] i{background:color-mix(in srgb,var(--c) 24%,transparent);border-color:color-mix(in srgb,var(--c) 60%,transparent)}
+#fr .fr-cat[aria-pressed=true] i span{filter:none;opacity:1}
+#fr .fr-cat[aria-pressed=true] i::after{content:'✓';position:absolute;right:-4px;top:-4px;width:18px;height:18px;border-radius:50%;background:var(--accent-btn);color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;border:2px solid var(--bg);box-sizing:content-box}
+@media(max-width:359px){#fr .fr-cat{font-size:11px;letter-spacing:-.02em}}
+#fr .fr-why div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.4}
+#fr .fr-why div:first-child,#fr .fr-ex>:first-child{border-top:0}
+#fr .fr-why b{font-weight:600;color:var(--muted)}
+#fr .fr-ex{margin-top:-2px}
+@media(max-width:359px),(max-height:620px){#fr .fr-why div{display:block;padding:8px 0;font-size:14px;line-height:1.35}#fr .fr-why b::after{content:': '}}
+#fr .fr-ex h2{margin:0;padding:12px 0 2px;font:600 16px/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--ink)}
+#fr .fr-ex p{margin:0;padding:0 0 10px;font-size:14px;line-height:1.4;color:var(--muted)}
+#fr .fr-exr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+#fr .fr-exr span:nth-last-child(2){flex:1}#fr .fr-exr b{font-weight:600;white-space:nowrap}
+#fr .fr-exr .fr-ic{width:30px;height:30px;font-size:15px;background:color-mix(in srgb,var(--c) 24%,transparent)}
+#fr .fr-exr .ok{color:var(--good-ink)}
+#fr .fr-exr s{color:var(--muted);font-weight:400;margin-right:6px}
+/* the app's own keys are up: the steps end over them; a low screen gives the button's room to the fields */
+html.pad-open #fr{padding-bottom:calc(var(--pad-h,0px) + 10px)}
+html.pad-open #fr .fr-alt{display:none}
+@media(max-height:700px){html.pad-open #fr .fr-foot{display:none}}
+/* a message while the steps are open: under their top bar, not over the buttons */
+body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--simulator-safe-top,0px)) + 66px);bottom:auto!important}
+@media(max-width:359px){#fr .panel{padding-inline:12px}#fr .fr-acc{gap:6px}#fr .fr-acc .fr-ic{width:28px;height:28px;font-size:14px}#fr .fr-acc input{padding-inline:8px}#fr .fr-acc .fr-sum{flex-basis:98px}#fr .fr-sum input{padding-right:24px}#fr .fr-sum span{right:9px}}
 </style>
 </head>
 <body>
@@ -2214,7 +2305,7 @@ const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
 const CAT0=Object.fromEntries(CATS.map(c=>[c.id,c.name])), ICON0={...ICON};
 const GH0={daily:'Повседневные',sep:'Отдельно',in:'Доходы по источникам',trip:'Траты в командировке'}, GH={...GH0};
 /* the icons to pick from (categories and accounts): only these are kept — nothing typed by hand gets into the page */
-const ICONS=[...new Set([...Object.values(ICON0),'🚗','🚆','✈️','🚲','🅿️','🍔','🍕','☕','🍰','🥩','🍎','🛍️','👟','💄','💇','🏋️','⚽','🎮','🎬','🎵','📚','✏️','💻','🔌','💡','🔧','🏠','🛋️','🧺','🐾','👶','🎂','💐','🕌','📿','❤️','🏥','🦷','💳','🏦','💵','💶','🪙','💎','🏷️','📦','🧾','🎯','⭐','🔥','🌿','☀️'])];
+const ICONS=[...new Set([...Object.values(ICON0),'🚗','🚆','✈️','🚲','🅿️','🍔','🍕','☕','🍰','🥩','🍎','🛍️','👟','💄','💇','🏋️','⚽','🎮','🎬','🎵','📚','✏️','💻','🔌','💡','🔧','🏠','🛋️','🧺','🐾','🐱','👶','🎂','💐','🕌','📿','❤️','🏥','🦷','💳','🏦','💵','💶','🪙','💎','🏷️','📦','🧾','🎯','⭐','🔥','🌿','☀️'])];
 let catSig=null;
 /* his own tiles («+ Добавить категорию», owner, 04.12.2026): settings.cats.added [{id,name,g,ic}]. One is never taken off the list, only
    hidden — a record keeps its category. It counts as its group does: daily and «Отдельно» in the limit (as «Семья»), «in» — 10 % to the broker */
@@ -2237,10 +2328,13 @@ const catHidden=id=>(state.settings.cats?.hidden||[]).includes(id);
 const canHide=c=>!!c&&!c.custom&&!c.auto&&!CAT_NOHIDE.includes(c.id);
 /* a group's tiles in his order (settings.cats.order {g:[ids]}, held and moved on the tiles), the rest after them in the app's own;
    all: the hidden ones too («Категории») */
+/* a set made at the first run (cats.set): a section switched off takes its tiles away, switched on brings them back; «Закят» picked as a
+   tile there (keep) stays; the tile of a savings account goes with the account. The owner's own set never changes by itself */
+const secOff=id=>{const s=state.settings, c=s.cats;return !!c?.set&&(id==='broker'||id==='dividends'?s.showBroker===false:id==='zakat'?s.showZakat===false&&!(Array.isArray(c.keep)&&c.keep.includes('zakat')):id==='invest'&&accHidden('piggy'))};
 function tilesOf(g,all){
   const base=g==='sep'?[...SEP_ORDER.map(id=>CAT[id]),...CATS.filter(c=>c.g==='sep'&&c.own)]:CATS.filter(c=>c.g===g&&!c.auto).sort((a,b)=>byRank(a.id,b.id));
   const o=state.settings.cats?.order?.[g]||[], at=c=>{const n=o.indexOf(c.id);return n<0?1e3+base.indexOf(c):n};
-  return base.filter(c=>all||!catHidden(c.id)).sort((a,b)=>at(a)-at(b));
+  return base.filter(c=>!secOff(c.id)&&(all||!catHidden(c.id))).sort((a,b)=>at(a)-at(b));
 }
 /* an alert as on the iPhone: a title, a line, the buttons side by side (the red one deletes); resolves with the number of the one pressed */
 function iAlert(host,t,msg,btns){return new Promise(ok=>{const d=document.createElement('div');d.className='ialert';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
@@ -2611,6 +2705,7 @@ function initStore(){
     /* data it can't put right (a damaged value) — the screen is still drawn */
     if(!migrated){migrated=true;try{migrate()}catch(e){console.error(e)}}
     outer?keepOuter():render();
+    frSync();
     if(ed||ud&&outer){toast(rg?REGEN+(ud?' — отменить уже нельзя':''):'Запись удалена в другой вкладке');if(ed)listFocus()}
     else if(ud)toastOff()});
   function migrate(){
@@ -3886,7 +3981,7 @@ function catSetHtml(){
   /* a deleted tile (owner, 05.12.2026): no group of its own — at the end of its own group, grey, «удалена»; tapped, it can come back */
   const gs=Object.keys(GH0).map(g=>{const sh=g==='trip'?[...tilesOf(g),CAT.t_allow]:tilesOf(g), l=[...sh,...tilesOf(g,1).filter(c=>catHidden(c.id))], on=o.includes(g);
     return `<div class="accg${on?' open':''}"><button type="button" class="accg-h" data-accg="${g}" aria-expanded="${on}"><span>${esc(GH[g])}</span><small>${sh.length}</small><b aria-hidden="true">›</b></button>
-      <div class="accg-b"><div><button type="button" class="accr add" data-cated="g:${g}">✎ Название раздела</button><button type="button" class="accr add" data-cated="n:${g}">+ Добавить категорию</button>${l.map(c=>{const hid=catHidden(c.id);return `<button type="button" class="accr${hid?' off':''}" data-cated="${c.id}" aria-label="${esc(c.name)}${hid?', удалена':''}: изменить"><b class="cic" aria-hidden="true">${ICON[c.id]}</b><span>${esc(c.name)}${c.name!==CAT0[c.id]?`<small>было «${esc(CAT0[c.id])}»</small>`:''}${hid?'<small>удалена · нажмите, чтобы вернуть</small>':''}</span>${hid||c.id==='t_allow'?'':RH}</button>`}).join('')}</div></div></div>`}).join('');
+      <div class="accg-b"><div><button type="button" class="accr add" data-cated="g:${g}">✎ Название раздела</button><button type="button" class="accr add" data-cated="n:${g}">+ Добавить категорию</button>${l.map(c=>{const hid=catHidden(c.id);return `<button type="button" class="accr${hid?' off':''}" data-cated="${c.id}" aria-label="${esc(c.name)}${hid?', удалена':''}: изменить"><b class="cic" aria-hidden="true">${ICON[c.id]}</b><span>${esc(c.name)}${c.name!==CAT0[c.id]&&!state.settings.cats?.set?`<small>было «${esc(CAT0[c.id])}»</small>`:''}${hid?'<small>удалена · нажмите, чтобы вернуть</small>':''}</span>${hid||c.id==='t_allow'?'':RH}</button>`}).join('')}</div></div></div>`}).join('');
   return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="asT"><div class="sheet-bg" data-wclose></div><div class="wallet-edit accset"><div class="dp-head"><div class="dp-t"><b id="asT" tabindex="-1">Категории</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div>${gs}<div class="row"><button class="primary" type="button" data-wclose>Готово</button></div></div></div>`;
 }
 /* the icons to pick: one pressed; with none — for an account, which may go without */
@@ -3963,7 +4058,7 @@ function accEdHtml(){
   const gn=ACC_G.find(x=>x[0]===g), name=e.name??(w?w.name:''), hid=w&&accHidden(w.id), ic=e.ic??(w?.ic||'');
   const sw=ACC_COLORS.map(c=>`<button type="button" data-acccol="${c}" style="background:${c}" aria-pressed="${c===col}" aria-label="Цвет ${c}"></button>`).join('');
   const grp=!base?`<p class="accl">Группа</p><div class="accseg" role="group" aria-label="Группа">${ACC_G.map(([k,h])=>`<button type="button" data-accgrp="${k}" aria-pressed="${k===g}">${h}</button>`).join('')}</div>`:'';
-  const dz=!w?'':w.fixed?`<p>${w.id==='broker'?'Этот счёт нельзя скрыть: на него идут 10 % с дохода.':'Этот счёт нельзя скрыть: на него идут записи «Копильник».'}</p>`
+  const dz=!w?'':w.fixed&&!hid?`<p>${w.id==='broker'?`Этот счёт нельзя скрыть: на него идут ${pctT(brokerPctOf())} с дохода.`:`Этот счёт нельзя скрыть: на него идут записи «${esc(CAT.invest.name)}».`}</p>`
     :`<div class="accdz"><button type="button" class="linkbtn" id="aeHide">${hid?'Вернуть в списки':'Скрыть счёт'}</button>${w.custom?'<button type="button" class="linkbtn del" id="aeDel">Удалить</button>':''}</div><p>${w.custom?'Удалить можно счёт, на котором не было ни записей, ни денег. ':''}Скрытый счёт пропадает из списков, его записи остаются.</p>`;
   return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="aeT"><div class="sheet-bg" data-accback></div><form class="wallet-edit accset" id="aeForm" novalidate><div class="dp-head"><div class="dp-t"><b id="aeT" tabindex="-1">${w?`Счёт «${w.name}»`:'Новый счёт · '+gn[1].toLowerCase()}</b></div><button type="button" class="dp-x" data-accback aria-label="Назад">✕</button></div>
     <p class="accl">Название</p><input id="aeName" maxlength="24" autocomplete="off" placeholder="${base?base.name:'Например, Альфа'}" value="${esc(name)}" aria-label="Название" aria-describedby="aeErr">${base?`<p>Пусто — вернётся «${base.name}».</p>`:''}
@@ -5339,7 +5434,7 @@ function renderCompare(){
   const dn=now.getDate(), dm=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), going=(A===cur||B===cur)&&dn<dm?`<p class="cmp-note">${esc(mFull(cur).split(' ')[0])} ещё идёт: прошло ${dn} ${plural(dn,'день','дня','дней')} из ${dm}</p>`:'';
   $('cmp').innerHTML=going+`<div class="cmp"><div class="cmp-head"><span>Категория</span><span>${esc(cap(hd(A)))}</span><span>${esc(cap(hd(B)))}</span><span>Разница</span></div>
     ${row('Траты в&nbsp;лимит',a.lim,b.lim,'out','t')}${cats(a.limBy,b.limBy,inLim)}
-    ${Math.abs(sumOf(a.sepBy))>=0.005||Math.abs(sumOf(b.sepBy))>=0.005?row('Отдельно',sumOf(a.sepBy),sumOf(b.sepBy),'save','t')+cats(a.sepBy,b.sepBy,c=>!inLim(c)):''}
+    ${Math.abs(sumOf(a.sepBy))>=0.005||Math.abs(sumOf(b.sepBy))>=0.005?row(esc(GH.sep),sumOf(a.sepBy),sumOf(b.sepBy),'save','t')+cats(a.sepBy,b.sepBy,c=>!inLim(c)):''}
     ${row('Доходы',a.inc,b.inc,'in','t')}${cats(a.incBy,b.incBy)}
     ${row('На брокер',a.broker,b.broker,'save','t')}
 
@@ -6546,8 +6641,10 @@ $('brokenDlBtn').onclick=brokenDl;
 const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();dlgSync()})};
 $('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=t.defaultValue=vIn(tripAllow());$('taErr').hidden=true;$('bkModal').hidden=false;dlgSync()};
 /* turned on again: the % counts from now — what came in while it was off doesn't become a «долг себе» (owner, 09.12.2026) */
-$('swBroker').onclick=async()=>{const s=state.settings, on=s.showBroker===false, prev={showBroker:s.showBroker,brokerOwed:s.brokerOwed};
-  if(await saveSettings(on?{showBroker:true,brokerOwed:(t=>({amount:0,at:t,since:t}))(Date.now())}:{showBroker:false}))
+$('swBroker').onclick=async()=>{const s=state.settings, on=s.showBroker===false, prev={showBroker:s.showBroker,brokerOwed:s.brokerOwed}, a=s.accounts;
+  /* its account, hidden at the first run, comes back with it */
+  const back=on&&accHidden('broker')?{accounts:{...a,hidden:a.hidden.filter(x=>x!=='broker')}}:{};if(back.accounts)prev.accounts=a;
+  if(await saveSettings(on?{showBroker:true,...back,brokerOwed:(t=>({amount:0,at:t,since:t}))(Date.now())}:{showBroker:false}))
     toast(on?'«Откладывать %» включено — считается с сегодняшнего дня':'«Откладывать %» выключено',()=>saveSettings(prev))};
 /* off even with a sum unpaid: the person's choice (owner, 09.12.2026); on again — the years missed are counted at once */
 $('swZakat').onclick=async()=>{const s=state.settings, on=s.showZakat===false, prev={showZakat:s.showZakat};
@@ -6571,9 +6668,10 @@ $('wipeBtn').onclick=async()=>{
   wipeReset();b.disabled=true;b.textContent='Очищаю…';
   const st=state.settings, keep={};
   for(const k of Object.keys(st)) if(/^seed|^limitSet$|^limitDefault$|^brokerPctHist$|^show[A-Z]|^tripAllow$/.test(k)) keep[k]=st[k];
-  const next={...keep,budget:st.budget===undefined?DEFAULT_LIMIT:st.budget,limitSet:true,...(st.budget===undefined?{limitDefault:true}:{}),brokerPct:st.brokerPct||10};
+  /* set up by the first run: the steps come again, as on a new phone (else the app's first owner's tiles would show) */
+  const next=st.cats?.set?{budget:DEFAULT_LIMIT,limitSet:true,limitDefault:true}:{...keep,budget:st.budget===undefined?DEFAULT_LIMIT:st.budget,limitSet:true,...(st.budget===undefined?{limitDefault:true}:{}),brokerPct:st.brokerPct||10};
   state.editing=null;state.recon=null;state.xferOpen=false;
-  try{await store.clearAll(next);toast('Всё очищено: записи, долги, остатки счетов и закят удалены')}
+  try{await store.clearAll(next);toast('Всё очищено: записи, долги, остатки счетов и закят удалены');if(frNeed()){closeBk();firstRun()}}
   catch(e){toast(e?.code==='quota_exceeded'?saveErr(e):'Не получилось очистить. Попробуйте ещё раз.')}
   b.disabled=false;b.textContent='Очистить всё';
 };
@@ -6633,7 +6731,7 @@ function normBackup(d){
     set(a,'names',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>isB(k)&&accName(x)).map(([k,x])=>[k,accName(x)])));
     set(a,'colors',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>isB(k)&&ACC_COLORS.includes(x))));
     set(a,'custom',c=>list(c,w).filter(accOk).map(x=>({id:x.id,name:accName(x.name),g:x.g,color:x.color})));
-    set(a,'hidden',h=>list(h,w).filter(x=>typeof x==='string'&&x!=='broker'&&x!=='piggy'));
+    set(a,'hidden',h=>list(h,w).filter(x=>typeof x==='string'&&(st.cats?.set||x!=='broker'&&x!=='piggy')));
     set(a,'order',o=>list(o,w).filter(x=>typeof x==='string'));
     set(a,'icons',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>(isB(k)||/^a[0-9a-z]{4,16}$/.test(k))&&ICONS.includes(x))));
     return a});
@@ -6775,7 +6873,121 @@ let view0=null;try{view0=JSON.parse(sessionStorage.getItem(VIEW_K));sessionStora
 if(view0?.tab!==state.tab) view0=null;
 else if(state.tab!=='ledger'&&Number.isInteger(view0.y)&&Number.isInteger(view0.m)&&view0.m>=0&&view0.m<12&&view0.y*12+view0.m<=now.getFullYear()*12+now.getMonth())
   Object.assign(state,{y:view0.y,m:view0.m,scopeFilter:view0.sf||'',accFilter:view0.af||null,statView:view0.sv,cmpA:view0.a,cmpB:view0.b});
+/* the starting set of a new person: built-in tiles under plain names, and tiles added the way his own are (settings.cats.added). Nothing is ticked: the person picks */
+const NEW_CATS=[
+  {id:'grocery',g:'daily',name:'Продукты',ic:'🛒'},{id:'lunch',g:'daily',name:'Кафе и доставка',ic:'🍽️'},{id:'ufast',g:'daily',name:'Фастфуд',ic:'🍔'},{id:'snack',g:'daily',name:'Сушняк',ic:'🥤'},
+  {id:'taxi',g:'daily',name:'Такси',ic:'🚕'},{id:'fuel',g:'daily',name:'Машина',ic:'🚗'},{id:'subs',g:'daily',name:'Связь и подписки',ic:'📱'},{id:'wb',g:'daily',name:'Маркетплейсы',ic:'🛍️'},
+  {id:'clothing',g:'daily',name:'Одежда',ic:'👕'},{id:'uhouse',g:'daily',name:'Для дома',ic:'🧺'},{id:'health',g:'daily',name:'Здоровье и уход',ic:'💊'},{id:'usport',g:'daily',name:'Спорт',ic:'🏋️'},
+  {id:'leisure',g:'daily',name:'Развлечения',ic:'🎉'},{id:'ugifts',g:'daily',name:'Подарки',ic:'🎂'},{id:'upets',g:'daily',name:'Питомцы',ic:'🐱'},{id:'fine',g:'daily',name:'Штрафы',ic:'🚨'},
+  {id:'uonce',g:'sep',name:'Разовая покупка',ic:'📦'},{id:'urent',g:'sep',name:'Жильё и ЖКХ',ic:'🏠'},{id:'sadaqa',g:'sep',name:'Садака',ic:'🤲'},{id:'zakat',g:'sep',name:'Закят',ic:'🌙'},{id:'family',g:'sep',name:'Помощь родным',ic:'❤️'}];
+/* the tiles added, in the order that gives each its colour (applyCats: the first is p1, the second p2…) */
+const NEW_ADD=['uhouse','urent','upets','usport','ugifts','uonce','usold','ubenefit','ufast'];
+const newCol=id=>CAT0[id]&&!CAT[id]?.own?CAT[id].c:'p'+(NEW_ADD.indexOf(id)%9+1);
+/* what of it goes to the settings. keep: Закят picked as a tile stays with its section off */
+function newCats(on,save){
+  const base=NEW_CATS.filter(c=>c.id[0]!=='u'), inc=[{id:'ubenefit',name:'Пособия',g:'in',ic:'🧾'},{id:'usold',name:'Продажа вещей',g:'in',ic:'🏷️'}];
+  return {set:1,keep:on.has('zakat')?['zakat']:[],added:NEW_ADD.map(id=>[...NEW_CATS,...inc].find(c=>c.id===id)).map(c=>({id:c.id,name:c.name,g:c.g,ic:c.ic})),
+    names:{...Object.fromEntries(base.map(c=>[c.id,c.name])),bus:'Транспорт',bonus:'Премия',...(save?{invest:save}:{})},
+    icons:Object.fromEntries(base.map(c=>[c.id,c.ic])),groups:{sep:'Отдельные платежи',in:'Доходы'},
+    hidden:[...NEW_CATS.filter(c=>!on.has(c.id)&&c.id!=='zakat').map(c=>c.id),'bus','interest'],
+    order:{daily:[...NEW_CATS.filter(c=>c.g==='daily').map(c=>c.id),'bus','other'],sep:[...NEW_CATS.filter(c=>c.g==='sep').map(c=>c.id),'invest','broker'],in:['salary','side','stipend','bonus','ubenefit','gift','interest','usold','dividends','in_other']}};
+}
+/* First run (owner, 23.12.2026): six full-screen steps for somebody with nothing saved — what the app is, accounts, the month's limit,
+   everyday spending, separate payments, the sections. Fresh: no records, no debts, nothing of the person's own in the settings, the limit
+   still the app's default — the default is saved on the very first opening (migrate), so a run left halfway comes again next time.
+   Whoever has records, or a limit of their own after «Очистить всё», never sees it. Not shown where nothing can be kept, or while there
+   is something to bring back (damaged text, the data a copy replaced) */
+const frFresh=()=>{const s=state.settings;return !state.items.length&&!state.debts.length&&s.limitDefault===true&&!['cats','accounts','wallets','zakat','tripStart','tripBegun','brokerOwed'].some(k=>s[k])};
+const frNeed=()=>frFresh()&&!store.status&&!store.broken().length&&!store.prevInfo();
+/* how it is open: from its icon — no hint; in a phone's browser — how to put it on the home screen */
+const frWhere=()=>navigator.standalone||matchMedia('(display-mode: standalone)').matches?'':IOS?'ios':/Android/.test(navigator.userAgent)?'android':'';
+/* the data are no longer fresh (saved here, a copy loaded, another open copy of the app): the steps go */
+let frEl=null;
+const frBye=()=>{const b=frEl;if(!b)return;frEl=null;document.activeElement?.blur?.();document.querySelector('.app').inert=false;b.classList.add('bye');setTimeout(()=>b.remove(),380)};
+const frSync=()=>{if(frEl&&!frFresh())frBye()};
+function firstRun(){
+  if(frEl)return;
+  const box=document.createElement('div');box.id='fr';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Первый запуск');
+  box.innerHTML='<div class="fr-top"><button type="button" class="fr-back" aria-label="Назад">‹</button><div class="fr-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="fr-end"></span></div><div class="fr-body"></div><div class="fr-foot"><p class="err" role="alert" hidden></p><button type="button" class="submit"></button><button type="button" class="fr-alt"></button></div>';
+  document.body.appendChild(box);frEl=box;document.querySelector('.app').inert=true;
+  const q=s=>box.querySelector(s), body=q('.fr-body'), next=q('.submit'), alt=q('.fr-alt'), err=q('.err'), say=t=>{err.textContent=t;err.hidden=!t};
+  const F={step:0,acc:[{k:'cash',name:'Наличные',sum:''},{k:'card',name:'',sum:''}],lim:'',sw:{broker:false,zakat:false,trip:false},pct:'10',cats:new Set()};
+  const COL=[ACC_COLORS[0],ACC_COLORS[2],ACC_COLORS[1],ACC_COLORS[5],ACC_COLORS[6],ACC_COLORS[4]];
+  const val=s=>String(s).trim()?parseNum(s):0;
+  const ex=(ic,c,t,v,k)=>`<div class="fr-exr"${c?` style="--c:var(--${c})"`:''}>${ic?`<span class="fr-ic">${ic}</span>`:''}<span>${t}</span><b class="${k||''}">${v}</b></div>`;
+  const tiles=(g,h,sub,hint)=>{body.innerHTML=`<h1>${h}</h1><p class="fr-sub">${sub}</p><div class="fr-cats">${NEW_CATS.filter(c=>c.g===g).map(c=>`<button type="button" class="fr-cat" style="--c:var(--${newCol(c.id)})" aria-pressed="${F.cats.has(c.id)}" data-c="${c.id}"><i><span>${c.ic}</span></i>${esc(c.name).replace('Маркетп','Маркет&shy;п')}</button>`).join('')}</div><section class="panel fr-ex">${hint(val(F.lim))}</section>`;
+    body.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const k=b.dataset.c, on=!F.cats.has(k);on?F.cats.add(k):F.cats.delete(k);b.setAttribute('aria-pressed',on);say('');if(k==='zakat')F.sw.zakat=on});
+    next.disabled=false;next.textContent='Дальше';alt.textContent=''};
+  const steps=[
+    ()=>{const w=frWhere(), st=(p,t,n)=>`<div class="fr-step"><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg><span>${t}${n?`<small>${n}</small>`:''}</span></div>`,
+        PLUS='<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/>', PHONE='<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M11 18.5h2"/>';
+      body.innerHTML=`<div class="fr-hero${w?'':' mid'}"><img src="icon-tree-192.png" alt=""><h1>Мои расходы</h1><p class="fr-sub">Без регистрации. Записи хранятся только на этом ${w||matchMedia('(pointer:coarse)').matches?'телефоне':'компьютере'}.</p></div>`
+      +(w==='ios'?`<section class="panel"><div class="fr-cap">Сначала — на экран «Домой»</div>
+      ${st('<path d="M12 15V3.5M8 7l4-3.8L16 7M7 11H5.5v9.5h13V11H17"/>','Нажмите «Поделиться» в Safari','Не видно — кнопка в меню «•••»')}${st(PLUS,'Выберите «На экран „Домой“»')}${st(PHONE,'Откройте приложение с нового значка')}
+      <p class="fr-note">Начинать лучше сразу там: записи из Safari на новый значок не переходят, и Safari может их удалить, если долго не заходить.</p></section>`
+      :w?`<section class="panel"><div class="fr-cap">Сначала — на главный экран</div>
+      ${st('<path stroke-width="3.6" d="M12 5h.01M12 12h.01M12 19h.01"/>','Откройте меню браузера','Три точки в углу')}${st(PLUS,'Выберите «Добавить на главный экран»')}${st(PHONE,'Откройте приложение с нового значка')}
+      <p class="fr-note">Так оно открывается сразу, без браузера.</p></section>`:'');
+      next.textContent=w?'Начать без значка':'Начать';next.disabled=false;alt.textContent='У меня есть копия'},
+    ()=>{const draw=()=>{let c=0;body.innerHTML=`<h1>Где у вас деньги?</h1><p class="fr-sub">Впишите, сколько там сейчас. Можно и потом.</p>
+      <section class="panel">${F.acc.map((a,n)=>{const card=a.k==='card', l=card?(a.name.trim()[0]||'').toUpperCase():'', col=card?COL[c++%COL.length]:'';
+        return `<div class="fr-acc"><span class="fr-ic${l?' let':''}"${l?` style="background:${col}"`:''}>${l?esc(l):{cash:'💵',card:'💳',save:'🪙'}[a.k]}</span><input class="nm" maxlength="24" autocomplete="off" spellcheck="false" data-n="${n}" value="${esc(a.name)}" placeholder="${card?'Банк':'Название'}" aria-label="Название счёта"><label class="fr-sum"><input class="num" inputmode="decimal" autocomplete="off" data-s="${n}" value="${esc(a.sum)}" placeholder="0" aria-label="Сколько сейчас"><span>₽</span></label><button type="button" class="fr-x" data-x="${n}" aria-label="Убрать счёт">✕</button></div>`}).join('')||'<p class="fr-note" style="border:0">Добавьте хотя бы один счёт.</p>'}</section>
+      <div class="fr-add"><button type="button" data-add="card">+ Карта</button>${F.acc.some(a=>a.k==='cash')?'':'<button type="button" data-add="cash">+ Наличные</button>'}${F.acc.some(a=>a.k==='save')?'':'<button type="button" data-add="save">+ Накопления</button>'}</div>`;
+      body.querySelectorAll('[data-n]').forEach(i=>{i.oninput=()=>{F.acc[i.dataset.n].name=i.value;say('');const a=F.acc[i.dataset.n];if(a.k!=='card')return;const b=i.previousElementSibling, l=(i.value.trim()[0]||'').toUpperCase();b.textContent=l||'💳';b.classList.toggle('let',!!l);b.style.background=l?COL[F.acc.filter(x=>x.k==='card').indexOf(a)%COL.length]:''}});
+      body.querySelectorAll('[data-s]').forEach(i=>i.oninput=()=>{F.acc[i.dataset.s].sum=i.value;say('')});
+      body.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{F.acc.splice(+b.dataset.x,1);say('');draw()});
+      body.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const k=b.dataset.add;F.acc.push({k,name:{cash:'Наличные',save:'Накопления',card:''}[k],sum:''});draw();if(k==='card')[...body.querySelectorAll('.nm')].pop().focus()});
+      next.disabled=!F.acc.length};draw();next.textContent='Дальше';alt.textContent=''},
+    ()=>{body.innerHTML=`<h1>Лимит на месяц</h1>
+      <section class="panel fr-why"><div><b>Что это</b><span>Сколько вы готовы тратить за месяц на еду, дорогу, одежду. Без жилья и крупных покупок: они отдельно.</span></div><div><b>Зачем</b><span>Видно, сколько ещё можно потратить и сколько это в день.</span></div><div><b>Когда</b><span>Каждый месяц заново, с 1-го числа. Поменять можно в любой день.</span></div></section>
+      <label class="amount"><input id="frLim" class="num" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(F.lim)}" aria-label="Лимит на месяц"><span>₽</span></label>
+      <p class="fr-day" aria-live="polite"></p><div class="fr-q">${[10000,20000,30000,50000].map(v=>`<button type="button" data-v="${v}">${fmt0.format(v)}</button>`).join('')}</div>`;
+      const i=body.querySelector('#frLim'), up=()=>{F.lim=i.value;say('');const v=val(i.value), ok=v>0;next.disabled=!ok;const d=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();body.querySelector('.fr-day').textContent=ok?`Это около ${money(Math.floor(v/d))} в день`:'';body.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===v))};
+      i.oninput=up;body.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{i.value=fmt0.format(+b.dataset.v).replace(/\s/g,' ');up()});up();next.textContent='Дальше';alt.textContent='Без лимита'},
+    ()=>tiles('daily','Повседневные траты','Отметьте, на что обычно тратите. Свои категории можно добавить потом.',l=>l>500
+      ?`<h2>Эти траты входят в лимит</h2><p>Каждая покупка его уменьшает. Например:</p>${ex('🛒','p3','Купили продукты','−'+money(500))}${ex('','','Осталось из лимита',`<s>${fmt0.format(l)}</s>${money(l-500)}`,'ok')}`
+      :`<h2>Эти траты входят в лимит</h2><p>Сейчас вы его не задали. Зададите потом, и каждая такая покупка будет его уменьшать.</p>`),
+    ()=>tiles('sep','Отдельные платежи','То, что бывает не каждый день: крупная покупка, жильё, помощь. Можно ничего не отмечать.',l=>l>0
+      ?`<h2>Эти траты в лимит не входят</h2><p>Их видно отдельной строкой, а лимит остаётся на обычную жизнь. Например:</p>${ex('📦','p6','Купили телефон','−'+money(15000))}${ex('','','Осталось из лимита',money(l)+', как было','ok')}`
+      :`<h2>Эти траты в лимит не входят</h2><p>Они всегда считаются отдельно от повседневных, чтобы было видно, сколько уходит на обычную жизнь.</p>`),
+    ()=>{const R=[['broker','Откладывать часть дохода','Подскажет, сколько отложить с каждого дохода'],['zakat','Закят','Посчитает срок и сумму'],['trip','Командировки','Деньги на поездку — отдельно от личных']];
+      const draw=()=>{body.innerHTML=`<h1>Что ещё нужно?</h1><p class="fr-sub">Не нужно — оставьте выключенным, лишнего на экране не будет.</p>
+      <section class="panel">${R.map(([k,t,d])=>`<div class="fr-sw"><button type="button" class="pswitch" role="switch" aria-checked="${F.sw[k]}" data-k="${k}"><span>${t}</span><i aria-hidden="true"></i></button><p>${d}</p>${k==='broker'&&F.sw.broker?`<label class="fr-pct">Сколько <input class="num" inputmode="decimal" id="frPct" value="${esc(F.pct)}" aria-label="Процент с дохода"> % с дохода</label>`:''}</div>`).join('')}</section>
+      <p class="fr-note">Включить можно и потом: «Деньги» → «Настройки».</p>`;
+      body.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{F.sw[b.dataset.k]=!F.sw[b.dataset.k];b.setAttribute('aria-checked',F.sw[b.dataset.k]);if(b.dataset.k==='broker')setTimeout(draw,200)});
+      const p=body.querySelector('#frPct');if(p)p.oninput=()=>{F.pct=p.value;say('')}};draw();next.disabled=false;next.textContent='Готово';alt.textContent=''}
+  ];
+  const go=(n,back)=>{F.step=n;say('');body.classList.remove('in','back');void body.offsetWidth;steps[n]();body.classList.add(back?'back':'in');body.scrollTop=0;q('.fr-back').disabled=!n;box.querySelectorAll('.fr-dots i').forEach((d,i)=>d.classList.toggle('on',i<=n))};
+  q('.fr-back').onclick=()=>go(F.step-1,true);
+  alt.onclick=()=>{if(F.step===0){$('restoreFile').click();return}if(F.step===2){F.lim='';go(3)}};
+  /* Enter (and «Готово» of the letters) goes on to the next field, from the last one the keyboard goes down */
+  body.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.tagName!=='INPUT')return;e.preventDefault();const l=[...body.querySelectorAll('input')], n=l[l.indexOf(e.target)+1];n?n.focus():e.target.blur()});
+  next.onclick=()=>{
+    if(F.step===1){const nm=F.acc.map(a=>accName(a.name).toLowerCase());
+      if(nm.some(n=>!n)){say('Впишите название банка или уберите строку');return}
+      if(new Set(nm).size<nm.length){say('Два счёта с одинаковым названием');return}
+      if(F.acc.some(a=>!(val(a.sum)>=0))){say('Проверьте сумму: только цифры');return}}
+    if(F.step===5&&F.sw.broker&&!(val(F.pct)>0&&val(F.pct)<=100)){say('Процент — от 1 до 100');return}
+    if(F.step===3&&!NEW_CATS.some(c=>c.g==='daily'&&F.cats.has(c.id))){say('Отметьте хотя бы одну трату');return}
+    if(F.step<5) return go(F.step+1);
+    finish()};
+  async function finish(){
+    const at=Date.now(), day=iso(new Date()), used=new Set(), names={}, custom=[], wallets={};let c=0;
+    F.acc.forEach((a,n)=>{const nm=accName(a.name);let id;if(a.k==='cash'){id='pocket';names.pocket=nm}else if(a.k==='save'){id='piggy';names.piggy=nm}
+      else{id='a'+at.toString(36)+String(n).padStart(2,'0');custom.push({id,name:nm,g:'card',color:COL[c++%COL.length]})}
+      used.add(id);if(a.sum.trim())wallets[id]={amount:val(a.sum),at,day}});
+    if(F.sw.broker)used.add('broker');
+    const lim=val(F.lim);
+    next.disabled=true;
+    /* saved — the steps go by themselves (frSync); refused — they stay, and say why */
+    const ok=await saveSettings({accounts:{names,custom,hidden:BASE_ACCS.map(b=>b.id).filter(id=>!used.has(id))},wallets,budget:lim,limitSet:true,limitDefault:false,
+      showBroker:F.sw.broker,showZakat:F.sw.zakat,showTrips:F.sw.trip,...(F.sw.broker?{brokerPct:val(F.pct),brokerPctHist:[{pct:val(F.pct),from:0}]}:{}),
+      cats:newCats(F.cats,names.piggy)},true);
+    next.disabled=false;ok?toast('Готово. Впишите первую трату'):say(saveErr(saveSettings.err))}
+  go(0);
+}
 initStore();
+if(frNeed()) firstRun();
 if(view0?.top>0) requestAnimationFrame(()=>{$('scroller').scrollTop=view0.top});
 </script>
 

@@ -1,7 +1,7 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получил» командировочные — 2,
-// выключатели разделов и сумма командировочных — 13, каждый на своём наборе записей;
+// выключатели разделов и сумма командировочных — 13, первый запуск (шаги нового человека) — 3, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -271,6 +271,21 @@ const SECTGOT = `const r=window.__r||{}, s=state.settings, v=id=>$(id)._full??$(
     years:(zset().years||[]).map(x=>x.amount),show:[s.showBroker??null,s.showZakat??null],allow:s.tripAllow??null,trips:s.showTrips??null,
     segs:[...document.querySelectorAll('#statSeg [data-svb]')].filter(b=>!b.hidden).map(b=>b.textContent),tpage:!document.querySelector('[data-stat-page="trip"]').hidden,sfilter:!$('scopeFilter').hidden}`;
 
+// Первый запуск (23.12.2026): шаги видит только тот, у кого ничего нет и лимит — по умолчанию. [что проверяем, набор, что ждём, что нажать или null]
+const FSET = (q, v) => `{const e=document.querySelector('#fr ${q}');e.value='${v}';e.dispatchEvent(new Event('input',{bubbles:true}))}`, FTAP = q => `document.querySelector('#fr ${q}').click();await w(80);`, FNEXT = FTAP('.submit');
+const FIRST = [
+  // Сбер 8 200 − 500 = 7 700; лимит 20 000 − 500 = 19 500; разовая покупка 15 000 наличными — вне лимита; доход 10 000 на Сбер: 17 700, «откладывать» выключено — долга нет
+  ['новый человек прошёл шаги: лимит, счёт, плитки, разделы', { items: [], debts: [], settings: { budget: 30000, limitSet: true, limitDefault: true } },
+    { was: true, steps: false, left: 19500, inLimit: 500, outside: 15000, card: 17700, daily: 'Продукты,Другое', sep: 'Разовая покупка', plate: false, show: [false, false, false] },
+    `r.was=!!document.querySelector('#fr');${FNEXT}${FSET('[data-n="1"]', 'Сбер')}${FSET('[data-s="1"]', '8 200')}${FNEXT}${FSET('#frLim', '20 000')}${FNEXT}${FTAP('[data-c=grocery]')}${FNEXT}${FTAP('[data-c=uonce]')}${FNEXT}${FNEXT}await w(700);
+     const c=WALLETS[0].id, d=iso(new Date()), a=(type,cat,acc,amount)=>store.add({type,cat,acc,amount,date:d,created:Date.now(),note:''});await a('out','grocery',c,500);await a('out','uonce','pocket',15000);await a('in','salary',c,10000);await w(300);`],
+  ['есть записи — шагов нет, суммы те же', SEED, { was: false, steps: false, left: 24848.75, inLimit: 5151.25, outside: 10500, plate: true, show: [null, null, null] }, `r.was=!!document.querySelector('#fr');`],
+  ['пусто, но лимит свой (после «Очистить всё») — шагов нет', { items: [], debts: [], settings: { budget: 35000, limitSet: true, limitDefault: false } }, { was: false, steps: false, left: 35000 }, `r.was=!!document.querySelector('#fr');`]
+];
+const FIRSTGOT = `const r=window.__r||{}, s=state.settings, num=id=>+String($(id)._full??$(id).textContent).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), t=g=>tilesOf(g).map(c=>c.name).join();
+  return {...r,steps:!!document.querySelector('#fr')||document.querySelector('.app').inert,left:num('total'),inLimit:num('limitSpent'),outside:num('limitLine'),card:walletValue(WALLETS[0].id),daily:t('daily'),sep:t('sep'),
+    plate:$('alerts').textContent.includes('Долг себе на брокер'),show:[s.showBroker??null,s.showZakat??null,s.showTrips??null]}`;
+
 // Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
 const KEYS = [
   ['сумма: 0, потом 5 → 5', '#amount', ['0', '5'], '5'],
@@ -339,6 +354,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Командировочные «+ Получил»', GETS, GGOT, GACT);
   await block('Настройки счетов', SETS, SETGOT, SETACT);
   await block('Разделы и сумма командировочных', SECTS, SECTGOT, SECTACT);
+  await block('Первый запуск', FIRST, FIRSTGOT, SECTACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -357,10 +373,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length + FIRST.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
