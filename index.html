@@ -2726,7 +2726,7 @@ const toastOff=()=>{const t=$('toast');t.hidden=true;t.replaceChildren();t.class
 function toastPlace(t){
   t.style.top=t.style.bottom='';zpFree();
   const vv=window.visualViewport, sat=parseFloat(getComputedStyle(document.querySelector('.app')).paddingTop)||0;
-  const ps=[...document.querySelectorAll('#sheet:not([hidden]) .sheet-panel,#zakatSheet:not([hidden]) .zsheet-panel,.wmodal>form,.wmodal>.recon')].map(x=>[x,x.getBoundingClientRect()]).filter(p=>p[1].height);
+  const ps=[...document.querySelectorAll('#sheet:not([hidden]) .sheet-panel,#zakatSheet:not([hidden]) .zsheet-panel,.wmodal>form,.wmodal>.recon,.wmodal>.accset')].map(x=>[x,x.getBoundingClientRect()]).filter(p=>p[1].height);
   /* the app's own keys for a sum (.numpad) count as the keyboard: the message never goes under them */
   const pad=document.documentElement.classList.contains('pad-open')&&document.querySelector('.numpad')?.offsetHeight||0;
   const zo=ps.length===1&&ps[0][0].matches('.zsheet-panel'), kb=!zo&&(!!vv&&vv.height<innerHeight-120||pad>0);
@@ -2753,7 +2753,7 @@ const OUTER='Это уже изменили в другой вкладке — �
 function toast(msg,undo,ms,act){const t=$('toast'), ym=[state.y,state.m];t.replaceChildren(Object.assign(document.createElement('span'),{textContent:msg}));
   /* «Отменить» pressed from the keyboard goes away with its message: the focus goes back where it was when the message came
      («Добавить расход» after a record), not to the page's start (a tap or a click: nothing changes) */
-  if(undo){const from=document.activeElement, g=state.gen, n=store.outer, b=document.createElement('button');b.className='undo';b.dataset.u='';b.textContent='Отменить';b.onclick=async()=>{const kb=fvis(b);toastOff();try{await store.onGen(g,undo,n);if(state.y!==ym[0]||state.m!==ym[1]){state.y=ym[0];state.m=ym[1];render()}toast('Отменено')}catch(e){toast(e?.code==='gen'?REGEN+' — отменить уже нельзя':e?.code==='outer'?OUTER:'Не получилось отменить',null,e?.code==='outer'?7000:0)}
+  if(undo){const from=document.activeElement, g=state.gen, n=store.outer, b=document.createElement('button');b.className='undo';b.dataset.u='';b.textContent='Отменить';b.onclick=async()=>{const kb=fvis(b);toastOff();try{if(await store.onGen(g,undo,n)===false){toast(saveErr(saveSettings.err));return}if(state.y!==ym[0]||state.m!==ym[1]){state.y=ym[0];state.m=ym[1];render()}toast('Отменено')}catch(e){toast(e?.code==='gen'?REGEN+' — отменить уже нельзя':e?.code==='outer'?OUTER:'Не получилось отменить',null,e?.code==='outer'?7000:0)}
     const o=kb&&document.activeElement===document.body?refind(from):null;if(o&&o!==document.body&&o.getClientRects().length)o.focus({preventScroll:true})};t.append(b)}
   if(act){const b=document.createElement('button');b.className='undo';b.textContent=act[0];b.onclick=()=>{toastOff();act[1]()};t.append(b)}
   t.classList.remove('out');t.style.transform=t.style.opacity='';t.hidden=false;toastPlace(t);clearTimeout(toastT);
@@ -3073,7 +3073,9 @@ const brokerVal=i=>i&&!isTrip(i)?brokerDue([i])-toBroker([i]):0;
    the debt typed then — when it changes, that typed debt moves by the difference (both ways, each side rounded: «Отменить» brings it back
    to the kopeck). First for a trip result moved by a record saved later (it keeps the moment the trip ended); since 11.11.2026 for
    every record (owner's choice): an old income fixed or deleted after «Сверить» left the debt as typed — 10 000 ₽ for an income of 10 000 */
+/* since: «Откладывать %» was turned on then with a clean sheet — a record saved before that is not in the debt, changing it moves nothing (audit 23.12.2026) */
 const brokerFix=(o,a,b)=>{const s=o.settings().brokerOwed, d=r2(brokerVal(b))-r2(brokerVal(a));
+  if(s&&+s.since>0&&((a||b)?.created||0)<=+s.since) return;
   if(s&&(+s.at||0)>=((a||b)?.created||0)&&Math.abs(d)>=0.005) o.patchSettings({brokerOwed:{...s,amount:r2((+s.amount||0)+d)}})};
 /* «Отменить»: the result record back as it was (put back if it went), and the debt to the broker with it */
 const closeBack=(o,x)=>{brokerFix(o,state.items.find(i=>i.id===x.id)||x,x);o.update(x.id,x);o.restore(x)};
@@ -3236,14 +3238,14 @@ function repLines(r){
      still show what came back; it used to freeze the line for all of them. A report whose debt went before that was kept: as that day */
   const gn=p?.gone||[], pr=p&&((ds.length||gn.length)&&ds.every(Boolean)?{ret:r2(ds.reduce((s,d)=>s+(+d.returned||0),0)+gn.reduce((s,g)=>s+g.ret,0)),left:r2(ds.reduce((s,d)=>s+debtLeft(d),0)+gn.reduce((s,g)=>s+g.left,0))}:{ret:+p.ret||0,left:+p.left||0});
   /* his sum and name too: a debt changed after the trip left the old ones here — «должен 6 500 · вернул 1 000, осталось 4 000» (audit 23.12.2026) */
-  const pl=p&&ds.length&&ds.every(Boolean), pa=pl?r2(ds.reduce((s,d)=>s+(+d.amount||0),0)+gn.reduce((s,g)=>s+g.amount,0)):+p?.amount||0, pn=pl&&!gn.length?[...new Set(ds.map(d=>d.name.trim()))]:p?.names||[];
+  const pl=p&&ds.length&&ds.every(Boolean), pa=pl?r2(ds.reduce((s,d)=>s+(+d.amount||0),0)+gn.reduce((s,g)=>s+g.amount,0)):+p?.amount||0, pn=pl&&!gn.length?[...new Set(ds.map(d=>d.name.trim()))]:p?.names||[], pf=pl?r2(pa-pr.ret-pr.left):0;
   const cats=[...r.cats.map(([c,v])=>[catOf(c).name,+v||0]),...(+r.over>0?[['Перерасход на начало',+r.over]]:[])], spent=r2(cats.reduce((s,x)=>s+x[1],0)), L=+r.left||0;
   /* what a balance typed in the trip corrected: the result less what came in and went out (0 in a report of a trip without one);
      of it, his own money put in for an overspend then («Докинул на командировку» saved with that balance) is a line of its own */
   const f0=r2(L-((+r.allow||0)+(+r.start||0)-spent)), tu=Math.abs(f0)>=0.005?repTopUp(r):0, h=+r.hand||0, fx=r2(f0-tu-h);
   return [['Выдано',r2((+r.allow||0)+(+r.start||0)),+r.start>0?(+r.allow>0?`командировочные ${money(+r.allow)} + остаток на начало ${money(+r.start)}`:'остаток на начало'):''],
     ['Потрачено',spent,p?'только ваша часть':''],...cats.map(([n,v])=>[n,v,'','cat']),
-    ...(p?[[pn.length>1?'Напарники должны':'Напарник должен',pa,[pn.join(', '),pr.left<0.005?'вернул всё ✓':pr.ret>=0.01?`вернул ${money(pr.ret)}, осталось ${money(pr.left)}`:'ещё не вернул'].filter(Boolean).join(' · ')]]:[]),
+    ...(p?[[pn.length>1?'Напарники должны':'Напарник должен',pa,[pn.join(', '),pr.left<0.005&&pf>=0.01?(pr.ret>=0.01?`вернул ${money(pr.ret)}, прощено ${money(pf)}`:`прощено ${money(pf)}`):pr.left<0.005?'вернул всё ✓':pr.ret>=0.01?`вернул ${money(pr.ret)}, осталось ${money(pr.left)}`:'ещё не вернул'].filter(Boolean).join(' · ')]]:[]),
     ...(tu>=0.005?[['Докинул при сверке',tu,'перерасход, записанный вашим расходом']]:[]),
     ...(Math.abs(fx)>=0.005?[['Поправка при сверке',fx,fx>0?'вписанный остаток больше, чем по записям':'вписанный остаток меньше, чем по записям','fix']]:[]),
     ...(Math.abs(h)>=0.005?[['Итог исправлен вручную',h,h>0?'итог больше, чем по записям':'итог меньше, чем по записям','fix']]:[]),
@@ -3288,11 +3290,15 @@ function repSheet(r){
    the same records as its report (tripReport). Between trips (none begun, nothing in a new one yet) the last ended one is the last */
 function tripList(){
   const ends=state.items.filter(x=>TRIP_END.includes(catOf(x.cat).id)&&!tripSync(x)).sort((a,b)=>(a.created||0)-(b.created||0)), reps=repList(), by=new Map(ends.map(x=>[x.id,[]]));
-  for(const i of state.items){const x=isTrip(i)&&tripClosed(i);if(x&&by.has(x.id))by.get(x.id).push(i)}
+  for(const i of state.items){const x=isTrip(i)&&tripClosed(i);if(x&&by.has(x.id))by.get(x.id).push(i);
+    /* held by a balance typed in that trip («Сверить»): not tripClosed's — changing it doesn't move the result — but it is that trip's all the same, as in its report (audit 23.12.2026) */
+    else if(!x&&isTrip(i)){const c=+i.pastTrip||i.created||0, e=ends.find(x=>(x.created||0)>=c), p=e?.tripPrev;
+      if(p?.tripStart&&c>(+p.tripEnd||0)&&(+p.tripEnd||c>=(+p.tripBegun||Infinity))&&inAnchor(i,tripAnc(p.tripStart,p.tripEnd)))by.get(e.id).push(i)}}
   const dt=(r,x)=>Math.abs((+r.at||0)-(x.created||0));
   const l=ends.map(x=>({end:x,recs:by.get(x.id),rep:reps.filter(r=>dt(r,x)<=5000).sort((a,b)=>dt(a,x)-dt(b,x))[0]||null}));
   const cur=[...repPre(),...tripAfter()];
-  if(cur.length||tripOn()||!l.length) l.push({recs:cur,cur:true});
+  /* a balance typed between trips is the next one's money: shown, though it has no records yet */
+  if(cur.length||tripOn()||!l.length||Math.abs(tripBalance())>=0.005) l.push({recs:cur,cur:true});
   return l;
 }
 /* the trip shown: state.tripI, or the last one (null — back to it on every other tab) */
@@ -3495,7 +3501,7 @@ function renderBroker(inc,out){
       /* nothing typed (an overpayment stays as it is): nothing changes; the same sum is still saved — it dates the check, so records saved before it count as included */
       if(!s){state.editing=null;render();back('oSet');return}
       if(!(v>=0)||v>MAX_ENTRY){er.textContent=v>MAX_ENTRY?BIG_ERR():NUM_ERR+'.';er.hidden=false;fieldErr($('oInput'),er);$('oInput').focus({preventScroll:true});return}
-      state.editing=null;if(!await saveSettings({brokerOwed:{amount:v,at:Date.now()}},true)){reopen('owed','#oInput',s);const x=$('oErr');if(x){x.textContent=saveErr(saveSettings.err);x.hidden=false}else toast(saveErr(saveSettings.err));return}toast('Долг себе на брокер: '+money(v));back('oSet')};
+      state.editing=null;if(!await saveSettings({brokerOwed:{amount:v,at:Date.now(),...(+state.settings.brokerOwed?.since>0?{since:+state.settings.brokerOwed.since}:{})}},true)){reopen('owed','#oInput',s);const x=$('oErr');if(x){x.textContent=saveErr(saveSettings.err);x.hidden=false}else toast(saveErr(saveSettings.err));return}toast('Долг себе на брокер: '+money(v));back('oSet')};
     $('oCancel').onclick=()=>{state.editing=null;render();back('oSet')};
     $('oInput').oninput=()=>$('oErr').hidden=true;selIn($('oInput'));
     return '';
@@ -3530,8 +3536,8 @@ function renderBroker(inc,out){
     const last=()=>{if(rest>=0.01){const e=Math.max(0,Math.min(rest,r2(old+rest))), lt={};let x=s0+due-done+wd, v=o===null?e:Math.min(e,Math.max(0,o));
         for(const i of aft){const k=i.date.slice(0,7);if(k>monthKey())(lt[k]=lt[k]||[]).push(i)}
         for(const k of Object.keys(lt).sort()){const d=brokerDue(lt[k])-toBroker(lt[k]);if(d<0){x=Math.max(0,x+d);v=Math.min(v,r2(x))}}
-        const cE=r2(rest-e), cN=r2(e-v), ck=(state.settings.brokerOwed?.at||0)>=new Date(state.y,state.m,1).getTime();
-        const n=[cE>=0.01?(ck?`по сверке покрыто ${money(cE)}`:`переплата прошлых месяцев покрыла ${money(cE)}`):'',cN>=0.01?`переводы следующих месяцев покрыли ${money(cN)}`:''].filter(Boolean).join(', ');
+        const cE=r2(rest-e), cN=r2(e-v), bo=state.settings.brokerOwed, ck=(bo?.at||0)>=new Date(state.y,state.m,1).getTime(), off=ck&&+bo?.since>0&&bo.since===bo.at;
+        const n=[cE>=0.01?(off?`до включения не считалось: ${money(cE)}`:ck?`по сверке покрыто ${money(cE)}`:`переплата прошлых месяцев покрыла ${money(cE)}`):'',cN>=0.01?`переводы следующих месяцев покрыли ${money(cN)}`:''].filter(Boolean).join(', ');
         return v>=0.01?zRow('Осталось перевести',money(v),n,'zsum'):`<div class="zrow zsum zgood"><div><span>Отложено всё ✓</span>${n?`<small>${n}</small>`:''}</div></div>`}
       const x=-rest, d=toOld(x), ov=r2(x-d), dn=!d?'':ov>=0.01?`ещё ${money(d)} ушло в счёт долга себе`:`и ещё ${money(d)} — в счёт долга себе`;
       return ov>=0.01?zRow('Переплата',money(ov),dn,'zsum zgood'):`<div class="zrow zsum zgood"><div><span>Отложено всё ✓</span>${dn?`<small>${dn}</small>`:''}</div></div>`};
@@ -4518,9 +4524,9 @@ function bindZakat(z,M){
   if($('zSet')) $('zSet').onclick=()=>{fresh();state.editing='zakat';render()};
   $('zakatBox').querySelectorAll('[data-zview]').forEach(b=>b.onclick=()=>zGo(b.dataset.zview));
   if($('zPay2')) $('zPay2').onclick=()=>zPaySheet(zLedger(z).owed);
-  if($('zRestart')) $('zRestart').onclick=e=>{const nz={...z,start:e.currentTarget.dataset.d};delete nz.dipOk;delete nz.wait;saveSettings({zakat:nz});toast('Год закята начат заново')};
-  if($('zWait')) $('zWait').onclick=e=>{const nz={...z,wait:e.currentTarget.dataset.d};delete nz.start;delete nz.dipOk;saveSettings({zakat:nz});toast('Год закята начнётся, когда сумма дойдёт до нисаба')};
-  if($('zDipOk')) $('zDipOk').onclick=e=>saveSettings({zakat:{...z,dipOk:{start:z.start,upTo:e.currentTarget.dataset.upto}}});
+  if($('zRestart')) $('zRestart').onclick=e=>{const nz={...z,start:e.currentTarget.dataset.d};delete nz.dipOk;delete nz.wait;saveSettings({zakat:nz});toast('Год закята начат заново',()=>saveSettings({zakat:z}))};
+  if($('zWait')) $('zWait').onclick=e=>{const nz={...z,wait:e.currentTarget.dataset.d};delete nz.start;delete nz.dipOk;saveSettings({zakat:nz});toast('Год закята начнётся, когда сумма дойдёт до нисаба',()=>saveSettings({zakat:z}))};
+  if($('zDipOk')) $('zDipOk').onclick=e=>{saveSettings({zakat:{...z,dipOk:{start:z.start,upTo:e.currentTarget.dataset.upto}}});toast('Год закята идёт дальше',()=>saveSettings({zakat:z}))};
   /* the records say less than nisab on the due date, he says they are wrong: the year is charged as if at nisab, the next one starts
      on the due date, and the drop that goes on past it is not asked about again while that year runs (only a new one is);
      still below nisab on its own due date — he is asked again, never a silent «закята не было» */
@@ -4916,7 +4922,7 @@ const delItem=async(id,keep)=>{const it=state.items.find(i=>i.id===id), d=it&&re
       if(pd){o.restoreDebt(pd,pr);if(pz.length){const z=o.settings().zakat||{}, e=z.extra||[];o.patchSettings({zakat:{...z,extra:[...e,...pz.filter(x=>!e.some(y=>js(y)===js(x)))]}})}}}),
     'Запись удалена'+(dp&&typeof dp==='object'?debtNote({...d,...dp}):'')+(pd?` · долг удалён вместе с записями: ${pd.name} — ${money(+pd.amount||0)}`:'')+zn+tn+(tp?' · командировка снова идёт':'')]:null};
 /* the first tap on «Удалить» of a record: a loan record asks about its debt, a trip record says what happens to the trip */
-const delAsk=id=>{const it=state.items.find(i=>i.id===id), d=it&&recDebt(it);if(d&&isLoan(it)){const sh=recsShift(debtRecs(d));return `Удалится и долг: ${d.name}.${sh?' '+sh+'.':''}${debtZxAsk(d)} Точно?`}
+const delAsk=id=>{const it=state.items.find(i=>i.id===id), d=it&&recDebt(it);if(d&&isLoan(it)){const sh=recsShift(debtRecs(d)), w=[+d.returned>0?`${d.mine?'выплатами':'возвратами'} (${money(+d.returned)})`:'',+d.forgiven>0&&!d.mine?`садакой (${money(+d.forgiven)})`:''].filter(Boolean).join(' и ');return `Удалится и долг: ${d.name}${w?', вместе с '+w:''}.${sh?' '+sh+'.':''}${debtZxAsk(d)} Точно?`}
   const tc=it&&tripClosed(it), tp=it&&!tc&&tripEndPrev(it);
   /* an income or a transfer in gone takes its account below zero: said in the question, as the other forms do */
   const ow=it&&overdraw(null,it), on=ow?`${WNAME[ow.id]} станет ${money(ow.after)}. `:'';
@@ -5723,7 +5729,7 @@ var jigT=jiggle($('sheetBody'),{sel:'.tiles[data-tg]>.tile',host:()=>$('sheet'),
   done:box=>{const c=JSON.parse(JSON.stringify(state.settings.cats||{}));c.order={...c.order,[box.dataset.tg]:[...box.children].map(b=>b.dataset.pick)};saveSettings({cats:c})},
   del:async it=>{const id=it.dataset.pick, nm=CAT[id].name;
     if(await iAlert($('sheet'),`Удалить «${nm}»?`,'Плитка пропадёт. Старые записи с ней останутся и будут считаться. Вернуть — в «Деньги» → «Категории».',[['Удалить','danger'],['Отмена']]))return false;
-    setTimeout(async()=>{const undo=await catHide(id,true);if(undo){stepCat(true);toast(`«${nm}» удалена`,()=>{undo();if(!$('sheet').hidden&&state.pend)stepCat(true)})}else toast(saveErr(saveSettings.err))},180);return true}});
+    setTimeout(async()=>{const undo=await catHide(id,true);if(undo){stepCat(true);toast(`«${nm}» удалена`,async()=>{const r=await undo();if(!$('sheet').hidden&&state.pend)stepCat(true);return r})}else toast(saveErr(saveSettings.err))},180);return true}});
 var jigW=jiggle($('wallets'),{sel:'.wlist>.wrow',grow:1.03,host:()=>document.body,canDel:it=>{const w=ALL_ACCS.find(x=>x.id===it.dataset.w);return !!w&&!w.fixed&&!accHidden(w.id)},
   done:box=>{const ids=[...box.children].map(b=>b.dataset.w);saveSettings({accounts:{...state.settings.accounts,order:[...ids,...ALL_ACCS.map(w=>w.id).filter(id=>!ids.includes(id))]}})},
   del:async it=>{const w=ALL_ACCS.find(x=>x.id===it.dataset.w), v=accMoney(w.id);
@@ -6497,7 +6503,7 @@ const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset(
 $('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=t.defaultValue=vIn(tripAllow());$('taErr').hidden=true;$('bkModal').hidden=false;dlgSync()};
 /* turned on again: the % counts from now — what came in while it was off doesn't become a «долг себе» (owner, 09.12.2026) */
 $('swBroker').onclick=async()=>{const s=state.settings, on=s.showBroker===false, prev={showBroker:s.showBroker,brokerOwed:s.brokerOwed};
-  if(await saveSettings(on?{showBroker:true,brokerOwed:{amount:0,at:Date.now()}}:{showBroker:false}))
+  if(await saveSettings(on?{showBroker:true,brokerOwed:(t=>({amount:0,at:t,since:t}))(Date.now())}:{showBroker:false}))
     toast(on?'«Откладывать %» включено — считается с сегодняшнего дня':'«Откладывать %» выключено',()=>saveSettings(prev))};
 /* off even with a sum unpaid: the person's choice (owner, 09.12.2026); on again — the years missed are counted at once */
 $('swZakat').onclick=async()=>{const s=state.settings, on=s.showZakat===false, prev={showZakat:s.showZakat};
