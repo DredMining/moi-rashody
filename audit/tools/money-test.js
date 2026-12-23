@@ -1,7 +1,7 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получил» командировочные — 2,
-// выключатели разделов и сумма командировочных — 13, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, каждый на своём наборе записей;
+// выключатели разделов и сумма командировочных — 13, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -314,6 +314,18 @@ const LIMGOT = `const num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−'
     rows[k]=[...$('budgetBox').querySelectorAll('.zrow')].slice(1).map(r=>r.querySelector('span').textContent+' '+num(r.querySelector('b').textContent)).join(', ')}
   return {...(window.__r||{}),limits,leftBy,rows,budget:state.settings.budget,hist:state.settings.budgetHist??null}`;
 
+// Копия перед обновлением (23.12.2026): первый запуск новой версии откладывает данные, какими их оставила прежняя. Для чистого браузера любая версия новая.
+// Испортить: остаются 2 первые записи; вернуть — «Вернуть данные до обновления», копия, второе нажатие. [что проверяем, набор, что ждём, что нажать или null]
+const UPN = SEED.items.length, UPBAD = `await store.batch(o=>state.items.slice(2).forEach(i=>o.remove(i.id)));r.bad=state.items.length;`,
+  UPBACK = `$('bkOpen').onclick();$('updBtn').click();$('updList').querySelector('[data-upd]').click();r.wait=state.items.length;await w(650);$('updList').querySelector('[data-upd]').click();await w(300);`;
+const UPDS = [
+  ['копия отложена: тот же текст, что был до запуска; записи и лимит на месте', SEED, { copies: String(UPN), text: JSON.stringify(SEED), items: UPN, left: 24848.75, prev: false }],
+  ['записи испорчены, вернул из копии — все на месте, остаток лимита прежний', SEED, { bad: 2, wait: 2, copies: String(UPN), items: UPN, left: 24848.75, prev: true }, UPBAD + UPBACK],
+  ['после возврата «Вернуть прежние данные» — снова то, что было на экране', SEED, { items: 2, prev: true }, UPBAD + UPBACK + `$('prevBtn').click();await w(650);$('prevBtn').click();await w(300);`]
+];
+const UPDGOT = `const u=store.updInfo();return {...(window.__r||{}),copies:u.map(p=>p.items).join(),text:u[0]&&localStorage.getItem(u[0].k),items:state.items.length,prev:!$('prevBtn').hidden,
+  left:+String($('total')._full??$('total').textContent).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.')}`;
+
 // Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
 const KEYS = [
   ['сумма: 0, потом 5 → 5', '#amount', ['0', '5'], '5'],
@@ -368,7 +380,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   // each case: its own records, the page opened on them, an action through the real screen if it has one, then the figures
   const block = async (title, cases, got, act) => { console.log(`\n${title}:`);
     for (const [what, seed, exp, a] of cases) {
-      await ev(`localStorage.setItem('expenses-v1',${JSON.stringify(JSON.stringify(seed))});return 1`);
+      await ev(`localStorage.clear();localStorage.setItem('expenses-v1',${JSON.stringify(JSON.stringify(seed))});return 1`);
       await open();
       if (a) { await ev(act(a)); await sleep(800); }
       const g = await ev(got); for (const k of ['limits', 'leftBy', 'rows']) if (exp[k] && g[k]) g[k] = Object.fromEntries(Object.keys(exp[k]).map(m => [m, g[k][m]]));
@@ -385,6 +397,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Разделы и сумма командировочных', SECTS, SECTGOT, SECTACT);
   await block('Первый запуск', FIRST, FIRSTGOT, SECTACT);
   await block('Лимит по месяцам', LIMITS, LIMGOT, LIMACT);
+  await block('Копия перед обновлением', UPDS, UPDGOT, LIMACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -406,7 +419,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
