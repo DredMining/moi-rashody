@@ -294,22 +294,25 @@ const LWIN = v => `setTab('ledger');$('limitOf').click();await w(500);$('limSet'
 // наступил другой день: часы страницы переведены вперёд, приложение само переходит на новый месяц
 const LDAY = ms => `{const D=Date,d=${ms}-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+d)}static now(){return D.now()+d}};refreshToday();await w(200);}`;
 const LIMITS = [
-  ['лимит один на все месяцы, списка прежних нет — как раньше', LIM(), { limits: { '2026-09': 30000, '2026-10': 30000, '2026-11': 30000 }, leftBy: { '2026-09': 29000, '2026-10': 27654.33, '2026-11': 24848.75 }, budget: 30000, hist: null }],
+  ['лимит один на все месяцы, списка прежних нет — как раньше', LIM(), { limits: { '2026-09': 30000, '2026-10': 30000, '2026-11': 30000 }, leftBy: { '2026-09': 29000, '2026-10': 27654.33, '2026-11': 24848.75 }, budget: 30000, hist: null,
+    rows: { '2026-10': 'Потрачено в лимит 2345.67, Осталось 27654.33', '2026-11': 'Потрачено в лимит 5151.25, Осталось 24848.75' } }],
   ['новый лимит 35 000 в ноябре — октябрь и сентябрь остались с 30 000', LIM(), { what: 'С 1 ноября и дальше', limits: { '2026-09': 30000, '2026-10': 30000, '2026-11': 35000 }, leftBy: { '2026-09': 29000, '2026-10': 27654.33, '2026-11': 29848.75 }, budget: 35000 }, LWIN('35 000') + LEND],
   ['в ноябре 35 000, наступил декабрь, вернул 30 000 — ноябрь остался с 35 000', LIM(), { what: 'С 1 декабря и дальше', start: 35000, limits: { '2026-10': 30000, '2026-11': 35000, '2026-12': 30000 }, leftBy: { '2026-10': 27654.33, '2026-11': 29848.75, '2026-12': 30000 }, budget: 30000 },
     LWIN('35 000') + LEND + LDAY(at('2026-12-01', 1)) + `r.start=limitAt();` + LWIN('30 000') + LEND],
   ['за октябрь 28 000 на «Итогах»: прежних лимитов приложение не знает — вместе с ним и сентябрь, ноябрь не тронут', LIM({ budget: 35000 }), { what: 'За октябрь 2026 и раньше', limits: { '2026-09': 28000, '2026-10': 28000, '2026-11': 35000 }, budget: 35000 }, LGO('2026-10') + LSTAT('28 000')],
-  ['за октябрь 28 000, когда прежние лимиты известны, — меняется только октябрь', LIM({ budget: 35000, budgetHist: [{ upTo: '2026-08', v: 25000 }] }), { what: 'Только за октябрь 2026', limits: { '2026-08': 25000, '2026-09': 35000, '2026-10': 28000, '2026-11': 35000 }, budget: 35000 }, LGO('2026-10') + LSTAT('28 000')],
-  ['убрал лимит в ноябре (пусто, «Сохранить» дважды) — октябрь остался с 30 000', LIM(), { limits: { '2026-10': 30000, '2026-11': 0 }, leftBy: { '2026-10': 27654.33, '2026-11': 5151.25 }, budget: 0 }, LWIN('') + `await w(700);$('limForm').requestSubmit();await w(300);` + LEND],
+  ['за октябрь 2 000, когда прежние лимиты известны, — меняется только октябрь, на «Итогах» он превышен', LIM({ budget: 35000, budgetHist: [{ upTo: '2026-08', v: 25000 }] }), { what: 'Только за октябрь 2026', limits: { '2026-08': 25000, '2026-09': 35000, '2026-10': 2000, '2026-11': 35000 }, budget: 35000,
+    rows: { '2026-10': 'Потрачено в лимит 2345.67, Превышен на 345.67' } }, LGO('2026-10') + LSTAT('2 000')],
+  ['убрал лимит в ноябре (пусто, «Сохранить» дважды) — октябрь остался с 30 000', LIM(), { limits: { '2026-10': 30000, '2026-11': 0 }, leftBy: { '2026-10': 27654.33, '2026-11': 5151.25 }, budget: 0, rows: { '2026-11': 'Потрачено в лимит 5151.25' } }, LWIN('') + `await w(700);$('limForm').requestSubmit();await w(300);` + LEND],
   ['копия хранит лимиты месяцев, с неверным месяцем не загружается', LIM({ budget: 35000, budgetHist: [{ upTo: '2026-10', v: 30000 }] }), { copy: '[{"upTo":"2026-10","v":30000}]', bad: 'у настроек неверный месяц лимита «2026-13»', limits: { '2026-10': 30000, '2026-11': 35000 } },
     `const c=h=>normBackup({app:'moi-rashody',version:1,items:[],debts:[],settings:{...state.settings,budgetHist:h}});r.copy=JSON.stringify(c(state.settings.budgetHist).settings.budgetHist);try{c([{upTo:'2026-13',v:1}])}catch(e){r.bad=String(e)}`],
   ['повреждённый список лимитов — как без него', LIM({ budgetHist: [null, 5, { upTo: 'март', v: 1 }, { upTo: '2026-10', v: '7' }] }), { limits: { '2026-09': 30000, '2026-10': 30000, '2026-11': 30000 }, budget: 30000 }]
 ];
 const LIMACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '), r=window.__r={};${a}return 1`;
-// what the month card shows with each month on screen: «из 30 000 ₽» (0 — no limit) and the big sum
-const LIMGOT = `const num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), limits={}, leftBy={};
-  for(const k of ['2026-08','2026-09','2026-10','2026-11','2026-12']){state.y=+k.slice(0,4);state.m=+k.slice(5)-1;render();limits[k]=num($('limitOf').textContent);leftBy[k]=num($('total')._full??$('total').textContent)}
-  return {...(window.__r||{}),limits,leftBy,budget:state.settings.budget,hist:state.settings.budgetHist??null}`;
+// what the month card shows with each month on screen: «из 30 000 ₽» (0 — no limit) and the big sum; rows: what stands under the limit on «Итоги»
+const LIMGOT = `const num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), limits={}, leftBy={}, rows={};
+  for(const k of ['2026-08','2026-09','2026-10','2026-11','2026-12']){state.y=+k.slice(0,4);state.m=+k.slice(5)-1;render();limits[k]=num($('limitOf').textContent);leftBy[k]=num($('total')._full??$('total').textContent);
+    rows[k]=[...$('budgetBox').querySelectorAll('.zrow')].slice(1).map(r=>r.querySelector('span').textContent+' '+num(r.querySelector('b').textContent)).join(', ')}
+  return {...(window.__r||{}),limits,leftBy,rows,budget:state.settings.budget,hist:state.settings.budgetHist??null}`;
 
 // Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
 const KEYS = [
@@ -368,7 +371,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
       await ev(`localStorage.setItem('expenses-v1',${JSON.stringify(JSON.stringify(seed))});return 1`);
       await open();
       if (a) { await ev(act(a)); await sleep(800); }
-      const g = await ev(got); for (const k of ['limits', 'leftBy']) if (exp[k] && g[k]) g[k] = Object.fromEntries(Object.keys(exp[k]).map(m => [m, g[k][m]]));
+      const g = await ev(got); for (const k of ['limits', 'leftBy', 'rows']) if (exp[k] && g[k]) g[k] = Object.fromEntries(Object.keys(exp[k]).map(m => [m, g[k][m]]));
       const miss = Object.keys(exp).filter(k => JSON.stringify(g[k]) !== JSON.stringify(exp[k]));
       say(!miss.length, what, Object.fromEntries(miss.map(k => [k, g[k]])), Object.fromEntries(miss.map(k => [k, exp[k]])));
     } };
