@@ -961,6 +961,9 @@ input.num::placeholder{font-family:var(--f-body)}
 .ia-btns button{flex:1;min-height:46px;border:0;background:none;color:var(--accent);font:inherit;font-size:17px}
 .ia-btns button+button{border-left:1px solid var(--line);font-weight:600}
 .ia-btns .danger{color:var(--bad);font-weight:400}
+/* the black look: the burgundy on the lighter plate was 2,7:1, the red 3,9:1 (audit 23.12.2026) — the app's own ink, on its darker plate */
+:root:not([data-theme="light"]) .ia-box{background:var(--surface);border:1px solid var(--line)}
+:root:not([data-theme="light"]) .ia-btns button:not(.danger){color:var(--ink)}
 @keyframes fade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){.jig .tile,.jig .wrow{animation:none}}
 .wallet-edit .accl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-top:4px}
@@ -3232,13 +3235,15 @@ function repLines(r){
   /* the partner's debts as they are now. One deleted on «Долги» since is kept as it was when it went (gone, see repGone) — the others
      still show what came back; it used to freeze the line for all of them. A report whose debt went before that was kept: as that day */
   const gn=p?.gone||[], pr=p&&((ds.length||gn.length)&&ds.every(Boolean)?{ret:r2(ds.reduce((s,d)=>s+(+d.returned||0),0)+gn.reduce((s,g)=>s+g.ret,0)),left:r2(ds.reduce((s,d)=>s+debtLeft(d),0)+gn.reduce((s,g)=>s+g.left,0))}:{ret:+p.ret||0,left:+p.left||0});
+  /* his sum and name too: a debt changed after the trip left the old ones here — «должен 6 500 · вернул 1 000, осталось 4 000» (audit 23.12.2026) */
+  const pl=p&&ds.length&&ds.every(Boolean), pa=pl?r2(ds.reduce((s,d)=>s+(+d.amount||0),0)+gn.reduce((s,g)=>s+g.amount,0)):+p?.amount||0, pn=pl&&!gn.length?[...new Set(ds.map(d=>d.name.trim()))]:p?.names||[];
   const cats=[...r.cats.map(([c,v])=>[catOf(c).name,+v||0]),...(+r.over>0?[['Перерасход на начало',+r.over]]:[])], spent=r2(cats.reduce((s,x)=>s+x[1],0)), L=+r.left||0;
   /* what a balance typed in the trip corrected: the result less what came in and went out (0 in a report of a trip without one);
      of it, his own money put in for an overspend then («Докинул на командировку» saved with that balance) is a line of its own */
   const f0=r2(L-((+r.allow||0)+(+r.start||0)-spent)), tu=Math.abs(f0)>=0.005?repTopUp(r):0, h=+r.hand||0, fx=r2(f0-tu-h);
   return [['Выдано',r2((+r.allow||0)+(+r.start||0)),+r.start>0?(+r.allow>0?`командировочные ${money(+r.allow)} + остаток на начало ${money(+r.start)}`:'остаток на начало'):''],
     ['Потрачено',spent,p?'только ваша часть':''],...cats.map(([n,v])=>[n,v,'','cat']),
-    ...(p?[[(p.names||[]).length>1?'Напарники должны':'Напарник должен',+p.amount||0,[(p.names||[]).join(', '),pr.left<0.005?'вернул всё ✓':pr.ret>=0.01?`вернул ${money(pr.ret)}, осталось ${money(pr.left)}`:'ещё не вернул'].filter(Boolean).join(' · ')]]:[]),
+    ...(p?[[pn.length>1?'Напарники должны':'Напарник должен',pa,[pn.join(', '),pr.left<0.005?'вернул всё ✓':pr.ret>=0.01?`вернул ${money(pr.ret)}, осталось ${money(pr.left)}`:'ещё не вернул'].filter(Boolean).join(' · ')]]:[]),
     ...(tu>=0.005?[['Докинул при сверке',tu,'перерасход, записанный вашим расходом']]:[]),
     ...(Math.abs(fx)>=0.005?[['Поправка при сверке',fx,fx>0?'вписанный остаток больше, чем по записям':'вписанный остаток меньше, чем по записям','fix']]:[]),
     ...(Math.abs(h)>=0.005?[['Итог исправлен вручную',h,h>0?'итог больше, чем по записям':'итог меньше, чем по записям','fix']]:[]),
@@ -3916,6 +3921,8 @@ async function catHide(id,on){const c=JSON.parse(JSON.stringify(state.settings.c
    names it, and the settings without it — gone for good (his own, no records) or hidden */
 const accMoney=id=>{const v=walletValue(id);return v!==null&&Math.abs(v)>=0.005?v:null};
 const accUsed=id=>state.items.some(i=>i.acc===id||i.from===id||i.to===id);
+/* money was typed on it on some day: the zakat of past days needs it, so it is only hidden (audit 23.12.2026) */
+const accHad=id=>{const w=(state.settings.wallets||{})[id];return !!w&&dayLast([...(w.hist||[]),w].filter(x=>typeof x.amount==='number').sort((a,b)=>(a.at||0)-(b.at||0))).some(x=>Math.abs(x.amount)>=0.005)};
 function accDrop(w,gone){const a=JSON.parse(JSON.stringify(state.settings.accounts||{})), ws={...state.settings.wallets};
   if(!gone){a.hidden=[...new Set([...(a.hidden||[]),w.id])];return {accounts:a}}
   a.custom=(a.custom||[]).filter(c=>c.id!==w.id);a.hidden=(a.hidden||[]).filter(x=>x!==w.id);if(a.icons)delete a.icons[w.id];delete ws[w.id];
@@ -3936,7 +3943,7 @@ function accEdHtml(){
   const sw=ACC_COLORS.map(c=>`<button type="button" data-acccol="${c}" style="background:${c}" aria-pressed="${c===col}" aria-label="Цвет ${c}"></button>`).join('');
   const grp=!base?`<p class="accl">Группа</p><div class="accseg" role="group" aria-label="Группа">${ACC_G.map(([k,h])=>`<button type="button" data-accgrp="${k}" aria-pressed="${k===g}">${h}</button>`).join('')}</div>`:'';
   const dz=!w?'':w.fixed?`<p>${w.id==='broker'?'Этот счёт нельзя скрыть: на него идут 10 % с дохода.':'Этот счёт нельзя скрыть: на него идут записи «Копильник».'}</p>`
-    :`<div class="accdz"><button type="button" class="linkbtn" id="aeHide">${hid?'Вернуть в списки':'Скрыть счёт'}</button>${w.custom?'<button type="button" class="linkbtn del" id="aeDel">Удалить</button>':''}</div><p>${w.custom?'Удалить можно счёт без записей. ':''}Скрытый счёт пропадает из списков, его записи остаются.</p>`;
+    :`<div class="accdz"><button type="button" class="linkbtn" id="aeHide">${hid?'Вернуть в списки':'Скрыть счёт'}</button>${w.custom?'<button type="button" class="linkbtn del" id="aeDel">Удалить</button>':''}</div><p>${w.custom?'Удалить можно счёт, на котором не было ни записей, ни денег. ':''}Скрытый счёт пропадает из списков, его записи остаются.</p>`;
   return `<div class="wmodal accmod" role="dialog" aria-modal="true" aria-labelledby="aeT"><div class="sheet-bg" data-accback></div><form class="wallet-edit accset" id="aeForm" novalidate><div class="dp-head"><div class="dp-t"><b id="aeT" tabindex="-1">${w?`Счёт «${w.name}»`:'Новый счёт · '+gn[1].toLowerCase()}</b></div><button type="button" class="dp-x" data-accback aria-label="Назад">✕</button></div>
     <p class="accl">Название</p><input id="aeName" maxlength="24" autocomplete="off" placeholder="${base?base.name:'Например, Альфа'}" value="${esc(name)}" aria-label="Название" aria-describedby="aeErr">${base?`<p>Пусто — вернётся «${base.name}».</p>`:''}
     <p class="accl">Цвет</p><div class="accsw" role="group" aria-label="Цвет">${sw}</div>${grp}
@@ -4002,6 +4009,7 @@ function bindAccSet(box){
   if($('aeDel')) $('aeDel').onclick=e=>{const b=e.currentTarget;
     if(accUsed(w.id)){say('По этому счёту есть записи — удалить нельзя, только скрыть.');return}
     if(!empty())return;
+    if(accHad(w.id)){say('На этом счёте раньше были деньги — они нужны для закята. Удалить нельзя, только скрыть.');return}
     if(!b.dataset.armed){b.dataset.armed=Date.now();b.textContent='Точно удалить?';return}
     if(Date.now()-b.dataset.armed<600)return;
     const p=accDrop(w,true);done(p.accounts,`Счёт «${w.name}» удалён`,{wallets:p.wallets})};
@@ -4122,6 +4130,8 @@ function zModel(){
   if(zMemo&&zMemo.key.every((x,i)=>x===key[i])) return zMemo.m;
   const m=zBuild();zMemo={key,m};return m;
 }
+/* typed balances, oldest first: only the last one of each day */
+const dayLast=A=>A.filter((x,n)=>n===A.length-1||anchorDay(x)!==anchorDay(A[n+1]));
 function zBuild(){
   const ws=state.settings.wallets||{}, bases=[], missing=[];
   /* a hidden account with no balance typed is not missing: there is nothing to type for it */
@@ -4145,6 +4155,8 @@ function zBuild(){
     /* «Очистить всё» zeros were never typed by him */
     if(A.length>1)A=A.filter(x=>!x.reset);
     /* inAnchor with each balance's day worked out once: hundreds of balances × every record made two Dates a pair (1,2 s at 400) */
+    /* several sums typed in one day: the last one is that day's balance — a slip fixed at once (1 000 000 for 100 000) stood in the zakat of every day before it (audit 23.12.2026) */
+    A=dayLast(A);
     const dy=A.map(anchorDay), inA=(i,n)=>(i.created||0)<=(A[n].at||0)||(!A[n].reset&&i.date<dy[n]);
     const t=firstAt(A[0]);let b=A[0].amount;const its=[];per[id]={d:{}};
     for(const i of state.items){
@@ -4156,7 +4168,7 @@ function zBuild(){
     for(let n=1;n<A.length;n++){let r=A[n-1].amount;for(const [i,v] of its) if(!inA(i,n-1)&&inA(i,n)) r+=v;
       const x=A[n].amount-r;
       if(x<-0.005){const d=iso(new Date(firstAt(A[n])));add(id,d,x);fixes.push({id,from:iso(new Date(A[n-1].at)),d,left:-x})}
-      else if(x>0.005){if(n===1)b+=x;else add(id,iso(new Date(A[n-1].at)),x)}}
+      else if(x>0.005){if(n===1&&Math.abs(A[0].amount)>=0.005)b+=x;else add(id,iso(new Date(A[n-1].at)),x)}} /* typed as 0 at first: nothing was there before that day — what it grew by came after it */
     per[id].b=b;
     if(t){const d=iso(new Date(t));if(!first||d<first)first=d;if(!anchorFirst||d<anchorFirst)anchorFirst=d}
   }
@@ -5717,7 +5729,7 @@ var jigW=jiggle($('wallets'),{sel:'.wlist>.wrow',grow:1.03,host:()=>document.bod
   del:async it=>{const w=ALL_ACCS.find(x=>x.id===it.dataset.w), v=accMoney(w.id);
     if(v!==null){await iAlert(document.body,`На счёте «${w.name}» ${money(v)}`,'Сначала переведите деньги на другой счёт.',[['Понятно']]);return false}
     /* his own account with no records goes for good; one with records (or the app's own) is hidden — its records keep its name */
-    const gone=w.custom&&!accUsed(w.id);
+    const gone=w.custom&&!accUsed(w.id)&&!accHad(w.id);
     if(await iAlert(document.body,`${gone?'Удалить':'Скрыть'} «${w.name}»?`,gone?'Счёт удалится.':'Счёт пропадёт из списков, его записи останутся. Вернуть — в «Счета».',[[gone?'Удалить':'Скрыть','danger'],['Отмена']]))return false;
     const p=accDrop(w,gone), prev={accounts:state.settings.accounts,wallets:state.settings.wallets};
     setTimeout(async()=>{if(await saveSettings(p,true))toast(`«${w.name}» ${gone?'удалён':'скрыт'}`,()=>saveSettings(prev));else toast(saveErr(saveSettings.err))},180);return true}});
@@ -6668,7 +6680,9 @@ $('restoreFile').onchange=async e=>{
   /* picked from the banner: the question is asked in the window on «Деньги» — on a closed one it is neither seen nor answered */
   if($('bkModal').hidden){if(state.tab!=='money')setTab('money');$('bkModal').hidden=false;dlgSync()}
   const b=$('restoreBtn');restorePend={d,t:Date.now()};b.style.color='var(--bad)';
-  b.textContent=`Копия${d.when?' от '+d.when:''}: ${nRec(d)}. Текущие данные заменятся — нажмите ещё раз`;
+  /* only one set is kept to go back to: a second copy takes the place of the first one's (audit 23.12.2026) */
+  const p0=store.prevInfo(), pv=p0&&(p0.items||p0.debts)?p0:null;
+  b.textContent=`Копия${d.when?' от '+d.when:''}: ${nRec(d)}. Текущие данные заменятся${pv?`, а прежние (${prevN(pv)}) вернуть будет нельзя`:''} — нажмите ещё раз`;
   /* the screen reader hears the question: the button's fixed label (aria-label) would stand for it instead of this text */
   b.removeAttribute('aria-label');say(b.textContent);
   b.scrollIntoView?.({block:'center'});restoreT=setTimeout(restoreReset,15000);
