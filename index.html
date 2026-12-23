@@ -408,6 +408,7 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
 .inline-edit{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap}
 .inline-edit input{width:140px}
 .inline-edit .err{flex:1 1 100%}
+.lim-for{flex:1 1 100%;font-size:var(--fs-xs);line-height:1.35;color:var(--muted)}
 #lblForm input{width:100%}
 
 .panel{background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:var(--pad-card);display:flex;flex-direction:column;gap:var(--sp-3)}
@@ -3663,6 +3664,31 @@ function renderBroker(inc,out){
 }
 
 const DEFAULT_LIMIT=30000;
+/* each month remembers its limit (owner, 23.12.2026). settings.budget — the limit now: this month and the ones after it. settings.budgetHist —
+   what it was before: [{upTo:'2026-11',v:30000}] — «up to November it was 30 000», oldest first. A month takes the first line that reaches it,
+   none — budget: a month that ends keeps its limit with nothing to write down, and data without the list count as before.
+   A line that doesn't read (data damaged by hand) is passed over */
+const MON_RE=/^\d{4}-(0[1-9]|1[0-2])$/;
+const limHist=(s=state.settings)=>(Array.isArray(s.budgetHist)?s.budgetHist:[]).filter(x=>x&&MON_RE.test(x.upTo)&&Number.isFinite(x.v)&&x.v>=0).sort((a,b)=>a.upTo<b.upTo?-1:a.upTo>b.upTo?1:0);
+const limitAt=(k=monthKey())=>{const h=limHist().find(x=>x.upTo>=k), b=state.settings.budget;return h?h.v:b===undefined?DEFAULT_LIMIT:+b||0};
+const monPrev=k=>{const [y,m]=k.split('-').map(Number);return m>1?`${y}-${pad(m-1)}`:`${y-1}-12`};
+const nowKey=()=>monthKey(now.getFullYear(),now.getMonth());
+/* the limit typed with the month k on screen → the settings to save. This month: it counts from now on, the months before keep theirs.
+   A month gone by: that month only — but while no line is kept for the ones before it, they go with it: one change puts them all right */
+function limitPatch(v,k){
+  const past=k<nowKey(), m=past?k:nowKey(), p=monPrev(m), h=limHist().filter(x=>past?x.upTo!==m:x.upTo<m);
+  if(!h.some(x=>x.upTo===p)&&(past?h.some(x=>x.upTo<m):v!==limitAt(m))) h.push({upTo:p,v:limitAt(p)});
+  if(past) h.push({upTo:m,v});
+  h.sort((a,b)=>a.upTo<b.upTo?-1:1);
+  return {...(h.length||state.settings.budgetHist?{budgetHist:h}:{}),...(past?{}:{budget:v,limitDefault:false,limitSet:true})};
+}
+/* which months the limit being typed is for — said under its field, once there is more than one month of records */
+function limitFor(k){
+  const d=state.items.map(i=>typeof i.date==='string'?i.date.slice(0,7):''), older=d.some(x=>x&&x<k);
+  if(k>=nowKey()) return older?`С ${NB(shortDate.format(new Date(now.getFullYear(),now.getMonth(),1)))} и дальше`:'';
+  const [y,m]=k.split('-').map(Number), l=monthLbl(y,m-1);
+  return older&&!limHist().some(x=>x.upTo<k)?`За ${l} и раньше`:`Только за ${l}`;
+}
 /* a sum with its kopecks smaller and grey: the rubles are what is read first */
 const kop=t=>esc(t).replace(/,(\d\d)/,'<span class="kop">,$1</span>');
 /* everything in «Отдельно» (Семья, Садака, Брокер, Копильник, Закят and any category added there later) is a spending but not a limit one;
@@ -3686,10 +3712,10 @@ const focusEmpty=x=>{if(x&&!x.value)x.focus({preventScroll:true})};
 function selIn(x){if(!x)return;let t=0;const go=()=>{if(x.value&&document.activeElement===x)try{x.select()}catch(e){}};
   x.addEventListener('focus',()=>{t=Date.now();go();requestAnimationFrame(go);setTimeout(go,60);setTimeout(go,200)});
   for(const ev of ['mouseup','touchend'])x.addEventListener(ev,e=>{if(Date.now()-t<350&&e.cancelable){e.preventDefault();go()}})}
-const limForm=(p,budget)=>{const er=`<p class="err" role="alert" id="${p}Err" hidden></p>`;
-  return `<form class="inline-edit" id="${p}Form" novalidate>${p==='lim'?er:''}<input id="${p}Input" class="num" inputmode="decimal" placeholder="30 000" value="${budget?vIn(budget):''}" aria-label="Лимит личных расходов на месяц"><button class="ghost" type="submit">Сохранить</button><button class="linkbtn" type="button" id="${p}Cancel">Отмена</button>${p==='lim'?'':er}</form>`};
+const limForm=(p,budget)=>{const er=`<p class="err" role="alert" id="${p}Err" hidden></p>`, f=limitFor(monthKey());
+  return `<form class="inline-edit" id="${p}Form" novalidate>${p==='lim'?er:''}<input id="${p}Input" class="num" inputmode="decimal" placeholder="30 000" value="${budget?vIn(budget):''}" aria-label="Лимит личных расходов на месяц"${f?` aria-describedby="${p}For"`:''}><button class="ghost" type="submit">Сохранить</button><button class="linkbtn" type="button" id="${p}Cancel">Отмена</button>${f?`<small class="lim-for" id="${p}For">${f}</small>`:''}${p==='lim'?'':er}</form>`};
 function limFormOn(p,budget,done,then){
-  const bf=$(p+'Form'), er=$(p+'Err'), inp=$(p+'Input');
+  const bf=$(p+'Form'), er=$(p+'Err'), inp=$(p+'Input'), k=monthKey();
   selIn(inp);
   inp.oninput=()=>{delete bf.dataset.armed;er.hidden=true};
   bf.onsubmit=e=>{e.preventDefault();const s=inp.value.trim(), v=s?parseNum(s):0;
@@ -3699,12 +3725,12 @@ function limFormOn(p,budget,done,then){
     if(!v&&budget){if(!bf.dataset.armed){bf.dataset.armed=Date.now();er.textContent='Пусто — значит без лимита. Нажмите «Сохранить» ещё раз, чтобы убрать лимит.';er.hidden=false;return}
       if(Date.now()-bf.dataset.armed<600) return}
     /* limitSet: a limit saved by hand is his own from now on — without the mark (data that came without it) the next start put the default back */
-    done();saveSettings({budget:v>0?v:0,limitDefault:false,limitSet:true});then();if(!v&&budget)toast('Лимит убран')};
+    done();saveSettings(limitPatch(v>0?v:0,k));then();if(!v&&budget)toast('Лимит убран')};
   $(p+'Cancel').onclick=()=>{done();render();then()};
 }
 function renderBudget(spent,out){
-  const box=$('budgetBox'), budget=state.settings.budget===undefined?DEFAULT_LIMIT:(+state.settings.budget||0);
-  const meter=$('limitMeter'), lo=$('limitOf'), def=state.settings.limitDefault&&budget===DEFAULT_LIMIT;
+  const box=$('budgetBox'), budget=limitAt();
+  const meter=$('limitMeter'), lo=$('limitOf'), def=state.settings.limitDefault&&budget===DEFAULT_LIMIT&&!limHist().some(x=>x.upTo>=monthKey());
   /* the month card («Л»): the state, its label, the big sum (_full: kept for fitBig), the line under it, the bar */
   const card=$('sumCard'), big=$('total'), lbl=$('sumLabel'), msg=$('limitMsg');
   $('limitSpent').textContent=money(spent);
@@ -6715,6 +6741,7 @@ function normBackup(d){
     if(o.date==='') delete o.date;set(o,'date',v=>day(v,w));if(o.date>soon)no(w,'дата в будущем',o.date);T(o,['note','id'],w);tm(o,['created','closedAt'],w);return o});
   const sw='настроек', st={...(d.settings==null?{}:obj(d.settings,sw))};
   set(st,'budget',v=>big(N(v,sw,'неверный лимит'),sw,v));set(st,'brokerPct',v=>N(v,sw,'неверный процент на брокер'));tm(st,['tripEnd'],sw);
+  set(st,'budgetHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};if(!MON_RE.test(h.upTo))no(sw,'неверный месяц лимита',h.upTo);h.v=big(N(h.v,sw,'неверный лимит'),sw,h.v);return h}));
   /* a limit of his own in a copy without the mark that it was set (a copy made or changed by hand; the app's own always have it): marked
      here — else the next start takes these for data older than the mark and silently puts the default 30 000 in its place (migrate) */
   if(+st.budget>0&&!st.limitSet) st.limitSet=true;
@@ -6828,7 +6855,7 @@ $('restoreFile').onchange=async e=>{
     /* his accounts and categories are lost with them too — one with nothing set is none */
     filled=o=>o&&Object.values(o).some(v=>v&&(typeof v!=='object'||Object.keys(v).length))?o:null;
   /* nothing to lose (a fresh start, or saved data that didn't read): no question. «Командировка началась» is data — «Очистить всё» takes it away */
-  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))
+  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>limHist(s).length?limHist(s):null)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))
     ||(st.budget!==undefined&&!st.limitDefault&&lim(st)!==lim(d.settings)))){applyRestore(d);return}
   /* picked from the banner: the question is asked in the window on «Деньги» — on a closed one it is neither seen nor answered */
   if($('bkModal').hidden){if(state.tab!=='money')setTab('money');$('bkModal').hidden=false;dlgSync()}

@@ -1,7 +1,7 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получил» командировочные — 2,
-// выключатели разделов и сумма командировочных — 13, первый запуск (шаги нового человека) — 3, каждый на своём наборе записей;
+// выключатели разделов и сумма командировочных — 13, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -286,6 +286,31 @@ const FIRSTGOT = `const r=window.__r||{}, s=state.settings, num=id=>+String($(id
   return {...r,steps:!!document.querySelector('#fr')||document.querySelector('.app').inert,left:num('total'),inLimit:num('limitSpent'),outside:num('limitLine'),card:walletValue(WALLETS[0].id),daily:t('daily'),sep:t('sep'),
     plate:$('alerts').textContent.includes('Долг себе на брокер'),show:[s.showBroker??null,s.showZakat??null,s.showTrips??null]}`;
 
+// Лимит по месяцам (23.12.2026): каждый месяц помнит свой. На «Учёте» (окно «Лимит») меняют лимит текущего месяца, на «Итогах» — того, что на экране.
+// Траты в лимит: сентябрь 1 000, октябрь 2 345,67, ноябрь 5 151,25. [что проверяем, набор, что ждём, что нажать или null]
+const LIM = x => ({ ...SEED, items: [...SEED.items, out('2026-09-15', 'taxi', 1000, 'pocket')], settings: { ...SEED.settings, ...x } });
+const LGO = k => `state.y=${k.slice(0, 4)};state.m=${+k.slice(5) - 1};render();`, LTYPE = (p, v) => `{r.what=nb($('${p}For')?.textContent||'');const i=$('${p}Input');i.value='${v}';i.dispatchEvent(new Event('input',{bubbles:true}));$('${p}Form').requestSubmit();await w(300);}`;
+const LWIN = v => `setTab('ledger');$('limitOf').click();await w(500);$('limSet')?.click();await w(200);${LTYPE('lim', v)}`, LEND = `closeSheet();await w(400);`, LSTAT = v => `setTab('stats');$('bSet').click();await w(200);${LTYPE('b', v)}`;
+// наступил другой день: часы страницы переведены вперёд, приложение само переходит на новый месяц
+const LDAY = ms => `{const D=Date,d=${ms}-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+d)}static now(){return D.now()+d}};refreshToday();await w(200);}`;
+const LIMITS = [
+  ['лимит один на все месяцы, списка прежних нет — как раньше', LIM(), { limits: { '2026-09': 30000, '2026-10': 30000, '2026-11': 30000 }, leftBy: { '2026-09': 29000, '2026-10': 27654.33, '2026-11': 24848.75 }, budget: 30000, hist: null }],
+  ['новый лимит 35 000 в ноябре — октябрь и сентябрь остались с 30 000', LIM(), { what: 'С 1 ноября и дальше', limits: { '2026-09': 30000, '2026-10': 30000, '2026-11': 35000 }, leftBy: { '2026-09': 29000, '2026-10': 27654.33, '2026-11': 29848.75 }, budget: 35000 }, LWIN('35 000') + LEND],
+  ['в ноябре 35 000, наступил декабрь, вернул 30 000 — ноябрь остался с 35 000', LIM(), { what: 'С 1 декабря и дальше', start: 35000, limits: { '2026-10': 30000, '2026-11': 35000, '2026-12': 30000 }, leftBy: { '2026-10': 27654.33, '2026-11': 29848.75, '2026-12': 30000 }, budget: 30000 },
+    LWIN('35 000') + LEND + LDAY(at('2026-12-01', 1)) + `r.start=limitAt();` + LWIN('30 000') + LEND],
+  ['за октябрь 28 000 на «Итогах»: прежних лимитов приложение не знает — вместе с ним и сентябрь, ноябрь не тронут', LIM({ budget: 35000 }), { what: 'За октябрь 2026 и раньше', limits: { '2026-09': 28000, '2026-10': 28000, '2026-11': 35000 }, budget: 35000 }, LGO('2026-10') + LSTAT('28 000')],
+  ['за октябрь 28 000, когда прежние лимиты известны, — меняется только октябрь', LIM({ budget: 35000, budgetHist: [{ upTo: '2026-08', v: 25000 }] }), { what: 'Только за октябрь 2026', limits: { '2026-08': 25000, '2026-09': 35000, '2026-10': 28000, '2026-11': 35000 }, budget: 35000 }, LGO('2026-10') + LSTAT('28 000')],
+  ['убрал лимит в ноябре (пусто, «Сохранить» дважды) — октябрь остался с 30 000', LIM(), { limits: { '2026-10': 30000, '2026-11': 0 }, leftBy: { '2026-10': 27654.33, '2026-11': 5151.25 }, budget: 0 }, LWIN('') + `await w(700);$('limForm').requestSubmit();await w(300);` + LEND],
+  ['копия хранит лимиты месяцев, с неверным месяцем не загружается', LIM({ budget: 35000, budgetHist: [{ upTo: '2026-10', v: 30000 }] }), { copy: '[{"upTo":"2026-10","v":30000}]', bad: 'у настроек неверный месяц лимита «2026-13»', limits: { '2026-10': 30000, '2026-11': 35000 } },
+    `const c=h=>normBackup({app:'moi-rashody',version:1,items:[],debts:[],settings:{...state.settings,budgetHist:h}});r.copy=JSON.stringify(c(state.settings.budgetHist).settings.budgetHist);try{c([{upTo:'2026-13',v:1}])}catch(e){r.bad=String(e)}`],
+  ['повреждённый список лимитов — как без него', LIM({ budgetHist: [null, 5, { upTo: 'март', v: 1 }, { upTo: '2026-10', v: '7' }] }), { limits: { '2026-09': 30000, '2026-10': 30000, '2026-11': 30000 }, budget: 30000 }]
+];
+const LIMACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '), r=window.__r={};${a}return 1`;
+// what the month card shows with each month on screen: «из 30 000 ₽» (0 — no limit) and the big sum
+const LIMGOT = `const num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), limits={}, leftBy={};
+  for(const k of ['2026-08','2026-09','2026-10','2026-11','2026-12']){state.y=+k.slice(0,4);state.m=+k.slice(5)-1;render();limits[k]=num($('limitOf').textContent);leftBy[k]=num($('total')._full??$('total').textContent)}
+  return {...(window.__r||{}),limits,leftBy,budget:state.settings.budget,hist:state.settings.budgetHist??null}`;
+
 // Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
 const KEYS = [
   ['сумма: 0, потом 5 → 5', '#amount', ['0', '5'], '5'],
@@ -343,7 +368,8 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
       await ev(`localStorage.setItem('expenses-v1',${JSON.stringify(JSON.stringify(seed))});return 1`);
       await open();
       if (a) { await ev(act(a)); await sleep(800); }
-      const g = await ev(got), miss = Object.keys(exp).filter(k => JSON.stringify(g[k]) !== JSON.stringify(exp[k]));
+      const g = await ev(got); for (const k of ['limits', 'leftBy']) if (exp[k] && g[k]) g[k] = Object.fromEntries(Object.keys(exp[k]).map(m => [m, g[k][m]]));
+      const miss = Object.keys(exp).filter(k => JSON.stringify(g[k]) !== JSON.stringify(exp[k]));
       say(!miss.length, what, Object.fromEntries(miss.map(k => [k, g[k]])), Object.fromEntries(miss.map(k => [k, exp[k]])));
     } };
   const say = (ok, what, got, want) => { if (!ok) bad.push(what); console.log(`${ok ? 'верно ' : 'НЕ ТАК'}  ${what}${ok ? '' : `\n         получили ${JSON.stringify(got)}, ждали ${JSON.stringify(want)}`}`); };
@@ -355,6 +381,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Настройки счетов', SETS, SETGOT, SETACT);
   await block('Разделы и сумма командировочных', SECTS, SECTGOT, SECTACT);
   await block('Первый запуск', FIRST, FIRSTGOT, SECTACT);
+  await block('Лимит по месяцам', LIMITS, LIMGOT, LIMACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -373,10 +400,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length + FIRST.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получил»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
