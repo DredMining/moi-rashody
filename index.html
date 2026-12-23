@@ -1862,6 +1862,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{margin:0}
   #zForm #zPastBox:empty{display:none}
   #zForm p{line-height:16px;margin:0}
   #zForm label{text-transform:uppercase;letter-spacing:.04em}
+  #zForm .zpast label{text-transform:none;letter-spacing:0}
   #zForm label input,#zForm label select{text-transform:none;letter-spacing:normal}
   #zakatSheet .zsheet-head{border-bottom:0;padding:8px 0 4px;margin-bottom:0}
   /* compact: tighter head, plate and footnote (the rows stay one under another) */
@@ -2619,7 +2620,9 @@ function initStore(){
     if(!st.limitSet) Object.assign(patch,{budget:DEFAULT_LIMIT,limitSet:true,limitDefault:true});
     /* the broker value from the zakat settings of older versions moves to the account on «Деньги» */
     Object.assign(patch,brokerOne(st)||{});
-    if(Object.keys(patch).length) saveSettings(patch);
+    /* only the days of balances typed before: no message if the browser can't keep them now — the next start tries again */
+    const loud=Object.keys(patch).length>0;Object.assign(patch,dayPut({...st,...patch})||{});
+    if(Object.keys(patch).length) saveSettings(patch,!loud);
     /* records (and zakat data) whose date or sum didn't read were fixed on the way in (see localStore): it is kept now, and he is asked to check them */
     const n=s.healed, m=s.healedSum, rw=k=>`у ${k} ${plural(k,'записи','записей','записей')}`;
     const r=[n?`${rw(n)} была неверная дата — поставлен день, когда ${n===1?'её':'их'} внесли`:'',m?`${rw(m)} была неверная сумма — поставлено ${money(0)}`:''].filter(Boolean).join('; ');
@@ -2709,7 +2712,18 @@ const canNext=()=>{const k=monthKey();return state.y*12+state.m<now.getFullYear(
 /* a typed balance (an account, trip money) already holds every record saved before it and every record
    dated before the day it was typed — a record added later «задним числом» doesn't move it. «Очистить всё» zeros were never typed: saved-before only.
    The broker debt goes by the moment of saving only (brokerOwed) */
-const anchorDay=w=>iso(new Date(w.at||0));
+const DAY_RE=/^\d{4}-\d{2}-\d{2}$/;
+/* day: kept with the balance as the phone's clock said when it was typed — in another time zone the moment alone gave the day before or after,
+   and records of that day went in or out of the balance (audit 23.12.2026). One that doesn't fit its moment (damaged) is not used */
+const anchorDay=w=>{const a=w.at||0;return typeof w.day==='string'&&DAY_RE.test(w.day)&&Math.abs(Date.parse(w.day)-a)<2*864e5?w.day:iso(new Date(a))};
+/* balances typed in versions without it get their day once, on start (and from an older copy): the settings patch, or null */
+function dayPut(st){
+  const no=w=>w&&typeof w==='object'&&typeof w.amount==='number'&&+w.at>0&&+w.at<=8.64e15&&!(typeof w.day==='string'&&DAY_RE.test(w.day)), put=w=>no(w)?{...w,day:iso(new Date(+w.at))}:w, out={};
+  const ws=st.wallets, e=ws&&typeof ws==='object'?Object.entries(ws):[], old=w=>no(w)||w&&Array.isArray(w.hist)&&w.hist.some(no);
+  if(e.some(([,w])=>old(w))) out.wallets=Object.fromEntries(e.map(([k,w])=>[k,old(w)?{...put(w),...(Array.isArray(w.hist)?{hist:w.hist.map(put)}:{})}:w]));
+  if(no(st.tripStart)) out.tripStart=put(st.tripStart);
+  return Object.keys(out).length?out:null;
+}
 /* dy: anchorDay(w) worked out once by a caller that asks about every record (walletValue) */
 const inAnchor=(i,w,dy)=>!!w&&((i.created||0)<=(w.at||0)||(!w.reset&&typeof i.date==='string'&&i.date<(dy??anchorDay(w))));
 function plural(n,a,b,c){const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c}
@@ -3369,7 +3383,7 @@ function renderTrip(){
     try{
       /* the record, the trip's end and its report in one write */
       const id=await store.batch(o=>{const id=o.add(v>0||z?{type:'in',cat:'trip_left',amount:z?0:v,acc:'',date:d,note:'командировка закончилась — остаток стал личным',created:at,tripPrev:prev}
-        :{type:'out',cat:'trip_extra',amount:-v,acc:'',date:od,note:'командировочных не хватило — добавлено из своих',created:at,tripPrev:prev});o.patchSettings({tripStart:{amount:0,at},tripEnd:at,tripBegun:null,tripReports:[...repList(),rep].slice(-10)});return id});
+        :{type:'out',cat:'trip_extra',amount:-v,acc:'',date:od,note:'командировочных не хватило — добавлено из своих',created:at,tripPrev:prev});o.patchSettings({tripStart:{amount:0,at,day:iso(new Date(at))},tripEnd:at,tripBegun:null,tripReports:[...repList(),rep].slice(-10)});return id});
       const pct=brokerPctAt(at);
       /* the report comes up at once; «Отменить» in the message over it opens the trip again and takes the report away (the window closes).
          Closed, it gives the focus to «Отчёт по прошлой командировке» — «Командировка закончилась» is gone */
@@ -3405,12 +3419,12 @@ function renderTrip(){
     host.insertAdjacentHTML('beforeend',win('t','Сколько сейчас осталось командировочных',`<input id="tInput" class="num" inputmode="decimal" placeholder="Например, 12000" value="${st&&bal>=0?vIn(bal):''}" aria-label="Остаток командировочных">`,'Сохранить',(ov?`Сейчас перерасход ${money(ov)} — он запишется вашим расходом «${CAT.trip_extra.name}» и останется в лимите месяца. `:'')+'Дальше к этой сумме прибавятся новые командировочные и вычтутся траты в командировке.'));
     $('tInput').oninput=()=>$('tErr').hidden=true;selIn($('tInput'));
     $('tForm').onsubmit=async e=>{e.preventDefault();const day=today(), raw=$('tInput').value, v=parseNum(raw);if(!(v>=0)||v>MAX_ENTRY){const er=$('tErr');er.textContent=v>MAX_ENTRY?BIG_ERR():NUM_ERR+'.';er.hidden=false;fieldErr($('tInput'),er);$('tInput').focus({preventScroll:true});return}state.editing=null;
-      const t=tripNow(), over=t.got&&t.left<0?r2(-t.left):0, od=overDay(day), at=Date.now(), st0=state.settings.tripStart||null;
-      if(!over){if(await saveSettings({tripStart:{amount:v,at}})) toast('Остаток командировочных: '+money(v));else reopen('trip','#tInput',raw);return}
+      const t=tripNow(), over=t.got&&t.left<0?r2(-t.left):0, od=overDay(day), at=Date.now(), st0=state.settings.tripStart||null, ts={amount:v,at,day:iso(new Date(at))};
+      if(!over){if(await saveSettings({tripStart:ts})) toast('Остаток командировочных: '+money(v));else reopen('trip','#tInput',raw);return}
       /* the record as «Командировка закончилась» writes it, and the balance — one write. Its tripPrev is the balance typed now, at its own moment
          (tripSync): it holds every trip record saved before it, so tripClosed never takes this record for an ended trip's result */
-      try{const id=await store.batch(o=>{o.patchSettings({tripStart:{amount:v,at}});
-          return o.add({type:'out',cat:'trip_extra',amount:over,acc:'',date:od,note:'командировочных не хватило — добавлено из своих',created:at,tripPrev:{tripStart:{amount:v,at},tripEnd:+state.settings.tripEnd||0}})});
+      try{const id=await store.batch(o=>{o.patchSettings({tripStart:ts});
+          return o.add({type:'out',cat:'trip_extra',amount:over,acc:'',date:od,note:'командировочных не хватило — добавлено из своих',created:at,tripPrev:{tripStart:ts,tripEnd:+state.settings.tripEnd||0}})});
         toast(`Перерасход ${money(over)} записан в расходы из своих денег${od!==day?' за '+dayText(od):''} · остаток командировочных: ${money(v)}`,()=>store.batch(o=>{o.remove(id);o.patchSettings({tripStart:st0})}))}
       catch(x){reopen('trip','#tInput',raw);toast(saveErr(x))}};
   }
@@ -3684,8 +3698,8 @@ function histTrim(h,z){
    zs: the zakat settings saved with it (else the saved ones) */
 const reAnchor=(o,amount,id,zs)=>{const live=o&&typeof o.amount==='number'&&!o.reset;
   if(live&&id&&walletValue(id,null,o)===r2(amount)) return {...o,checked:Date.now()};
-  const h=[...(o?.hist||[]),...(live?[{amount:o.amount,at:o.at||0,...(o.since?{since:o.since}:{})}]:[])];
-  return {amount,at:Date.now(),hist:histTrim(h,zs||zset())}};
+  const h=[...(o?.hist||[]),...(live?[{amount:o.amount,at:o.at||0,...(o.day?{day:o.day}:{}),...(o.since?{since:o.since}:{})}]:[])], at=Date.now();
+  return {amount,at,day:iso(new Date(at)),hist:histTrim(h,zs||zset())}};
 /* older versions kept a second broker value in the zakat settings: it joins the account on «Деньги» once — the newer of the two
    is today's value, the older ones stay in its history (zakat reads past days from it). Returns the settings patch, or null */
 function brokerOne(st){
@@ -3693,7 +3707,7 @@ function brokerOne(st){
   const z={...st.zakat};delete z.broker;
   const ws=st.wallets||{}, wb=ws.broker&&typeof ws.broker.amount==='number'?ws.broker:null;
   if(typeof zb.amount!=='number') return {zakat:z};
-  const old=[...(wb?[...(wb.hist||[]),...(wb.reset?[]:[{amount:wb.amount,at:wb.at||0,...(wb.since?{since:wb.since}:{})}])]:[]),...(zb.hist||[]),{amount:zb.amount,at:zb.at||0}];
+  const old=[...(wb?[...(wb.hist||[]),...(wb.reset?[]:[{amount:wb.amount,at:wb.at||0,...(wb.day?{day:wb.day}:{}),...(wb.since?{since:wb.since}:{})}])]:[]),...(zb.hist||[]),{amount:zb.amount,at:zb.at||0}];
   const top=wb&&(wb.at||0)>(zb.at||0)?wb:{amount:zb.amount,at:zb.at||0};
   const h=old.filter(x=>x&&typeof x.amount==='number'&&!(x.amount===top.amount&&(x.at||0)===(top.at||0))).sort((a,b)=>(a.at||0)-(b.at||0));
   return {zakat:z,wallets:{...ws,broker:{...top,hist:histTrim(h,z)}}};
@@ -4002,7 +4016,7 @@ function bindAccSet(box){
     if(!w){const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
       a.custom=[...(Array.isArray(a.custom)?a.custom:[]),{id,name:nm,g:E.g,color:E.color||ACC_COLORS[5]}];if(E.ic)a.icons={...a.icons,[id]:E.ic};
       /* it starts at 0 ₽ (reset: the first sum typed just becomes the balance): without one, money moved to it left «Всего денег» and the zakat (audit 23.12.2026) */
-      done(a,`Счёт «${nm}» добавлен`,{wallets:{...state.settings.wallets,[id]:{amount:0,at:Date.now(),reset:1}}});return}
+      done(a,`Счёт «${nm}» добавлен`,{wallets:{...state.settings.wallets,[id]:{amount:0,at:Date.now(),day:iso(new Date()),reset:1}}});return}
     if(w.custom) a.custom=(a.custom||[]).map(c=>c.id===w.id?{...c,name:nm,g:E.g||c.g,color:E.color||c.color}:c);
     else{a.names={...a.names};if(nm&&nm!==base.name)a.names[w.id]=nm;else delete a.names[w.id];if(E.color)a.colors={...a.colors,[w.id]:E.color}}
     if('ic' in E){a.icons={...a.icons};if(E.ic)a.icons[w.id]=E.ic;else delete a.icons[w.id]}
@@ -4146,9 +4160,9 @@ function zBuild(){
   const wb=ws.broker&&typeof ws.broker.amount==='number'?ws.broker:null;
   if(wb)bases.push('broker');else missing.push('broker');
   if(!bases.length) return null;
-  const anchors=w=>w?[...(w.hist||[]),{amount:w.amount,at:w.at||0,since:w.since,reset:w.reset}].filter(x=>typeof x.amount==='number'):[];
+  const anchors=w=>w?[...(w.hist||[]),{amount:w.amount,at:w.at||0,day:w.day,since:w.since,reset:w.reset}].filter(x=>typeof x.amount==='number'):[];
   /* a balance checked again unchanged: it was there from the day it was first typed */
-  const firstAt=x=>x.since||x.at;
+  const firstAt=x=>x.since||x.at, firstDay=x=>x.since?iso(new Date(x.since)):anchorDay(x);
   /* each account on day D: rebuilt from the first typed balance with every record by its date.
      A later typed balance the records don't explain: less money — it left the day it was typed; more money — it was there
      already (from the balance before). Either way no drop below nisab is invented; when unsure, zakat is counted, not skipped.
@@ -4173,10 +4187,10 @@ function zBuild(){
     }
     for(let n=1;n<A.length;n++){let r=A[n-1].amount;for(const [i,v] of its) if(!inA(i,n-1)&&inA(i,n)) r+=v;
       const x=A[n].amount-r;
-      if(x<-0.005){const d=iso(new Date(firstAt(A[n])));add(id,d,x);fixes.push({id,from:iso(new Date(A[n-1].at)),d,left:-x})}
-      else if(x>0.005){if(n===1&&Math.abs(A[0].amount)>=0.005)b+=x;else add(id,iso(new Date(A[n-1].at)),x)}} /* typed as 0 at first: nothing was there before that day — what it grew by came after it */
+      if(x<-0.005){const d=firstDay(A[n]);add(id,d,x);fixes.push({id,from:dy[n-1],d,left:-x})}
+      else if(x>0.005){if(n===1&&Math.abs(A[0].amount)>=0.005)b+=x;else add(id,dy[n-1],x)}} /* typed as 0 at first: nothing was there before that day — what it grew by came after it */
     per[id].b=b;
-    if(t){const d=iso(new Date(t));if(!first||d<first)first=d;if(!anchorFirst||d<anchorFirst)anchorFirst=d}
+    if(t){const d=firstDay(A[0]);if(!first||d<first)first=d;if(!anchorFirst||d<anchorFirst)anchorFirst=d}
   }
   const accFrom=first;
   /* debts owed to him, loan by loan: returns and forgiveness go to their own loan (older records by name, oldest loan first),
@@ -4472,6 +4486,21 @@ function zPastHtml(start,z){
     <label><input type="radio" name="zPast" value="paid"> уже отдан — считать текущий год с ${gDate(p.cur)}</label>
     <label><input type="radio" name="zPast" value="charge"> не отдан — начислить ${p.n>1?'за каждый год':''} (примерно, по записям приложения)</label></fieldset>`;
 }
+/* waiting for nisab: the first past day the money is at it by the price typed now. That day had its own price, the app doesn't know it —
+   where the year starts is his call, never a year charged at once by itself (audit 23.12.2026, owner: ask). Null — nothing to ask */
+function zWaitDay(z,metal,price,M){
+  if(z.start||!z.wait||!M||!(price>0)||metal===zMetal(z)&&price===+z.price) return null;
+  const n=zNisab({metal,price}), T=iso(now);
+  for(let D=z.wait<M.from?M.from:z.wait;D<T;D=addDays(D,1)) if(atNisab(zPool(z,M,D),n)) return D;
+  return null;
+}
+function zWaitHtml(z,metal,price,M){
+  const D=zWaitDay(z,metal,price,M);if(!D) return '';
+  const T=iso(now), nz={...z,metal,price}, E=hawlEnd(D), over=E<=T&&!zDip({...nz,start:D},M);
+  return `<fieldset class="zpast"><legend>По этой цене нисаб был уже ${gDate(D)}. Год закята считать:</legend>
+    <label><input type="radio" name="zFrom" value="then"> с ${gDate(D)}${over?` — его срок ${gDate(E)} уже прошёл, закят начислится сразу`:''}</label>
+    <label><input type="radio" name="zFrom" value="now"> с сегодняшнего дня — раньше цена была другой${atNisab(zPool(z,M,T),zNisab(nz))?'':'. Сейчас денег меньше нисаба — приложение подождёт'}</label></fieldset>`;
+}
 function zForm(z){
   const metal=zMetal(z), bNow=walletValue('broker');
   return `<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="zFormT"><div class="sheet-bg" data-zclose></div><form class="wallet-edit zform" id="zForm" novalidate><div class="dp-head"><div class="dp-t"><b id="zFormT" tabindex="-1">Настройки закята</b></div><button type="button" class="dp-x" data-zclose aria-label="Закрыть">✕</button></div>
@@ -4589,7 +4618,7 @@ function bindZakat(z,M){
   const metalSel=$('zMetal'), upd=()=>{const m=metalSel.value, p=r2(parseNum($('zPrice').value,9)), long=/[.,]\d{3}/.test($('zPrice').value);
     $('zPriceL').textContent=`Цена грамма ${METAL[m]}, ₽`;$('zNis').textContent=p>0?money(r2(NISAB_G[m]*p))+(long?` (по цене ${money(p)})`:''):'—';
     const s=$('zStart').value;$('zStartH').textContent=zStartHint(s);
-    const pb=$('zPastBox'), h=zPastHtml(s,z);if(pb.dataset.h!==h){pb.dataset.h=h;pb.innerHTML=h}};
+    const pb=$('zPastBox'), h=zPastHtml(s,z)||(s?'':zWaitHtml(z,m,p,M));if(pb.dataset.h!==h){pb.dataset.h=h;pb.innerHTML=h}};
   /* a change in the form takes the old error away */
   metalSel.onchange=upd;$('zPrice').oninput=upd;$('zStart').oninput=upd;$('zStart').onchange=upd;f.addEventListener('input',()=>$('zErr').hidden=true);f.addEventListener('change',()=>$('zErr').hidden=true);
   /* the error in red over «Сохранить», and the finger / keyboard goes where it is about (the first choice of a question) */
@@ -4602,7 +4631,10 @@ function bindZakat(z,M){
     if(early(start)) return bad(EARLY_ERR,$('zStart'));
     if(bv&&!(b>=0)) return bad('Брокерский счёт — числом, например 150000.',$('zBroker'));
     if(bv&&b>MAX_ENTRY) return bad(BIG_ERR(),$('zBroker'));
+    const wd=!start&&zWaitDay(z,metal,r2(price),M), wf=f.querySelector('[name="zFrom"]:checked')?.value;
+    if(wd&&!wf) return bad('Отметьте, с какого дня считать год закята.');
     const nz={...z,metal,price:r2(price)};
+    if(wd&&wf==='now') nz.wait=iso(now);
     /* a new price or metal — or the same price saved once «обновите её» is shown (he checked it): the reminder starts over.
        Saved within those 30 days for the date or the broker only, it is not taken for a check */
     if(price!==+z.price||metal!==z.metal||Date.now()-z.priceAt>30*864e5) nz.priceAt=Date.now();
@@ -6582,7 +6614,7 @@ function normBackup(d){
   set(st,'tripBegun',v=>{const n=N(v,sw,'неверное время');return n>0&&n<=8.64e15?fut(n,sw):no(sw,'неверное время',v)});
   /* a typed balance: its sum (may be below zero), when it was typed, the earlier ones */
   const anc=(v,w)=>{const a={...obj(v,w)};set(a,'amount',s=>r2(big(N(s,w,'неверная сумма',-Infinity),w,s)));tm(a,['at','checked','since'],w);
-    set(a,'hist',h=>list(h,w).map(x=>{const y={...obj(x,w)};y.amount=r2(big(N(y.amount,w,'неверная сумма',-Infinity),w,y.amount));tm(y,['at','since'],w);return y}));return a};
+    set(a,'hist',h=>list(h,w).map(x=>{const y={...obj(x,w)};y.amount=r2(big(N(y.amount,w,'неверная сумма',-Infinity),w,y.amount));tm(y,['at','since'],w);if(!isoOk(y.day))delete y.day;return y}));if(!isoOk(a.day))delete a.day;return a};
   set(st,'wallets',v=>Object.fromEntries(Object.entries(obj(v,'счетов')).filter(([,a])=>a!=null).map(([k,a])=>[k,anc(a,`счёта «${wName(k)||k}»`)])));
   /* his accounts: what doesn't read is left out (a name of his own, a colour, a hidden one — the records stay as they are) */
   set(st,'accounts',v=>{const w='настроек счетов', a={...obj(v,w)}, isB=k=>BASE_ACCS.some(b=>b.id===k);
@@ -6627,7 +6659,7 @@ function normBackup(d){
      from his debts, so it follows their new ids */
   set(st,'tripReports',v=>(Array.isArray(v)?v:[]).map(repClean).filter(Boolean).slice(-10).map(r=>r.partner?{...r,partner:{...r.partner,ids:r.partner.ids.map(i=>dmap[i]||i),names:r.partner.names.map(cut)}}:r));
   /* a copy from an older version: its zakat broker value joins the account, as on start */
-  Object.assign(st,brokerOne(st)||{});
+  Object.assign(st,brokerOne(st)||{});Object.assign(st,dayPut(st)||{});
   const ex=typeof d.exported==='string'?new Date(d.exported):null;
   return {items:items.map((i,k)=>({...i,id:iids[k],...(i.debt?{debt:dmap[i.debt]||i.debt}:{})})),debts,settings:st,when:ex&&!isNaN(ex)?dayText(iso(ex)):'',exAt:ex&&!isNaN(ex)?+ex:0};
 }
