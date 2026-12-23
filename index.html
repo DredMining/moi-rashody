@@ -1321,6 +1321,7 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .dperson .dinner .dtap>.head>.left{grid-column:3;grid-row:1}
 /* a long note wraps under itself, never cut (owner, 13.11.2026) */
 .dperson .dinner .dtap>.meta{grid-column:2;grid-row:1;display:block;white-space:normal;overflow-wrap:anywhere}
+.dperson .dinner .dtap.two>.meta{grid-column:1/-1;grid-row:2}
 .dperson .dinner .debt:has(>.dtap){padding:3px 10px}
 .dperson.dg{gap:6px}
 .dperson .dp-repay .acts>.dacc select{min-height:var(--h-m);padding:2px 8px;font-size:var(--fs-field)}
@@ -3986,7 +3987,9 @@ function bindAccSet(box){
     /* the short name counts too: «Сбер» next to «Сбербанк» made two «Сбер» on the tiles and chips (check 10.12.2026) */
     if(ALL_ACCS.some(x=>x.id!==E.id&&[x.name,x.short].some(n=>String(n||'').toLowerCase()===shown.toLowerCase()))){say('Счёт с таким названием уже есть.');$('aeName').focus({preventScroll:true});return}
     if(!w){const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-      a.custom=[...(Array.isArray(a.custom)?a.custom:[]),{id,name:nm,g:E.g,color:E.color||ACC_COLORS[5]}];if(E.ic)a.icons={...a.icons,[id]:E.ic};done(a,`Счёт «${nm}» добавлен`);return}
+      a.custom=[...(Array.isArray(a.custom)?a.custom:[]),{id,name:nm,g:E.g,color:E.color||ACC_COLORS[5]}];if(E.ic)a.icons={...a.icons,[id]:E.ic};
+      /* it starts at 0 ₽ (reset: the first sum typed just becomes the balance): without one, money moved to it left «Всего денег» and the zakat (audit 23.12.2026) */
+      done(a,`Счёт «${nm}» добавлен`,{wallets:{...state.settings.wallets,[id]:{amount:0,at:Date.now(),reset:1}}});return}
     if(w.custom) a.custom=(a.custom||[]).map(c=>c.id===w.id?{...c,name:nm,g:E.g||c.g,color:E.color||c.color}:c);
     else{a.names={...a.names};if(nm&&nm!==base.name)a.names[w.id]=nm;else delete a.names[w.id];if(E.color)a.colors={...a.colors,[w.id]:E.color}}
     if('ic' in E){a.icons={...a.icons};if(E.ic)a.icons[w.id]=E.ic;else delete a.icons[w.id]}
@@ -4055,7 +4058,7 @@ function bindXfer(){
     if(overStop($('xForm'),overdraw({type:'transfer',from,to,amount:r2(v),date:iso(now),created:Date.now()}),m=>{err.textContent=m;err.hidden=false},$('xForm').querySelector('button[type=submit]'),'перевести','перевода')) return;
     /* the form folds up and the accounts slide under the finger: the second tap of a double tap opens none of them */
     state.xfer={from,to};state.xferOpen=false;fresh();
-    try{const id=await store.add({type:'transfer',from,to,amount:Math.round(v*100)/100,date:iso(now),...(note?{note}:{}),created:Date.now()});toast(`Перевод: ${WNAME[from]} → ${WNAME[to]}, ${money(v)}`,()=>store.remove(id))}
+    try{const id=await store.add({type:'transfer',from,to,amount:Math.round(v*100)/100,date:iso(now),...(note?{note}:{}),created:Date.now()});toast(`Перевод: ${WNAME[from]} → ${WNAME[to]}, ${money(v)}`+(walletValue(to)===null?` · на «${WNAME[to]}» остаток не вписан, в «Всего денег» не входит`:''),()=>store.remove(id))}
     /* the store already drew the screen back (the form is gone): it opens again with what was typed */
     catch(x){state.xfer={from,to,amount:raw,note};state.xferOpen=true;render();$('xAmount')?.focus({preventScroll:true});const m=x?.code==='quota_exceeded'?saveErr(x):'Не получилось сохранить перевод. Попробуйте ещё раз.', er=$('xErr');if(er){er.textContent=m;er.hidden=false}else toast(m)}
   };
@@ -5374,8 +5377,10 @@ async function delDebt(id,keep){
 const debtAsk=id=>{const d=state.debts.find(x=>x.id===id), r=d?debtRecs(d):[], sh=recsShift(r), zq=r.length?debtZxAsk(d):'';
   return r.some(i=>typeOf(i)==='debt')?[`Удалить вместе с записями на счетах?${sh?' '+sh+'.':''}${zq} Нажмите ещё раз`,['Только долг',x=>delDebt(x,true),'записи на счетах останутся']]:r.length?`Удалить вместе с записью садаки?${zq} Нажмите ещё раз`:''};
 /* money comes back to the account it was lent from, and is paid back from the one the borrowed money went to — unless picked otherwise */
-const accOf=(d,def)=>{const a=loanRec(d)?.acc;return ACCS.some(([v])=>v===a)?a:def};
-const retAccOf=d=>state.retAcc[d.id]||accOf(d,'cash'), payAccOf=d=>(state.payAcc||{})[d.id]||accOf(d,'tbank');
+/* only an account the list offers: a hidden one (picked earlier, or «Подушка» / «Т-Банк» by default) was not shown, yet the money went to it (audit 23.12.2026) */
+const accShown=(...ids)=>ids.find(a=>a&&ACCS.some(([v])=>v===a))||ACCS[0]?.[0]||ids[ids.length-1];
+const accOf=(d,def,pick)=>accShown(pick,loanRec(d)?.acc,def);
+const retAccOf=d=>accOf(d,'cash',state.retAcc[d.id]), payAccOf=d=>accOf(d,'tbank',(state.payAcc||{})[d.id]);
 const accSel=(attr,id,sel,lbl)=>`<label class="dacc"><span>${lbl}</span><select ${attr}="${esc(id)}">${ACCS.map(([v,n])=>`<option value="${v}" ${sel===v?'selected':''}>${n}</option>`).join('')}</select></label>`;
 /* «Закрытые» stays as it was left; it opens by itself for the debt being changed */
 const closedBox=(key,list,one)=>`<details data-cbox="${key}"${state[key]||list.some(d=>state.editing==='de-'+d.id)?' open':''}><summary>Закрытые (${list.length} ${plural(list.length,'долг','долга','долгов')})</summary>${list.map(d=>one(d,false)).join('')}</details>`;
@@ -5411,13 +5416,15 @@ function renderDebts(){
     const left=debtLeft(d), ret=+d.returned||0, when=d.date?dayText(d.date):'';
     const how=!isOpen&&inGroup?(+d.forgiven>0?'прощён':'возвращён'):'';
     const fold=inGroup&&!solo;
+    /* a day with its year or «сомнительный» leaves no room beside it: the note goes under the day (audit 23.12.2026) */
+    const two=(d.doubtful&&isOpen)||(!!d.date&&d.date.slice(0,4)!==String(now.getFullYear()));
     /* in a person's one-line row «вернули 5 000 ₽» only: «из 20 000 ₽» is in the card, and with it the note is no longer cut off (owner, 13.11.2026) */
     const meta=[inGroup?'':when,how,ret>0&&isOpen?`вернули ${money(ret)}${fold?'':` из ${money(+d.amount||0)}`}`:'',d.note?esc(d.note):''].filter(Boolean).join(' · ');
     const top=`<span class="head"><b>${esc(inGroup?(when||'Без даты'):d.name)}${d.doubtful&&isOpen?'<span class="tag">сомнительный</span>':''}</b><span class="left">${isOpen?money(left):inGroup?money(+d.amount||0):(+d.forgiven>0?'прощён':'возвращён')}</span></span>
       ${meta?`<span class="meta">${meta}</span>`:''}`;
     /* in a person's list a loan stays one row (the picked one marked); its buttons are in its card under the list (cardOf) */
     return `<div class="debt ${isOpen?'':'closed'}">
-      ${fold?`<button type="button" class="dtap" data-di="${esc(d.id)}" aria-expanded="${showActs(d)}">${top}</button>`:top}
+      ${fold?`<button type="button" class="dtap${two?' two':''}" data-di="${esc(d.id)}" aria-expanded="${showActs(d)}">${top}</button>`:top}
       ${fold?'':actsOf(d,isOpen,solo)}
     </div>`;
   };
@@ -5434,7 +5441,7 @@ function renderDebts(){
   const groups=[];open.forEach(d=>{const k=nk(d.name), c=+d.created||0;let g=groups.find(x=>x.k===k);if(!g){g={k,name:d.name.trim(),c,list:[]};groups.push(g)}else if(c>=g.c){g.name=d.name.trim();g.c=c}g.list.push(d)});
   groups.sort((a,b)=>b.list.reduce((s,d)=>s+debtLeft(d),0)-a.list.reduce((s,d)=>s+debtLeft(d),0));
   /* the person's «Вернул всё / часть» go to this account: picked in the select, else the one his oldest loan was given from */
-  const gAcc=g=>state.retAcc['g:'+g.k]||accOf(g.list[0],'cash'), gName=g=>g.name.charAt(0).toUpperCase()+g.name.slice(1);
+  const gAcc=g=>accOf(g.list[0],'cash',state.retAcc['g:'+g.k]), gName=g=>g.name.charAt(0).toUpperCase()+g.name.slice(1);
   const gSum=g=>r2(g.list.reduce((s,d)=>s+debtLeft(d),0));
   /* «2 долга · с 5 октября»; the partner's part of trip spending («Заплатил и за напарника»): every open loan of his came from it;
      «сомнительный» seen in the list too, not only in his window (check 10.12.2026) */
@@ -5466,7 +5473,10 @@ function renderDebts(){
   const dpTop=list.querySelector('.wmodal:has(>.dperson)')?.scrollTop||0;
   list.innerHTML=(open.length?groups.map(groupHtml).join(''):`<div class="empty"><p>Здесь будут люди, которые должны вам деньги. Нажмите «+ Дал в долг».</p></div>`)
     +(closed.length?cBox():'')+(editD&&!editD.mine?debtEditModal(editD):og?gModal(og):oc?cModal(oc):'');
-  {const p=list.querySelector('.wmodal>.dperson'), k=p?state.openDebt:null;if(p&&k===dpSeen){p.style.animation='none';p.parentElement.scrollTop=dpTop}dpSeen=k}
+  {const p=list.querySelector('.wmodal>.dperson'), k=p?state.openDebt:null;if(p&&k===dpSeen){p.style.animation='none';p.parentElement.scrollTop=dpTop}dpSeen=k;
+    /* a list longer than the screen: the picked debt's card stands in the middle of what is seen, not of the whole list — the page jumped to it and stayed there (audit 23.12.2026) */
+    const m=p?.parentElement, c=p?.querySelector('.dcard-wrap>.dcard');
+    if(c&&p.offsetHeight>m.clientHeight){c.parentElement.style.alignItems='flex-start';c.style.marginTop=Math.round(Math.min(Math.max(m.scrollTop+(m.clientHeight-c.offsetHeight)/2-p.offsetTop-12,0),p.clientHeight-c.offsetHeight-24))+'px'}}
   bindClosedBox(list);
   const dpClose=e=>modalOut(e.currentTarget.closest('.wmodal'),()=>{fresh();state.openDebt=null;state.openDebtItem=null;state.editing=null;render()});
   list.querySelectorAll('[data-dpclose]').forEach(b=>b.onclick=dpClose);
