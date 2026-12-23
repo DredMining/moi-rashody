@@ -700,6 +700,7 @@ input.num::placeholder{font-family:var(--f-body)}
 /* the comparison: a name and three sums a row. One grid for the whole table, each row a subgrid of it:
    sum columns fit their longest figure; at 440px and narrower the name gets a full line and the sums share the next one. */
 .cmp-sel{display:flex;gap:6px;align-items:center}
+.cmp-note{margin:0 0 var(--sp-2);font-size:var(--fs-xs);color:var(--muted)}
 /* a month: its whole name a size smaller (13px) in a box; the list itself lies over the box, see-through and at 16px (a smaller one
    makes the iPhone zoom in when it is tapped) — a tap or the keyboard opens the phone's own list, the focus ring is drawn on the box */
 .cmp-pick{position:relative;flex:1 1 0;min-width:0;display:flex;align-items:center;min-height:var(--h-m);padding:0 24px 0 10px;border:1px solid var(--field-line);border-radius:var(--r-sm);background:var(--inset);color:var(--ink);font-size:14px;font-weight:500;line-height:1.2}
@@ -5327,15 +5328,18 @@ function renderCompare(){
   /* «командировочных», «Командировка»: a narrow column breaks them at a soft hyphen (with a dash), not anywhere inside the word */
   const row=(name,x,y,kind,cls='')=>`<div class="cmp-row ${cls}"><span class="cmp-name">${name.replace(/^Остаток (?=команди)/,'Остаток<br>').replace(/команди(?=ров)/gi,'$&\u00ad')}</span><span class="cmp-amount">${m0(x)}</span><span class="cmp-amount">${m0(y)}</span>${delta(x,y,kind)}</div>`;
   /* «А+Б» (owner, 05.12.2026): the biggest change first, 4 shown, the rest behind «Ещё N ›»; a category's difference is grey — colour only on a group's total */
-  /* «Отдельно» (owner, 05.12.2026, variant 2): Семья, Брокер, Копильник, Садака, Закят, «Докинул» as their own group; «Траты в лимит» keeps its total (Семья and «Докинул» are in it) */
-  const sumOf=m=>Object.values(m).reduce((t,v)=>t+v,0);
+  /* «Отдельно» (owner, 05.12.2026, variant 2): Семья, Брокер, Копильник, Садака, Закят, «Докинул» as their own group; Семья is out of the limit since; «Докинул» counts in the limit, so it stands in «Траты в лимит» only — in both groups
+     their totals together were more than was spent (owner, 23.12.2026) */
+  const inLim=c=>CAT[c]?.g!=='sep'||c==='trip_extra', sumOf=m=>Object.entries(m).reduce((t,[c,v])=>inLim(c)?t:t+v,0);
   const dd=(ma,mb,c)=>Math.abs(Math.round(ma[c]||0)-Math.round(mb[c]||0));
   const cats=(ma,mb,keep=()=>true)=>{const l=Object.keys({...ma,...mb}).filter(c=>keep(c)&&(Math.abs(ma[c]||0)>=0.005||Math.abs(mb[c]||0)>=0.005)).sort((x,y)=>dd(ma,mb,y)-dd(ma,mb,x)||byRank(x,y));
     return l.map((c,i)=>{const n=String(CAT[c]?.name||'Другое'),cls='sub'+(n.split(/\s+/).some(w=>w.length>11)?' long-label':'');return row(esc(n),ma[c]||0,mb[c]||0,null,cls).replace('<div',i<4?'<div':'<div hidden')}).join('')+(l.length>4?`<button type="button" class="cmp-more">Ещё ${l.length-4} ›</button>`:'')};
   if(!a.any&&!b.any){$('cmp').innerHTML='<div class="empty"><p>Записей за эти месяцы пока нет.</p></div>';return}
-  $('cmp').innerHTML=`<div class="cmp"><div class="cmp-head"><span>Категория</span><span>${esc(cap(hd(A)))}</span><span>${esc(cap(hd(B)))}</span><span>Разница</span></div>
-    ${row('Траты в&nbsp;лимит',a.lim,b.lim,'out','t')}${cats(a.limBy,b.limBy,c=>CAT[c]?.g!=='sep')}
-    ${Math.abs(sumOf(a.sepBy))>=0.005||Math.abs(sumOf(b.sepBy))>=0.005?row('Отдельно',sumOf(a.sepBy),sumOf(b.sepBy),'save','t')+cats(a.sepBy,b.sepBy):''}
+  /* the month going on against a whole one: less spent is not yet a saving (audit 23.12.2026) */
+  const dn=now.getDate(), dm=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(), going=(A===cur||B===cur)&&dn<dm?`<p class="cmp-note">${esc(mFull(cur).split(' ')[0])} ещё идёт: прошло ${dn} ${plural(dn,'день','дня','дней')} из ${dm}</p>`:'';
+  $('cmp').innerHTML=going+`<div class="cmp"><div class="cmp-head"><span>Категория</span><span>${esc(cap(hd(A)))}</span><span>${esc(cap(hd(B)))}</span><span>Разница</span></div>
+    ${row('Траты в&nbsp;лимит',a.lim,b.lim,'out','t')}${cats(a.limBy,b.limBy,inLim)}
+    ${Math.abs(sumOf(a.sepBy))>=0.005||Math.abs(sumOf(b.sepBy))>=0.005?row('Отдельно',sumOf(a.sepBy),sumOf(b.sepBy),'save','t')+cats(a.sepBy,b.sepBy,c=>!inLim(c)):''}
     ${row('Доходы',a.inc,b.inc,'in','t')}${cats(a.incBy,b.incBy)}
     ${row('На брокер',a.broker,b.broker,'save','t')}
 
@@ -5371,9 +5375,10 @@ function armDeletes(root,fn,done,ask){
 const debtLeft=d=>r2(Math.max(0,(+d.amount||0)-(+d.returned||0)-(+d.forgiven||0)));
 /* why a debt's sum can't go lower: what is already returned, forgiven, or both — each called what it is (a forgiven debt
    said «Уже вернули», though nothing came back) */
+const closedHow=d=>{const r=+d.returned||0, f=+d.forgiven||0;return f>0.005?(r>0.005?`${d.mine?'отдано':'вернули'} ${money(r)}, прощено ${money(f)}`:'прощён'):d.mine?'отдан':'возвращён'};
 const backWhy=d=>{const r=+d.returned||0, f=+d.forgiven||0, w=d.mine?'отдано':'вернули', both=r>0.005&&f>0.005;
   return `Уже ${both?`${w} ${money(r)} и прощено ${money(f)}`:f>0.005?`прощено ${money(f)}`:`${w} ${money(r)}`} — сумма не может быть меньше ${money(r+f)}.`};
-const nk=n=>String(n||'').trim().toLowerCase();
+const nk=n=>String(n||'').trim().replace(/\s+/g,' ').toLowerCase();
 /* «Дал в долг» / «Взял в долг» — the loan itself; «Возврат долга» / «Отдал долг» — money back */
 const isLoan=i=>typeOf(i)==='debt'&&['out','in'].includes(i.dir||'out');
 const DEBT_LBL=/^(Дал в долг|Взял в долг|Вернул долг|Возврат долга|Отдал долг):\s*/;
@@ -5482,7 +5487,7 @@ function renderDebts(){
      and ✕, its sum large, what came back, then its return and «Другие действия». ✕ or a second tap on its row puts it away */
   const cardOf=(list,isOpen)=>{const d=list.find(showActs);if(!d)return '';
     const t=d.date?'Долг от '+dayText(d.date):'Долг без даты', ret=+d.returned||0;
-    const meta=[isOpen?(ret>0?`вернули ${money(ret)} из ${money(+d.amount||0)}`:''):(+d.forgiven>0?'прощён':'возвращён'),d.note?esc(d.note):''].filter(Boolean).join(' · ');
+    const meta=[isOpen?(ret>0?`вернули ${money(ret)} из ${money(+d.amount||0)}`:''):closedHow(d),d.note?esc(d.note):''].filter(Boolean).join(' · ');
     return `<div class="dcard-wrap"><div class="dcard-bg" data-di="${esc(d.id)}" aria-expanded="true" aria-hidden="true"></div><div class="debt dcard ${isOpen?'':'closed'}"><div class="dcard-head"><div class="dcard-t"><span>${esc(t)}${d.doubtful&&isOpen?'<span class="tag">сомнительный</span>':''}</span><b class="dcard-sum">${money(isOpen?debtLeft(d):+d.amount||0)}</b></div><button type="button" class="dp-x" data-di="${esc(d.id)}" aria-expanded="true" aria-label="Закрыть: ${esc(t)}">✕</button></div>
       ${meta?`<span class="meta">${meta}</span>`:''}${actsOf(d,isOpen,false)}</div></div>`};
   const list=$('debtList');
@@ -5619,7 +5624,7 @@ function renderOwe(){
   /* as «Должники»: one line per debt (to whom, what is left, since when); a tap opens its window — «Отдал всё / часть» and the rest.
      A closed one opens as «x:id», with only «Изменить» and «Удалить» */
   const oSub=(d,isOpen)=>{const ret=+d.returned||0;
-    return [d.date?dayText(d.date):'',isOpen&&ret>0?`отдано ${money(ret)} из ${money(+d.amount||0)}`:'',isOpen?'':(+d.forgiven>0?'прощён':'отдан'),d.note?esc(d.note):''].filter(Boolean).join(' · ')};
+    return [d.date?dayText(d.date):'',isOpen&&ret>0?`отдано ${money(ret)} из ${money(+d.amount||0)}`:'',isOpen?'':closedHow(d),d.note?esc(d.note):''].filter(Boolean).join(' · ')};
   const row=(d,isOpen)=>`<button type="button" class="dgroup${isOpen?'':' closed'}" data-od="${isOpen?'':'x:'}${esc(d.id)}" aria-haspopup="dialog"><b>${esc(d.name)}</b><span class="sumv">${money(isOpen?debtLeft(d):+d.amount||0)}</span><small>${oSub(d,isOpen)}</small></button>`;
   const oModal=(d,isOpen)=>{const id=esc(d.id), sel=accSel('data-oacc',d.id,payAccOf(d),'С какого счёта');
     return `<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="opT"><div class="sheet-bg" data-opclose></div><div class="dg dperson">
@@ -5830,7 +5835,13 @@ const kwRank=c=>{const k=KW_ORDER.indexOf(c.id);return k<0?KW_ORDER.length+CATS.
 /* the category a word after the sum points to, and the rest of that text (it becomes the comment) */
 function guessHit(word,type,scope){
   const parts=String(word||'').split(/\s+/).filter(Boolean), toks=parts.map(x=>x.toLowerCase().replace(/^[^a-zа-яё0-9%]+|[^a-zа-яё0-9%]+$/g,''));
-  for(const c of poolFor(type,scope).filter(c=>!catHidden(c.id)).sort((a,b)=>kwRank(a)-kwRank(b))) for(let n=0;n<toks.length;n++) if(toks[n]&&c.kw.some(k=>kwHit(k,toks[n]))) return {id:c.id,rest:parts.filter((_,j)=>j!==n).join(' ')};
+  const pool=poolFor(type,scope).filter(c=>!catHidden(c.id));
+  /* his own tile by its whole name, the longest first: «Спорт зал» was never found by its two words, and «Кофе» of his own gave way to «Перекус».
+     Of one word — after «Штраф» (KW_ORDER) */
+  const own=pool.filter(c=>c.own).map(c=>({c,w:c.name.toLowerCase().split(/\s+/).map(x=>x.replace(/^[^a-zа-яё0-9%]+|[^a-zа-яё0-9%]+$/g,'')).filter(Boolean)})).filter(o=>o.w.length).sort((a,b)=>b.w.length-a.w.length);
+  const fine=pool.some(c=>c.id==='fine'&&toks.some(t=>t&&c.kw.some(k=>kwHit(k,t))));
+  for(const {c,w} of own){if(fine&&w.length<2)break;for(let n=0;n+w.length<=toks.length;n++) if(w.every((k,j)=>toks[n+j]&&kwHit(k,toks[n+j]))) return {id:c.id,rest:parts.filter((_,j)=>j<n||j>=n+w.length).join(' ')}}
+  for(const c of pool.sort((a,b)=>kwRank(a)-kwRank(b))) for(let n=0;n<toks.length;n++) if(toks[n]&&c.kw.some(k=>kwHit(k,toks[n]))) return {id:c.id,rest:parts.filter((_,j)=>j!==n).join(' ')};
   return null;
 }
 /* the form's switches: Расход/Доход and Личное/Командировка pressed, the button, the sum's placeholder and the hint follow them */
@@ -5894,7 +5905,7 @@ const PAD=matchMedia('(hover:none) and (pointer:coarse)').matches;
   document.body.append(pad);
   let field=null, pressing=false, holdT=0;
   const tp=pad.querySelector('.tp'), pop=pad.querySelector('.tp-pop');
-  let lang='ru', sym=false, shift=0, shiftAt=0, held=null, rptT=0;
+  let lang='ru', sym=false, shift=0, shiftAt=0, held=null, heldId=0, rptT=0;
   const shown=k=>!sym&&shift?k.toUpperCase():k;
   const sync=()=>{const s=sym?'sym':lang;tp.querySelectorAll('.tp-set').forEach(x=>{x.hidden=x.dataset.set!==s});pad.classList.toggle('up',!sym&&shift>0);
     tp.querySelectorAll('[data-k="shift"]').forEach(b=>{b.setAttribute('aria-pressed',String(shift>0));b.classList.toggle('lock',shift===2)});
@@ -5975,7 +5986,7 @@ const PAD=matchMedia('(hover:none) and (pointer:coarse)').matches;
   pad.addEventListener('pointerdown',e=>{e.preventDefault();pressing=true;const b=e.target.closest('[data-k]')||nearKey(e.clientX,e.clientY);if(!b)return;
     /* the field gone or let go meanwhile (its window closed by another tab): the keys just go down */
     if(field&&(!field.isConnected||document.activeElement!==field)){pressing=false;close();return}
-    b.classList.add('hit');if(isTxt(field)){pressT(b);return}
+    b.classList.add('hit');if(isTxt(field)){pressT(b);if(held)heldId=e.pointerId;return}
     /* ✓ «Готово»: the keys go down, the sum stays as typed */
     if(b.dataset.k==='done'){const x=field;pressing=false;x?.blur();close();return}
     put(b.dataset.k);
@@ -5984,7 +5995,8 @@ const PAD=matchMedia('(hover:none) and (pointer:coarse)').matches;
      else the window would slide down under it and its click be lost */
   let downOut=false;
   addEventListener('pointerdown',e=>{downOut=e.pointerType!=='touch'&&!pad.contains(e.target)},true);
-  const up=e=>{lift(e.type==='pointerup');clearTimeout(holdT);setTimeout(()=>{pressing=false;downOut=false},0);pad.querySelectorAll('.hit').forEach(b=>b.classList.remove('hit'))};
+  /* another touch taken away by the phone (a palm, a swipe from the edge) doesn't drop the letter this finger holds */
+  const up=e=>{if(held&&e.type==='pointercancel'&&e.pointerId!==heldId)return;lift(e.type==='pointerup');clearTimeout(holdT);setTimeout(()=>{pressing=false;downOut=false},0);pad.querySelectorAll('.hit').forEach(b=>b.classList.remove('hit'))};
   addEventListener('pointerup',up);addEventListener('pointercancel',up);
   /* a tap on the keys is never a click on what lies under them, nor a zoom */
   pad.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
@@ -6689,10 +6701,13 @@ async function applyRestore(d){
   state.editing=null;state.recon=null;state.xferOpen=false;
   /* the last backup is the newest one known: this phone's, the file's own, or the file itself (it is a backup made that day) */
   const lb=Math.min(Date.now(),Math.max(+state.settings.lastBackup||0,+d.settings.lastBackup||0,d.exAt||0));
+  const had=state.items.length||state.debts.length;
   try{await store.replaceAll(lb?{...d,settings:{...d.settings,lastBackup:lb}}:d)}catch(x){toast(x?.big?'Копия не поместилась в память браузера: она слишком большая. Текущие данные не изменились.':x?.code==='quota_exceeded'&&store.status==='broken'?'Копия не загружена: повреждённые данные некуда отложить, и они были бы стёрты. Сначала скачайте их текст, затем загрузите копию снова.':saveErr(x));return}
   /* a copy is loaded: the warning about damaged data has done its job (the damaged text itself stays, see «Данные и резервная копия») */
   hideBroken();
-  toast('Загружено: '+nRec(d));
+  /* no room for both sets: the replaced one isn't kept — said, or he would look for «Вернуть прежние данные» */
+  if(had&&!store.prevInfo()) toast('Загружено: '+nRec(d)+'. Прежние данные не поместились в память браузера — вернуть их кнопкой нельзя',null,8000);
+  else toast('Загружено: '+nRec(d));
 }
 $('restoreBtn').onclick=async()=>{
   const p=restorePend;
@@ -6711,9 +6726,11 @@ $('restoreFile').onchange=async e=>{
   /* his own limit and broker % are his too («Очистить всё» keeps them): lost only if the copy has others — null: none of his own.
      The limit is compared as it works (renderBudget): data older than limitDefault keep the default 30 000 without the mark */
   const lim=s=>s.budget===undefined?DEFAULT_LIMIT:+s.budget||0, pct=s=>Array.isArray(s.brokerPctHist)&&s.brokerPctHist.length?s.brokerPctHist:+s.brokerPct&&+s.brokerPct!==10?+s.brokerPct:null,
-    own=f=>f(st)!=null&&JSON.stringify(f(st))!==JSON.stringify(f(d.settings));
+    own=f=>f(st)!=null&&JSON.stringify(f(st))!==JSON.stringify(f(d.settings)),
+    /* his accounts and categories are lost with them too — one with nothing set is none */
+    filled=o=>o&&Object.values(o).some(v=>v&&(typeof v!=='object'||Object.keys(v).length))?o:null;
   /* nothing to lose (a fresh start, or saved data that didn't read): no question. «Командировка началась» is data — «Очистить всё» takes it away */
-  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)
+  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))
     ||(st.budget!==undefined&&!st.limitDefault&&lim(st)!==lim(d.settings)))){applyRestore(d);return}
   /* picked from the banner: the question is asked in the window on «Деньги» — on a closed one it is neither seen nor answered */
   if($('bkModal').hidden){if(state.tab!=='money')setTab('money');$('bkModal').hidden=false;dlgSync()}
