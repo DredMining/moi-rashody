@@ -2,6 +2,7 @@
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получено» командировочные — 2,
 // выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3,
+// файл со старого адреса — 2,
 // срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 8, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
@@ -380,6 +381,17 @@ const UPDS = [
 const UPDGOT = `const u=store.updInfo();return {...(window.__r||{}),copies:u.map(p=>p.items).join(),text:u[0]&&localStorage.getItem(u[0].k),items:state.items.length,prev:!$('prevBtn').hidden,
   left:+String($('total')._full??$('total').textContent).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.')}`;
 
+// Файл со старого адреса (24.12.2026): страница «переехали» отдаёт записи так, как они лежат в браузере, — без пометки, что это копия.
+// Загрузка — как руками: файл в «Загрузить копию», второе нажатие. Номера у записей и долгов после загрузки новые, поэтому сверяется имя долга, к которому привязана запись. [что проверяем, набор, что ждём, что нажать]
+const PICK = t => `{const f=new DataTransfer();f.items.add(new File([${t}],'moi-rashody-old.json',{type:'application/json'}));$('restoreFile').files=f.files;$('restoreFile').dispatchEvent(new Event('change'));await w(400)}`;
+const MOVES = [
+  ['файл со старого адреса загружается: все записи, долги и счета на месте, остаток лимита прежний', SEED, { bad: 2, wait: 2, items: UPN, left: 24848.75, same: true, prev: true },
+    `const raw=localStorage.getItem('expenses-v1'), wal=JSON.stringify(state.settings.wallets), sum=()=>[...state.items.map(({id,...i})=>({...i,...(i.debt?{debt:state.debts.find(d=>d.id===i.debt)?.name}:{})})),...state.debts.map(({id,...d})=>d)].map(i=>JSON.stringify(i,Object.keys(i).sort())).sort().join(), was=sum();` + UPBAD + PICK('raw')
+    + `r.wait=state.items.length;await w(650);$('restoreBtn').click();await w(500);r.same=sum()===was&&JSON.stringify(state.settings.wallets)===wal;`],
+  ['чужой файл без пометки и файл другого приложения — отказ, записи те же', SEED, { toasts: 'Это не резервная копия|Это не резервная копия', items: UPN, left: 24848.75, prev: false },
+    `const t=[];for(const x of [{items:[1],foo:2},{app:'x',items:[],debts:[],settings:{}}]){$('toast').hidden=true;` + PICK('JSON.stringify(x)') + `t.push($('toast').hidden?'':nb($('toast').textContent).slice(0,23).trim())}r.toasts=t.join('|');`]
+];
+
 // Срок возврата долга (24.12.2026): поле due у долга, только показ. На часах 20.11.2026. Со Сбера (50 000) дано в долг 5 000 — остаётся 45 000 при любом сроке.
 // [что проверяем, набор, что ждём, что нажать или null]
 const DS = (due, o) => ({ items: [rec('2026-11-02', { type: 'debt', dir: 'out', amount: 5000, acc: 'sber', label: 'Дал в долг: Тест', debt: 'd1' })],
@@ -516,6 +528,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Первый запуск', FIRST, FIRSTGOT, SECTACT);
   await block('Лимит по месяцам', LIMITS, LIMGOT, LIMACT);
   await block('Копия перед обновлением', UPDS, UPDGOT, LIMACT);
+  await block('Файл со старого адреса', MOVES, UPDGOT, LIMACT);
   await block('Срок возврата долга', DUES, DUEGOT, LIMACT);
   await block('Итоги за год и таблицы', YEARS, YEARGOT, YEARACT);
   // the keyboards come only under a finger: the page opens again as on a phone
@@ -536,10 +549,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + DUES.length + YEARS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + YEARS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, срока возврата долга: ${DUES.length}, года и таблиц: ${YEARS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, года и таблиц: ${YEARS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {

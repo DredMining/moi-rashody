@@ -7030,6 +7030,8 @@ $('wipeBtn').onclick=async()=>{
 /* a backup file is checked whole before anything is replaced: one bad date, sum or name stops it with the reason, and nothing changes */
 const NOT_BACKUP='Это не резервная копия «Моих расходов». Выберите файл .json, скачанный из приложения.';
 function normBackup(d){
+  /* the file the old address gives («переехали»): the saved data as they lie in the browser — the same records, debts and settings, only without the mark of a copy */
+  if(d&&typeof d==='object'&&d.app===undefined&&Array.isArray(d.items)&&Array.isArray(d.debts)&&d.settings&&typeof d.settings==='object') d={app:'moi-rashody',version:1,items:d.items,debts:d.debts,settings:d.settings};
   if(!d||typeof d!=='object'||d.app!=='moi-rashody'||!Array.isArray(d.items)) throw NOT_BACKUP;
   /* made by a newer version (its format may differ, e.g. kopecks): this one would read it wrong */
   if(+d.version>1) throw 'она сделана более новой версией приложения — обновите приложение и загрузите её снова';
