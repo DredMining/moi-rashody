@@ -3,8 +3,9 @@
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получено» командировочные — 2,
 // выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3,
 // файл со старого адреса — 2,
-// срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 8, свой лимит у категории — 14, с каких доходов откладывать — 12, каждый на своём наборе записей;
-// в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
+// срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 8, свой лимит у категории — 14, с каких доходов откладывать — 12,
+// один счёт уже выбран и своя плитка из «Другого» — 13, каждый на своём наборе записей;
+// в конце свои клавиатуры — нажатия в режиме телефона (12 проверок) — и двойное нажатие на новой записи (6 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
 // Ожидаемые суммы посчитаны руками в копейках (расчёт — в комментарии у каждой). Тест упал — приложение стало считать иначе.
@@ -597,6 +598,46 @@ const FROMS = [
 const FROMGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '), row=[...$('brokerBox').querySelectorAll('.zrow')].find(x=>x.querySelector('span')?.textContent==='Нужно отложить за месяц');const k=state.settings.brokerSkip;
   return {owed:brokerOwed(),due:row?+nb(row.querySelector('b').textContent).replace(/[^\\d,]/g,'').replace(',','.'):null,now:$('bfNow').textContent,note:nb($('brokerBox').querySelector('.zhd small')?.textContent||''),skip:k?(k.length>1?k:k.flatMap(x=>x.off)):null,...(window.__r||{})}`;
 
+// Новая запись быстрее (25.12.2026): один счёт уже выбран; название, трижды вписанное в «Другое», предлагается сделать своей плиткой.
+// Наличка 3 000 на 1 октября, «Стрижка» 400 (октябрь) и 450 (ноябрь) уже записаны
+const hair = (date, amount, label = 'Стрижка') => out(date, 'other', amount, 'pocket', { label });
+const Q1 = (items = [hair('2026-10-05', 400), hair('2026-11-02', 450)], x = {}) => ({ items, debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW, brokerPct: 10,
+  wallets: { pocket: { amount: 3000, at: OCT1 } }, accounts: { hidden: ['sber', 'tbank', 'vtb', 'cash'] }, ...x } });
+const QADD = v => `$('amount').value='${v}';$('form').requestSubmit();await w(300);`;
+const QNAME = (id, name) => `document.querySelector('#sheetBody [data-pick="${id}"]').click();await w(200);$('lblInput').value='${name}';$('lblInput').dispatchEvent(new Event('input',{bubbles:true}));$('lblForm').requestSubmit();await w(300);`;
+const QSEE = `r.picked=[...document.querySelectorAll('#sheetBody [data-acc][aria-pressed="true"]')].map(b=>b.dataset.acc).join();r.go=$('accGo').disabled?'ждёт':nb($('accGo').textContent);`;
+const QGO = `$('accGo').click();await w(700);`, QWIN = `$('tileYes').click();await w(400);`, QSAVE = `$('tileForm').requestSubmit();await w(900);`;
+const QTHIRD = QADD('500 стрижка') + QNAME('other', 'Стрижка') + QGO;
+const QUICK = [
+  // 3 000 − 400 − 450 − 300 = 1 850
+  ['один счёт уже выбран: «Записать» готова сразу, до нажатия ничего не записано', Q1(), { picked: 'pocket', go: 'Записать −300 ₽ · Наличка', before: 2, n: 3, pocket: 1850 }, QADD('300 такси') + QSEE + `r.before=state.items.length;` + QGO],
+  ['несколько счетов: ничего не выбрано, «Записать» ждёт, как раньше', Q1(undefined, { accounts: {} }), { picked: '', go: 'ждёт', n: 2 }, QADD('300 такси') + QSEE],
+  // 2 150 − 5 000 = −2 850
+  ['один счёт, денег меньше: первое нажатие предупреждает, записи нет; второе записывает', Q1(), { warned: true, mid: 2, n: 3, pocket: -2850 },
+    QADD('5000 такси') + QGO + `r.warned=!$('sheetBody').querySelector('.accwarn').hidden&&nb($('accGo').textContent).startsWith('Всё равно');r.mid=state.items.length;` + QGO],
+  ['один счёт, доход: на «Куда пришли?» он тоже выбран', Q1(), { picked: 'pocket', go: 'Записать +1 000 ₽ · Наличка' }, `$('tIn').click();await w(200);` + QADD('1000 зарплата') + QSEE],
+  // лимит ноября: 450 + 500 + 600 = 1 550
+  ['третья «Стрижка» — карточка; «Сделать», «Добавить»: плитка в «Повседневных», новая трата в лимите, прежние остались в «Другом»', Q1(),
+    { asked: '«Стрижка»', win: 'Новая категория', direct: 'Откуда?', n: 4, tile: ['Стрижка', 'daily', '🏷️', 'p1'], cats: 'other,other,other,своя', spent: 1550, card: '' },
+    QTHIRD + `r.asked=document.querySelector('.al-tile b')?.textContent;` + QWIN + `r.win=$('sheetTitle').textContent;` + QSAVE + QADD('600 стрижка') + `r.direct=$('sheetTitle').textContent;` + QGO],
+  // в «Отдельно» мимо лимита: 450 + 500 = 950
+  ['в «Отдельно» со своим значком и цветом: новая трата мимо лимита', Q1(), { hint: 'Не входит в лимит', tile: ['Стрижка', 'sep', '💄', 'p3'], spent: 950, n: 4 },
+    QTHIRD + QWIN + `for(const q of ['[data-tng="sep"]','[data-tnc="p3"]','[data-ic="💄"]'])$('tileForm').querySelector(q).click();r.hint=$('tnHint').textContent;` + QSAVE + QADD('600 стрижка') + QGO],
+  ['«Не надо»: про это название больше не спрашивает', Q1(), { no: ['стрижка'], card: '', tile: null, n: 4 },
+    QTHIRD + `$('tileNo').click();await w(600);` + QADD('600 стрижка') + QNAME('other', 'Стрижка') + QGO],
+  ['со второго раза не предлагает', Q1([hair('2026-11-02', 450)]), { card: '', n: 2 }, QTHIRD],
+  ['«Отменить» третьей записи убирает карточку', Q1(), { card: '', n: 2 }, QTHIRD + `$('toast').querySelector('[data-u]').click();await w(700);`],
+  ['«Ё» и «е», большие буквы — одно название', Q1([hair('2026-10-05', 400, 'Ёлка'), hair('2026-11-02', 450, 'ЕЛКА')]), { card: '«Елка»' }, QADD('500') + QNAME('other', 'елка') + QGO],
+  ['название как у готовой категории («Такси») не предлагается', Q1([hair('2026-10-05', 400, 'Такси'), hair('2026-11-02', 450, 'такси')]), { card: '', n: 3 }, QADD('500') + QNAME('other', 'Такси') + QGO],
+  ['«Другой доход» снят с процента: в окне плитки сказано, что с новой категории дохода 10 % будет', Q1([inc('2026-10-05', 'in_other', 700, 'pocket', { label: 'Аренда' }), inc('2026-11-02', 'in_other', 700, 'pocket', { label: 'Аренда' })], { brokerSkip: [{ off: ['in_other'], from: 0 }] }),
+    { note: true, tile: ['Аренда', 'in', '🏷️', 'p1'] }, `$('tIn').click();await w(200);` + QADD('700 аренда') + QNAME('in_other', 'Аренда') + QGO + QWIN + `r.note=nb($('tileForm').textContent).includes('С неё будет откладываться 10 %');` + QSAVE],
+  ['копия хранит отказы и цвет плитки, неверное отбрасывает; копия без них загружается как раньше', Q1(), { kept: '[["стрижка"],["p3",""]]', old: '[true,{"id":"uabcd1","name":"Стрижка","g":"sep"}]' },
+    `const c=s=>normBackup({app:'moi-rashody',version:1,items:[],debts:[],settings:s}).settings, a=c({noTile:['стрижка',5,''],cats:{added:[{id:'uabcd1',name:'Стрижка',g:'sep',c:'p3'},{id:'uabcd2',name:'Кот',g:'daily',c:'red'}]}});r.kept=JSON.stringify([a.noTile,a.cats.added.map(x=>x.c||'')]);const o=c({cats:{added:[{id:'uabcd1',name:'Стрижка',g:'sep'}]}});r.old=JSON.stringify([o.noTile===undefined,o.cats.added[0]]);`]
+];
+const QGOT = `const num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), a=(state.settings.cats?.added||[])[0];
+  return {...(window.__r||{}),n:state.items.length,pocket:walletValue('pocket'),spent:num($('limitSpent').textContent),card:document.querySelector('.al-tile b')?.textContent||'',tile:a?[a.name,a.g,a.ic||'',a.c||'']:null,no:state.settings.noTile||null,
+    cats:[...state.items].sort((x,y)=>(x.created||0)-(y.created||0)).map(i=>a&&i.cat===a.id?'своя':i.cat).join()}`;
+
 // Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
 const KEYS = [
   ['сумма: 0, потом 5 → 5', '#amount', ['0', '5'], '5'],
@@ -677,6 +718,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Скрытая сумма и что входит в лимит', VEILS, VEILGOT, VEILACT);
   await block('Свой лимит у категории', CATMAX, CMGOT, LIMACT);
   await block('С каких доходов откладывать', FROMS, FROMGOT, LIMACT);
+  await block('Один счёт и своя плитка', QUICK, QGOT, LIMACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -695,10 +737,31 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + EVERY.length + YEARS.length + VEILS.length + CATMAX.length + FROMS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  // двойное нажатие настоящими касаниями в одно место: второе не записывает и не подтверждает; и название плитки набирается своей клавиатурой
+  console.log('\nДвойное нажатие на шагах новой записи:');
+  await ev(`localStorage.clear();localStorage.setItem('expenses-v1',${JSON.stringify(JSON.stringify(Q1()))});return 1`); await open();
+  const touch = async (x, y) => { await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await sleep(30); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); };
+  const twice = async sel => { const [x, y] = await ev(`const e=document.querySelector(${JSON.stringify(sel)});e.scrollIntoView({block:'nearest'});await new Promise(f=>setTimeout(f,500));const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]`); await touch(x, y); await sleep(120); await touch(x, y); await sleep(900); };
+  const look = () => ev(`return [$('sheet').hidden?'':$('sheetTitle').textContent,state.items.length,(state.settings.cats?.added||[]).length]`);
+  const tap = async (what, sel, want) => { await twice(sel); const g = await look(); say(JSON.stringify(g) === JSON.stringify(want), what, g, want); };
+  await ev(`$('amount').value='500';$('form').requestSubmit();await new Promise(f=>setTimeout(f,500));return 1`);
+  await tap('плитка дважды: открылся «Откуда?», записи нет', '#sheetBody [data-pick="other"]', ['На что потратили?', 2, 0]);
+  await ev(`$('lblInput').value='Стрижка';$('lblInput').dispatchEvent(new Event('input',{bubbles:true}));$('lblInput').blur();await new Promise(f=>setTimeout(f,600));return 1`);
+  await tap('«Дальше» дважды: счёт уже выбран, а записи нет', '#lblForm .submit', ['Откуда?', 2, 0]);
+  await tap('«Записать» дважды: запись одна', '#accGo', ['', 3, 0]);
+  await ev(`toastOff();await new Promise(f=>setTimeout(f,500));return 1`);
+  await tap('«Сделать» дважды: открылось окно плитки, ничего не добавлено', '#tileYes', ['Новая категория', 3, 0]);
+  // палец по правому краю поля: курсор в конце вписанного названия
+  const [fx, fy] = await ev(`const r=$('tnName').getBoundingClientRect();return [r.right-24,r.top+r.height/2]`);
+  await touch(fx, fy); await sleep(600);
+  const typed = await ev(`const x=$('tnName'), p=$('numpad');for(let n=0;n<12;n++){const b=[...p.querySelectorAll('[data-k="del"]')].find(b=>b.getClientRects().length);b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,30))}
+    ${PRESS(['к', 'о', 'т'])};const v=x.value, on=p.classList.contains('on');x.blur();await new Promise(f=>setTimeout(f,600));return {value:v,open:on}`);
+  say(typed.value === 'Кот' && typed.open, 'название плитки набирается своей клавиатурой', typed, { value: 'Кот', open: true });
+  await tap('«Добавить» дважды: плитка одна', '#tileForm .submit', ['', 3, 1]);
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + EVERY.length + YEARS.length + VEILS.length + CATMAX.length + FROMS.length + QUICK.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2 + 6;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, повторяющихся платежей: ${EVERY.length}, года и таблиц: ${YEARS.length}, скрытых сумм и выбора лимита: ${VEILS.length}, своего лимита у категории: ${CATMAX.length}, с каких доходов откладывать: ${FROMS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, повторяющихся платежей: ${EVERY.length}, года и таблиц: ${YEARS.length}, скрытых сумм и выбора лимита: ${VEILS.length}, своего лимита у категории: ${CATMAX.length}, с каких доходов откладывать: ${FROMS.length}, проверок клавиатур: ${KEYS.length + 2}, одного счёта и своей плитки: ${QUICK.length}, двойных нажатий на новой записи: 6)`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {

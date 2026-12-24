@@ -881,6 +881,16 @@ input.num::placeholder{font-family:var(--f-body)}
 .al-mark svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .alert>.al-two{display:flex;flex-direction:column;line-height:1.25}
 .al-two>span{font-size:var(--fs-xs);color:var(--muted)}
+/* «Сделать плитку «…»?» after a name written in «Другое» a few times: a long name wraps, the buttons go under it on a narrow screen */
+#viewLedger .alert.al-tile{box-shadow:none;background-image:none}
+.al-tile>span{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
+.alert.al-tile b{white-space:normal}
+.tilenew{display:flex;flex-direction:column;gap:12px}
+.tilenew p{margin:-6px 0 0;font-size:var(--fs-sm);color:var(--muted);text-align:center}
+.tilenew p.err{margin:0;color:var(--bad)}
+.tilenew .accsw{display:grid;grid-template-columns:repeat(5,34px);justify-content:space-between;padding:4px}
+/* a low screen: fewer rows of icons at once, «Добавить» stays in sight */
+.tilenew .icgrid{max-height:clamp(96px,calc(100vh - 480px),208px)}
 /* a monthly payment whose day has come: the row opens its small window, «Записать» writes it down */
 .al-ev>.ev-t{flex:1;min-width:0;min-height:var(--h-l);display:flex;align-items:center;gap:12px;padding:0;border:0;background:none;color:inherit;text-align:left}
 .ev-t>.al-mark{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:18px;background:var(--inset)}
@@ -2474,13 +2484,15 @@ const ICONS=[...new Set([...Object.values(ICON0),'🚗','🚆','✈️','🚲','
 let catSig=null;
 /* his own tiles («+ Добавить категорию», owner, 04.12.2026): settings.cats.added [{id,name,g,ic}]. One is never taken off the list, only
    hidden — a record keeps its category. It counts as its group does: daily and «Отдельно» in the limit (as «Семья»), «in» — 10 % to the broker */
+/* a tile's colour: one of the nine of the palette */
+const TILE_C=/^p[1-9]$/;
 const addedOk=a=>!!a&&typeof a==='object'&&typeof a.id==='string'&&/^u[0-9a-z]{4,16}$/.test(a.id)&&hasOwn(GH0,a.g)&&!!accName(a.name);
 function applyCats(c=state.settings.cats||{}){
   const sig=JSON.stringify(c);if(sig===catSig)return;catSig=sig;
   const own=(o,k)=>o&&hasOwn(o,k)?o[k]:undefined;
   for(let n=CATS.length;n--;) if(CATS[n].own){const id=CATS[n].id;for(const m of [CAT,CAT0,ICON0,CAT_RANK])delete m[id];CATS.splice(n,1)}
   (Array.isArray(c.added)?c.added:[]).filter(addedOk).forEach((a,n)=>{const nm=accName(a.name);
-    CATS.push(CAT[a.id]={id:a.id,name:nm,g:a.g,c:'p'+(n%9+1),kw:[nm.toLowerCase()],own:1});CAT0[a.id]=nm;ICON0[a.id]=ICONS.includes(a.ic)?a.ic:'🏷️';
+    CATS.push(CAT[a.id]={id:a.id,name:nm,g:a.g,c:TILE_C.test(a.c)?a.c:'p'+(n%9+1),kw:[nm.toLowerCase()],own:1});CAT0[a.id]=nm;ICON0[a.id]=ICONS.includes(a.ic)?a.ic:'🏷️';
     CAT_RANK[a.id]=Object.keys(GH0).indexOf(a.g)*1000+500+n});
   for(const x of CATS){x.name=accName(own(c.names,x.id))||CAT0[x.id];const i=own(c.icons,x.id);ICON[x.id]=ICONS.includes(i)?i:ICON0[x.id]}
   for(const g of Object.keys(GH0)) GH[g]=accName(own(c.groups,g))||GH0[g];
@@ -3258,7 +3270,7 @@ function renderLedger(){
   const zOn=state.settings.showZakat!==false, zakatAlert=zOn?renderZakat()||'':'';
   if(!zOn) $('zakatLine').hidden=true;
   /* things that need an action — between the month card and the form */
-  const al=$('alerts');al.innerHTML=zakatAlert+brokerAlert+evCard()+renderDataBox();evBind();
+  const al=$('alerts');al.innerHTML=zakatAlert+brokerAlert+evCard()+tileCard()+renderDataBox();evBind();tileBind();
   if($('bkGo')) $('bkGo').onclick=()=>$('backupBtn').onclick();
   if($('memGo')) $('memGo').onclick=()=>$('backupBtn').onclick();
   if($('zPay')) $('zPay').onclick=()=>zPaySheet(zLedger(zShown||zset()).owed);
@@ -6868,7 +6880,7 @@ function accPicker(go,label,extra=''){
 /* outAmt(acc): what the record takes from that account — 0 for income or for a backdated record its typed balance already holds;
    ready(): the rest of the sheet is filled (a sum typed); check(): true — something in it is missing, said under its field, nothing saved.
    Returns refresh — a field the label shows changed: the button follows it */
-function bindAccPicker(go,label,onGo,outAmt,ready,check){
+function bindAccPicker(go,label,onGo,outAmt,ready,check,one){
   const body=$('sheetBody'), btn=$(go), warn=body.querySelector('.accwarn');let acc=null, armed=null;
   const refresh=()=>{armed=null;warn.hidden=true;btn.disabled=!acc||(ready?!ready():false);if(acc)btn.textContent=label(acc)};
   /* another open copy of the app saved (keepOuter): the tiles show the balances as they are now; a «будет −…» said on the old ones goes —
@@ -6886,6 +6898,8 @@ function bindAccPicker(go,label,onGo,outAmt,ready,check){
     if(armed&&Date.now()-armed.t<600) return;
     onGo(acc)};
   fitTiles();document.fonts?.ready?.then(fitTiles);
+  /* one account to pick from: picked already (owner, 25.12.2026); the comment and the warning about a minus stay */
+  const t=body.querySelectorAll('[data-acc]');if(one&&t.length===1)t[0].onclick();
   return refresh;
 }
 /* the comment from what was typed after the sum: without the word the category was guessed by; for «Другое» nothing — that text became its name */
@@ -6930,7 +6944,7 @@ function stepAcc(){
     acc=>p.type==='out'&&!inAnchor({date:p.date,created:Date.now()},(state.settings.wallets||{})[acc])?p.amount:0,
     ()=>!pt?.on||!!part(),
     ()=>{if(!pt?.on||pt.name.trim())return false;
-      say1(NAME_ERR);$('ptName').setAttribute('aria-invalid',true);$('ptName').focus({preventScroll:true});return true});
+      say1(NAME_ERR);$('ptName').setAttribute('aria-invalid',true);$('ptName').focus({preventScroll:true});return true},true);
   if(!pt) return;
   /* the part is said as soon as it doesn't read (the button waits for it); the name only on «Записать» — typing it takes that away */
   const sync=()=>{const e=pt.on?partErr():'', v=pt.on?part():null;$('ptPart').setAttribute('aria-invalid',!!e);
@@ -6944,6 +6958,58 @@ function stepAcc(){
   /* his part, filled in at half: a tap chooses it whole, the first digit typed takes its place (owner, 18.11.2026) */
   selIn($('ptPart'));
   sync();
+}
+/* a name written in «Другое» again and again (owner, 25.12.2026): offered as a tile of its own — a card on «Учёт», there until it is
+   answered (the app closed: the next record with that name brings it again). «Не надо» — that name is never asked about again
+   (settings.noTile). The records written before stay in «Другое» */
+const TILE_AFTER=3, TILE_G={other:'daily',in_other:'in',t_other:'trip'};
+const tileKey=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase().replace(/ё/g,'е');
+function tileWant(o){
+  if(!o) return null;
+  const name=accName(o.name), key=tileKey(o.name), g=TILE_G[o.cat];
+  if(!g||!name||(g==='trip'&&!tripsOn())) return null;
+  if((state.settings.noTile||[]).includes(key)||CATS.some(x=>{const k=tileKey(x.name);return k===key||k===tileKey(name)})) return null;
+  return state.items.filter(i=>i.cat===o.cat&&tileKey(i.label)===key).length>=TILE_AFTER?{name,key,g}:null;
+}
+function tileCard(){
+  const t=tileWant(state.tileOffer);if(!t) return '';
+  return `<div class="alert al-tile"><span>Сделать плитку <b>«${esc(t.name)}»</b>?</span><div class="sysacts"><button type="button" class="linkbtn" id="tileNo">Не надо</button><button type="button" class="primary" id="tileYes">Сделать</button></div></div>`;
+}
+function tileBind(){
+  const t=tileWant(state.tileOffer);if(!t||!$('tileYes'))return;
+  $('tileNo').onclick=async()=>{fresh();const prev=state.settings.noTile;
+    if(await saveSettings({noTile:[...(prev||[]),t.key]})) toast(`Про «${t.name}» больше не спрошу`,()=>saveSettings({noTile:prev}))};
+  $('tileYes').onclick=()=>tileSheet(t);
+}
+/* «Сделать» (owner, 25.12.2026): a window as «Новая категория» of «Категории» — the name, the section, the colour and the icon */
+function tileSheet(t){
+  const E={g:t.g,ic:'🏷️',c:'p'+((state.settings.cats?.added||[]).filter(addedOk).length%9+1)};
+  toastOff();state.pend=null;state.catSheet=null;state.limSheet=null;state.repSheet=null;
+  $('sheet').classList.remove('cats');$('sheet').classList.add('centered');
+  $('sheetTitle').textContent='Новая категория';$('sheetSub').textContent='';
+  $('sheetBack').style.visibility='hidden';$('sheetBack').onclick=null;
+  $('sheetBody').innerHTML=`<form id="tileForm" class="tilenew" novalidate><input id="tnName" maxlength="24" autocomplete="off" enterkeyhint="done" value="${esc(t.name)}" aria-label="Название" aria-describedby="tnErr">
+    ${t.g==='daily'?`<div class="accseg" role="group" aria-label="Раздел">${['daily','sep'].map(g=>`<button type="button" data-tng="${g}" aria-pressed="${g===E.g}">${esc(GH[g])}</button>`).join('')}</div><p id="tnHint">Входит в лимит</p>`:`<p>Раздел «${esc(GH[t.g])}»${t.g==='in'&&state.settings.showBroker!==false&&brokerPctOf()>0&&brokerOffAt(Date.now()).includes('in_other')?`. С неё будет откладываться ${pctT(brokerPctOf())}, снять можно в «С каких доходов»`:''}</p>`}
+    <div class="accsw" role="group" aria-label="Цвет">${[1,2,3,4,5,6,7,8,9].map(n=>`<button type="button" data-tnc="p${n}" style="background:var(--p${n})" aria-pressed="${'p'+n===E.c}" aria-label="Цвет ${n}"></button>`).join('')}</div>
+    ${icGrid(E.ic)}
+    <p class="err" role="alert" id="tnErr" hidden></p><button class="submit" type="submit">Добавить</button></form>`;
+  const f=$('tileForm'), er=$('tnErr'), say=x=>{er.textContent=x;er.hidden=false;er.scrollIntoView?.({block:'nearest'})};
+  const press=(sel,k,key)=>f.querySelectorAll(sel).forEach(b=>b.onclick=()=>{E[key]=b.dataset[k];f.querySelectorAll(sel).forEach(x=>x.setAttribute('aria-pressed',x===b));
+    if(key==='g')$('tnHint').textContent=E.g==='sep'?'Не входит в лимит':'Входит в лимит'});
+  press('[data-tng]','tng','g');press('[data-tnc]','tnc','c');icBind(f,E);
+  $('tnName').oninput=()=>{er.hidden=true};
+  f.onsubmit=async e=>{e.preventDefault();fresh();const nm=accName($('tnName').value);
+    if(!nm)return say('Впишите название.');
+    if(CATS.some(x=>x.name.toLowerCase()===nm.toLowerCase()))return say('Категория с таким названием уже есть.');
+    const c=JSON.parse(JSON.stringify(state.settings.cats||{})), prev=state.settings.cats, no=state.settings.noTile;
+    c.added=[...(Array.isArray(c.added)?c.added:[]),{id:'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:nm,g:E.g,ic:E.ic,c:E.c}];
+    /* named otherwise in the window: the name typed in «Другое» is answered too */
+    const other=tileKey(nm)!==t.key, patch={cats:c,...(other?{noTile:[...(no||[]),t.key]}:{})}, b=f.querySelector('.submit');
+    b.disabled=true;
+    if(await saveSettings(patch,true)){closeSheet();toast(`Плитка «${nm}» — в разделе «${GH[E.g]}»`,()=>saveSettings({cats:prev,...(other?{noTile:no}:{})}))}
+    else{b.disabled=false;say(saveErr(saveSettings.err))}};
+  $('sheet').hidden=false;fresh();dlgSync();$('sheetTitle').focus({preventScroll:true});
+  $('sheet').querySelector('.sheet-panel').scrollTop=0;
 }
 /* keepForm: paying from a reminder (zakat) leaves whatever is typed in the entry form alone */
 async function saveEntry(acc,opt={}){
@@ -6983,6 +7049,7 @@ async function saveEntry(acc,opt={}){
       $('date').value=iso(now);dateTouched=false;dateLabel();$('formErr').hidden=true}
     /* a trip marked as begun: the next expense starts on «Командировка» again — «Личное» was for that one record */
     if(!opt.keepForm&&state.scopeDef==='trip'&&state.type==='out')state.scope='trip';
+    if(label&&!asTr&&tileWant({cat,name:label})) state.tileOffer={cat,name:label};
     renderChips();render();
     const dn=p.date===iso(now)?'':relDay(p.date)==='вчера'?' · вчера':' · за '+relDay(p.date), away=p.date.slice(0,7)!==iso(now).slice(0,7);
     /* zakat dated before the app started counting it goes to no year */
@@ -7288,11 +7355,13 @@ function normBackup(d){
     set(a,'veil',o=>[...new Set(list(o,w).filter(x=>typeof x==='string'&&(isB(x)||(a.custom||[]).some(c=>c.id===x))))]);
     set(a,'icons',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>(isB(k)||/^a[0-9a-z]{4,16}$/.test(k))&&ICONS.includes(x))));
     return a});
+  /* names not to be offered as tiles: what doesn't read is left out */
+  set(st,'noTile',v=>list(v,sw).filter(x=>typeof x==='string'&&x).map(cut));
   /* the monthly payments: one that doesn't read is left out */
   set(st,'every',v=>list(v,sw).filter(evOk).map(r=>({id:r.id,type:r.type,cat:cut(r.cat),label:cut(String(r.label||'')),note:cut(String(r.note||'')),amount:amt(r.amount,sw),acc:cut(String(r.acc||'')),day:r.day,next:r.next})));
   /* his category names and icons: what doesn't read is left out */
   set(st,'cats',v=>{const w='настроек категорий', c={...obj(v,w)}, nm=(o,ok)=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>ok(k)&&accName(x)).map(([k,x])=>[k,accName(x)]));
-    set(c,'added',l=>list(l,w).filter(addedOk).map(a=>({id:a.id,name:accName(a.name),g:a.g,...(ICONS.includes(a.ic)?{ic:a.ic}:{})})));
+    set(c,'added',l=>list(l,w).filter(addedOk).map(a=>({id:a.id,name:accName(a.name),g:a.g,...(ICONS.includes(a.ic)?{ic:a.ic}:{}),...(TILE_C.test(a.c)?{c:a.c}:{})})));
     const mine=new Set((c.added||[]).map(a=>a.id)), ok=k=>hasOwn(CAT0,k)&&!CAT[k]?.own||mine.has(k);
     set(c,'names',o=>nm(o,ok));set(c,'groups',o=>nm(o,k=>hasOwn(GH0,k)));
     set(c,'icons',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>ok(k)&&ICONS.includes(x))));
