@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- nothing on this page may send data anywhere: only its own files, fonts included -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<script>try{var t=localStorage.getItem('rashody-theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}catch(e){}</script>
+<script>try{var t=localStorage.getItem('rashody-theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}catch(e){}try{if(localStorage.getItem('expenses-v1-lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Мои расходы</title>
 <meta name="description" content="Ведите учёт доходов и расходов, счетов, долгов, командировочных и закята. Записи хранятся только на вашем устройстве.">
@@ -949,6 +949,21 @@ input.num::placeholder{font-family:var(--f-body)}
 .tleft button b{font-size:var(--fs-md);font-weight:600}
 .tleft button span,.tlnote{font-size:var(--fs-sm);color:var(--muted)}
 .tlnote{margin:0}
+/* «С каких доходов» under «Откладывать % с дохода»: one line with what is picked; a tap opens the income categories to tick */
+.bfrom{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);width:100%;min-height:var(--h-l);padding:0;border:0;background:none;color:var(--ink);font-size:var(--fs-md);font-weight:500;text-align:left;-webkit-tap-highlight-color:transparent}
+.bfrom small{font-size:14px;font-weight:400;color:var(--muted);white-space:nowrap}
+.bfrom small::after{content:'';display:inline-block;width:6px;height:6px;margin:0 3px 3px 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.bfrom[aria-expanded="true"] small::after{margin-bottom:-1px;transform:rotate(225deg)}
+.bfrom[hidden],.bflist[hidden]{display:none}
+.bflist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:var(--sp-2);padding:6px;border-radius:var(--r-lg);background:var(--inset)}
+.bflist button{display:flex;align-items:center;gap:var(--sp-2);min-width:0;min-height:var(--h-l);padding:4px 10px;border:1px solid transparent;border-radius:var(--r-md);background:none;color:var(--muted);font-size:14px;line-height:1.2;text-align:left;-webkit-tap-highlight-color:transparent}
+.bflist button span{min-width:0;overflow-wrap:anywhere}
+.bflist button i{flex:none;display:grid;place-items:center;width:20px;height:20px;border:1.5px solid var(--field-line);border-radius:6px}
+.bflist button[aria-pressed="true"]{color:var(--ink);background:var(--surface)}
+.bflist button[aria-pressed="true"] i{background:var(--accent-btn);border-color:var(--accent-btn)}
+.bflist button[aria-pressed="true"] i::after{content:'';width:5px;height:9px;margin-top:-2px;border:solid var(--on-fill);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.bflist p{grid-column:1/-1;margin:2px 6px 4px;font-size:var(--fs-xs);line-height:1.35;color:var(--muted)}
+@media(max-width:374px){.bflist button{gap:6px;padding:4px 6px;font-size:13px}.bflist button i{width:18px;height:18px}}
 .bkpanel .pswitch[aria-checked="true"] i{background:var(--accent-btn);border-color:var(--accent-btn)}
 /* under the accounts: «Данные и копия · 9 окт» on the left (the date in yellow when the copy is over a week old), the transfer on the right */
 #wallets .whead{padding-bottom:5px}
@@ -2130,9 +2145,163 @@ html.pad-open #fr .fr-alt{display:none}
 /* a message while the steps are open: under their top bar, not over the buttons */
 body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--simulator-safe-top,0px)) + 66px);bottom:auto!important}
 @media(max-width:359px){#fr .panel{padding-inline:12px}#fr .fr-acc{gap:6px}#fr .fr-acc .fr-ic{width:28px;height:28px;font-size:14px}#fr .fr-acc input{padding-inline:8px}#fr .fr-acc .fr-sum{flex-basis:98px}#fr .fr-sum input{padding-right:24px}#fr .fr-sum span{right:9px}}
+/* the code on entry (owner, 25.12.2026): a screen of its own over everything. locked — the app under it isn't drawn and can't be reached (no sums, no records);
+   veil — the app is put away for a moment: only the cover, what was being typed keeps its cursor; asking — a code is being made or turned off */
+#lk{display:none}
+html:is(.locked,.veil,.asking) #lk{position:fixed;inset:0;z-index:1000;display:flex;justify-content:center;overflow:hidden;background:var(--bg);color:var(--ink);touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  padding:calc(max(env(safe-area-inset-top,0px),var(--simulator-safe-top,0px)) + 16px) 16px calc(max(env(safe-area-inset-bottom,0px),var(--simulator-safe-bottom,0px)) + 12px)}
+html.locked body>:not(#lk),html.locked body>:not(#lk) *{visibility:hidden!important}
+html.veil:not(.locked,.asking) .lk-in{visibility:hidden}
+.lk-in{width:100%;max-width:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.2vh,20px);text-align:center}
+.lk-in h2{font-size:22px;line-height:1.25;letter-spacing:-.01em;text-transform:none;color:var(--ink);outline:0}
+.lk-note{margin:0;font-size:14px;line-height:1.45;color:var(--muted);text-wrap:balance}
+.lk-dots{display:flex;gap:20px;padding:4px 0}
+.lk-dots i{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--field-line)}
+.lk-dots i.on{background:var(--accent);border-color:var(--accent)}
+.lk-dots.no{animation:lkNo .36s}
+@keyframes lkNo{25%{transform:translateX(-10px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+@media (prefers-reduced-motion:reduce){.lk-dots.no{animation:none}}
+.lk-err{min-height:20px;margin:0;font-size:14px;line-height:20px;color:var(--bad)}
+.lk-pad{display:grid;grid-template-columns:repeat(3,auto);gap:clamp(8px,1.8vh,16px) 24px}
+.lk-pad button{width:clamp(54px,9.4vh,76px);height:clamp(54px,9.4vh,76px);border:0;border-radius:50%;background:var(--key,var(--inset));color:var(--ink);font-size:28px;font-weight:500;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:root[data-theme="light"] .lk-pad{--key:#1B2740}
+.lk-pad button:active{background:var(--accent-btn)}
+.lk-pad button:disabled{opacity:.35}
+.lk-pad .del{grid-column:3;background:none;font-size:24px;color:var(--muted)}
+.lk-pad .zero{grid-column:2}
+.lk-in .primary{width:100%;min-height:48px}
+.lk-alt{border:0;background:none;min-height:44px;padding:0 16px;font-size:15px;font-weight:500;color:var(--ink)}
+.lk-in [hidden]{display:none}
+/* the window of the copy's password: over the first-run steps too («У меня есть копия») */
+#pwModal{z-index:65}
+#pwForm input{width:100%;min-height:48px}
+#pwForm .submit{width:100%;min-height:48px}
+#pwNote{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}
+#pwNote b{display:block;margin-top:6px;font-weight:500;color:var(--warn-ink)}
 </style>
 </head>
 <body>
+<!-- the code on entry: first in the page and with a script of its own, so nothing of the app is seen before it -->
+<div id="lk" role="dialog" aria-modal="true" aria-labelledby="lkT"><div class="lk-in">
+  <h2 id="lkT" tabindex="-1">Введите код</h2>
+  <p class="lk-note" id="lkNote" hidden></p>
+  <div class="lk-dots" id="lkDots" role="img" aria-label="Введено 0 из 4"><i></i><i></i><i></i><i></i></div>
+  <p class="lk-err" id="lkErr" role="alert"></p>
+  <div class="lk-pad" id="lkPad"><button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button><button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button><button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button><button type="button" data-d="0" class="zero">0</button><button type="button" data-d="del" class="del" aria-label="Стереть">⌫</button></div>
+  <button type="button" class="primary" id="lkGo" hidden></button>
+  <button type="button" class="lk-alt" id="lkAlt"></button>
+</div></div>
+<script>
+/* ---------- the code on entry and the password of a copy (owner, 25.12.2026) ----------
+   Both are off until turned on in «Настройки». They lie beside the data under keys of their own — not in the records, not in a copy.
+   The code closes the screen; the records themselves are not encrypted, so a forgotten code can't cost them: it goes by itself a day after
+   «Забыли код?». Kept is only its PBKDF2 hash. The copy's password is not kept either: only the key made of it, so a copy is saved with one tap */
+const Guard=(()=>{
+  const LK='expenses-v1-lock', PK='expenses-v1-pass', PASS='moi-rashody-open', PAUSE=6e4, DAY=864e5, TRIES=5, WAIT=6e4, ITER=6e5;
+  const root=document.documentElement, $=id=>document.getElementById(id), can=!!window.crypto?.subtle;
+  const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)}, un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+  /* the same letters typed on another device may come composed otherwise (й, ё) */
+  const derive=async(t,salt,iter)=>new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},await crypto.subtle.importKey('raw',new TextEncoder().encode(t.trim().normalize('NFC')),'PBKDF2',false,['deriveBits']),256));
+  const iterOk=n=>Number.isInteger(n)&&n>0&&n<=5e6;
+  const read=(k,f)=>{try{const r=JSON.parse(localStorage.getItem(k));return r&&typeof r==='object'&&typeof r.salt==='string'&&typeof r[f]==='string'&&iterOk(r.iter)?r:null}catch(e){return null}};
+  const lock=()=>read(LK,'hash'), key=()=>read(PK,'key');
+  const put=(k,r)=>{try{localStorage.setItem(k,JSON.stringify(r));return true}catch(e){return false}}, drop=k=>{try{localStorage.removeItem(k)}catch(e){}};
+  const when=t=>{const d=new Date(t);return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(d)+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  /* mode: '' — nothing on screen, lock — asks to come in, forgot — «Забыли код?», new / again — a code being made, off — asked before it is turned off */
+  let mode='', typed='', first='', busy=false, done=null, held=[], waiting=[], out=0, said='', back=null;
+  const tell=t=>{if(typeof toast==='function')toast(t);else said=t};
+  const isLocked=()=>root.classList.contains('locked');
+  /* clocks moved back don't make a wait longer than it is */
+  const left=r=>Math.max(0,Math.min((r?.till||0)-Date.now(),WAIT));
+  /* a day after «Забыли код?» the code goes by itself */
+  const expired=()=>{const r=lock();if(!r?.ask)return false;if(r.ask>Date.now()){r.ask=Date.now();put(LK,r);return false}
+    if(Date.now()-r.ask<DAY)return false;drop(LK);return true};
+  const GONE='Код на вход снят. Включить его снова можно в «Настройках»';
+  function draw(){
+    const r=lock(), w=mode==='lock'||mode==='off'?left(r):0, fg=mode==='forgot', n=$('lkNote');
+    $('lkT').textContent={lock:'Введите код',forgot:'Забыли код?',new:'Придумайте код',again:'Повторите код',off:'Введите код, чтобы выключить'}[mode]||'';
+    n.textContent=mode==='new'?'4 цифры, не от телефона и не от банка. Если забудете, код можно снять через сутки. Записи останутся.'
+      :fg?`Код снимется сам через сутки: ${when(Date.now()+DAY)}. Записи останутся на месте. Вспомните раньше — просто введите его.`
+      :mode==='lock'&&r?.ask?`Код снимется ${when(r.ask+DAY)}`:'';
+    n.hidden=!n.textContent;
+    $('lkDots').hidden=$('lkPad').hidden=$('lkErr').hidden=fg;$('lkGo').hidden=!fg;$('lkGo').textContent='Снять через сутки';
+    [...$('lkDots').children].forEach((d,i)=>d.classList.toggle('on',i<typed.length));$('lkDots').setAttribute('aria-label',`Введено ${typed.length} из 4`);
+    $('lkPad').querySelectorAll('button').forEach(b=>b.disabled=w>0);
+    if(w>0){$('lkErr').textContent=`Много попыток. Подождите ${Math.ceil(w/1000)} с`;$('lkErr').dataset.w=1}else if($('lkErr').dataset.w){$('lkErr').textContent='';delete $('lkErr').dataset.w}
+    $('lkAlt').textContent=fg?'Назад':mode==='lock'?'Забыли код?':'Отмена';$('lkAlt').hidden=mode==='lock'&&!!r?.ask;
+  }
+  const no=t=>{typed='';draw();if(!$('lkErr').dataset.w)$('lkErr').textContent=t;const d=$('lkDots');d.classList.remove('no');void d.offsetWidth;d.classList.add('no')};
+  const show=m=>{mode=m;typed='';$('lkErr').textContent='';delete $('lkErr').dataset.w;draw();$('lkT').focus({preventScroll:true})};
+  function close(){
+    if(done){const f=done;done=null;f(false)}
+    document.activeElement?.blur?.();root.classList.remove('asking');root.classList.add('locked');show('lock')}
+  function open(){
+    mode='';typed='';root.classList.remove('locked','veil');
+    waiting.splice(0).forEach(f=>f());const h=held;held=[];h.slice(-1).forEach(f=>f())}
+  const end=v=>{const f=done;done=null;mode='';typed=first='';root.classList.remove('asking');back?.focus?.({preventScroll:true});f?.(v)};
+  /* a try is counted before the code is checked: a page closed meanwhile doesn't give it back */
+  async function check(t){
+    const r=lock();if(!r)return true;if(left(r))return null;
+    r.miss=(r.miss||0)+1;if(r.miss>=TRIES)r.till=Date.now()+WAIT;put(LK,r);
+    const ok=b64(await derive(t,un64(r.salt),r.iter))===r.hash;
+    if(ok){const c=lock();if(c){const {miss,till,ask,...x}=c;put(LK,x);if(ask)setTimeout(()=>tell('Снятие кода отменено: код введён верно'),0)}}
+    return ok}
+  async function full(){
+    const t=typed, m=mode;
+    if(m==='new'){first=t;show('again');return}
+    if(m==='again'){if(t!==first){show('new');no('Коды не совпали. Придумайте заново');return}
+      const salt=rnd(16), ok=put(LK,{v:1,salt:b64(salt),iter:ITER,hash:b64(await derive(t,salt,ITER))});end(ok?true:null);return}
+    const ok=await check(t).catch(()=>false);if(mode!==m)return;
+    if(ok){if(m==='off'){drop(LK);end(true)}else open()}else if(ok===null)no('');else no('Неверный код')}
+  function press(d){
+    if(busy||!mode||mode==='forgot'||$('lkPad').querySelector('button').disabled)return;
+    if(d==='del')typed=typed.slice(0,-1);else if(typed.length<4){typed+=d;$('lkErr').textContent=''}
+    draw();if(typed.length<4)return;
+    /* the last dot is seen before the check */
+    busy=true;setTimeout(()=>full().catch(()=>no('Не получилось. Попробуйте ещё раз')).finally(()=>busy=false),60)}
+  /* a finger's press counts at once (quick taps with two fingers); the click after it is the same press. A click alone — a mouse key held off, a screen reader */
+  let pd=0;$('lkPad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-d]');if(b&&e.button<1){pd=performance.now();press(b.dataset.d)}});
+  $('lkPad').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b&&performance.now()-pd>700)press(b.dataset.d)});
+  $('lkAlt').onclick=()=>{if(busy)return;mode==='lock'?show('forgot'):mode==='forgot'?show('lock'):end(false)};
+  $('lkGo').onclick=()=>{const r=lock();if(r){r.ask=Date.now();put(LK,r)}show('lock')};
+  /* no key reaches the app under it */
+  addEventListener('keydown',e=>{if(!mode)return;e.stopImmediatePropagation();if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(/^\d$/.test(e.key)){e.preventDefault();press(e.key)}else if(e.key==='Backspace'){e.preventDefault();press('del')}else if(e.key==='Escape'&&mode!=='lock'){e.preventDefault();$('lkAlt').onclick()}
+    else if(e.key==='Tab'){const f=[...$('lk').querySelectorAll('button')].filter(b=>!b.disabled&&b.getClientRects().length), i=f.indexOf(document.activeElement);e.preventDefault();f[(i+(e.shiftKey?-1:1)+f.length)%f.length]?.focus()}},true);
+  setInterval(()=>{if(!mode)return;if(isLocked()&&expired()){open();tell(GONE);return}if($('lkErr').dataset.w)draw()},500);
+  /* put away: covered at once (the phone takes a picture of the app for its list of open ones); back after a minute or more — the code */
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){if(lock()&&!isLocked()){out=Date.now();root.classList.add('veil')}return}
+    if(!root.classList.contains('veil'))return;root.classList.remove('veil');
+    const t=Date.now()-out;if(!lock())return;if(expired()){tell(GONE);return}if(t>=PAUSE||t<0)close()});
+  /* turned off or wiped in another open copy of the app: this one opens too */
+  addEventListener('storage',e=>{if(e.key!==null&&e.key!==LK&&e.key!==PK)return;if(isLocked()&&!lock())open();if(typeof guardDraw==='function')guardDraw()});
+  /* on opening; pass: the app has just reloaded itself onto a new version — not asked twice */
+  {let p=0;try{p=+sessionStorage.getItem(PASS);sessionStorage.removeItem(PASS)}catch(e){}
+    if(expired())said=GONE;
+    if(!lock()||p&&Math.abs(Date.now()-p)<1e4)root.classList.remove('locked');else close()}
+  return {can,
+    get on(){return !!lock()}, get pass(){return !!key()}, get said(){return said},
+    /* a code is being typed: a reload waits */
+    get typing(){return !!mode&&(busy||!!typed||mode!=='lock')},
+    ask(m,b){return new Promise(f=>{back=b;done=f;root.classList.add('asking');show(m)})},
+    /* a message that comes while the app is closed waits for it to open (the last one) */
+    hold(f){if(!isLocked())return false;held.push(f);return true},
+    opened(){return isLocked()?new Promise(f=>waiting.push(f)):Promise.resolve()},
+    keep(){if(mode||!lock())return;try{sessionStorage.setItem(PASS,Date.now())}catch(e){}},
+    async setPass(t){const salt=rnd(16);return put(PK,{v:1,salt:b64(salt),iter:ITER,key:b64(await derive(t,salt,ITER))})},
+    dropPass(){let r=null;try{r=localStorage.getItem(PK)}catch(e){}drop(PK);return ()=>{try{localStorage.setItem(PK,r);return true}catch(e){return false}}},
+    /* a copy under the password: AES-GCM, a new iv each time. items and version: an app without passwords says «сделана более новой версией» */
+    async seal(text){const k=key();if(!k)return text;const iv=rnd(12), d=await crypto.subtle.encrypt({name:'AES-GCM',iv},await crypto.subtle.importKey('raw',un64(k.key),'AES-GCM',false,['encrypt']),new TextEncoder().encode(text));
+      return JSON.stringify({app:'moi-rashody',version:2,items:[],enc:{v:1,alg:'AES-256-GCM',kdf:'PBKDF2-SHA256',iter:k.iter,salt:k.salt,iv:b64(iv),data:b64(new Uint8Array(d))}})},
+    sealed(d){return !!d&&d.app==='moi-rashody'&&!!d.enc&&typeof d.enc==='object'},
+    readable(d){const e=d.enc;return e.v===1&&iterOk(e.iter)&&['salt','iv','data'].every(k=>typeof e[k]==='string'&&/^[A-Za-z0-9+/]+=*$/.test(e[k]))},
+    /* the text of the copy; null — the password doesn't fit (or the file is damaged: they can't be told apart) */
+    async unseal(d,t){const e=d.enc, k=await crypto.subtle.importKey('raw',await derive(t,un64(e.salt),e.iter),'AES-GCM',false,['decrypt']);
+      try{return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(e.iv)},k,un64(e.data)))}catch(x){return null}}};
+})();
+</script>
 
 <div class="app">
 <div class="scroller" id="scroller">
@@ -2200,13 +2369,21 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
         <h3>Разделы</h3>
         <div class="bkset">
           <button type="button" class="pswitch" id="swBroker" role="switch" aria-checked="true"><span>Откладывать % с дохода</span><i aria-hidden="true"></i></button>
+          <button type="button" class="bfrom" id="bfBtn" aria-expanded="false" aria-controls="bfList"><span>С каких доходов</span><small id="bfNow"></small></button>
+          <div class="bflist" id="bfList" role="group" aria-label="С каких доходов откладывать" hidden></div>
           <button type="button" class="pswitch" id="swZakat" role="switch" aria-checked="true"><span>Закят</span><i aria-hidden="true"></i></button>
           <button type="button" class="pswitch" id="swTrip" role="switch" aria-checked="true"><span>Командировки</span><i aria-hidden="true"></i></button>
           <form class="inline-edit" id="taForm" novalidate><label for="taInput">Сумма</label><input id="taInput" class="num" inputmode="decimal" aria-label="Сумма командировочных"><button class="ghost" type="submit">Сохранить</button><p class="err" role="alert" id="taErr" hidden></p></form>
           <div class="tlrow" id="tlRow"><span id="tlT">Остаток</span><div class="seg" role="group" aria-labelledby="tlT"><button type="button" data-tl="own" aria-pressed="false">Мне</button><button type="button" data-tl="back" aria-pressed="false">Вернуть</button></div></div>
         </div>
+        <h3>Защита</h3>
+        <div class="bkset">
+          <button type="button" class="pswitch" id="swCode" role="switch" aria-checked="false"><span>Код на вход</span><i aria-hidden="true"></i></button>
+          <button type="button" class="pswitch" id="swPass" role="switch" aria-checked="false"><span>Пароль на копию</span><i aria-hidden="true"></i></button>
+        </div>
         <h3>Данные</h3>
         <p class="storenote" id="storeNote">Загрузка…</p>
+        <p class="storenote" id="passNote" hidden>Копия — с паролем. Забудете его — файл не откроется</p>
         <div class="bkgrid">
           <button class="ghost" id="tabBtn" aria-expanded="false" aria-controls="tabList" aria-label="Скачать таблицу записей для Excel">Таблица Excel</button>
           <button class="ghost" id="backupBtn" aria-label="Скачать резервную копию">Скачать копию</button>
@@ -2377,6 +2554,16 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 <div class="sr" id="say" aria-live="polite" aria-atomic="true"></div>
+<!-- the password of a copy: a new one («Настройки») or that of the copy being loaded -->
+<div class="wmodal" id="pwModal" hidden role="dialog" aria-modal="true" aria-labelledby="pwT"><div class="sheet-bg" data-pwclose></div>
+  <form class="bkpanel" id="pwForm" novalidate>
+    <div class="dp-head"><div class="dp-t"><b id="pwT" tabindex="-1">Пароль на копию</b></div><button type="button" class="dp-x" data-pwclose aria-label="Закрыть">✕</button></div>
+    <p id="pwNote"></p>
+    <input id="pwIn" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="100" aria-label="Пароль">
+    <p class="err" role="alert" id="pwErr" hidden></p>
+    <button type="submit" class="submit" id="pwGo">Включить</button>
+  </form>
+</div>
 <div class="zsheet" id="zakatSheet" hidden role="dialog" aria-modal="true" aria-labelledby="zakatSheetT">
   <div class="sheet-bg" data-zx></div>
   <div class="zsheet-panel">
@@ -2717,7 +2904,9 @@ function localStore(){
     healedB=0;{const h=o.settings.brokerPctHist, bo=o.settings.brokerOwed, rd=v=>v!=null&&v!==''&&typeof v!=='boolean'&&Number.isFinite(+v);
       if(h!=null){const g=Array.isArray(h)?h.filter(x=>obj(x)&&rd(x.pct)&&(x.from==null||rd(x.from))):[];
         if(!Array.isArray(h)||g.length!==h.length){const {brokerPctHist,...rest}=o.settings;o.settings=g.length?{...rest,brokerPctHist:g}:rest;healedB=1}}
-      if(bo!=null&&!(obj(bo)&&rd(bo.amount)&&(bo.at==null||rd(bo.at)))){const {brokerOwed,...rest}=o.settings;o.settings=rest;healedB=1}}
+      if(bo!=null&&!(obj(bo)&&rd(bo.amount)&&(bo.at==null||rd(bo.at)))){const {brokerOwed,...rest}=o.settings;o.settings=rest;healedB=1}
+      const k=o.settings.brokerSkip;if(k!=null){const g=Array.isArray(k)?k.filter(x=>obj(x)&&Array.isArray(x.off)&&(x.from==null||rd(x.from))):[];
+        if(!Array.isArray(k)||g.length!==k.length){const {brokerSkip,...rest}=o.settings;o.settings=g.length?{...rest,brokerSkip:g}:rest;healedB=1}}}
     return o};
   try{raw=localStorage.getItem(KEY)}catch(e){status='full'}
   /* the newest copy before an update stays: with the data damaged it is what they can be brought back from */
@@ -2866,7 +3055,7 @@ function localStore(){
       catch(e){if(status==='full'&&was!=='full'){status=was;tell();e.big=true}throw e}},
     /* a fresh start: the step-back copy, the copies before updates, the damaged text and its «Скрыть» go too — nothing of the old data stays in this browser */
     async clearAll(settings){mut(d=>{d.items=[];d.debts=[];d.settings=settings;d.gen=nid()},{all:true});kept=true;
-      try{[PV,PA,KEY+'-hide-broken',...upds(),...broken()].forEach(k=>localStorage.removeItem(k))}catch(e){}tell()},
+      try{[PV,PA,KEY+'-hide-broken',KEY+'-lock',KEY+'-pass',...upds(),...broken()].forEach(k=>localStorage.removeItem(k))}catch(e){}tell()},
     /* the data «Загрузить копию» replaced stay one step back — and can come back («Вернуть прежние данные», owner's choice 11.11.2026).
        prevInfo: what is there — records, debts, when it was put aside (0: put aside before that moment was kept); null — nothing, or it doesn't read */
     prevInfo(){try{const r=localStorage.getItem(PV), d=r&&JSON.parse(r);if(!obj(d)||!Array.isArray(d.items))return null;
@@ -3062,7 +3251,7 @@ const REGEN='Данные заменены в другой вкладке';
 const OUTER='Это уже изменили в другой вкладке — отменить нельзя. Поправьте запись вручную.';
 /* act: [label, fn] — a second button, e.g. «Показать» the month a record went to. «Отменить» also brings back the month on screen,
    and only into the data it was made on (g: their generation, see store.onGen) */
-function toast(msg,undo,ms,act){const t=$('toast'), ym=[state.y,state.m];t.replaceChildren(Object.assign(document.createElement('span'),{textContent:msg}));
+function toast(msg,undo,ms,act){if(Guard.hold(()=>toast(msg,undo,ms,act)))return;const t=$('toast'), ym=[state.y,state.m];t.replaceChildren(Object.assign(document.createElement('span'),{textContent:msg}));
   /* «Отменить» pressed from the keyboard goes away with its message: the focus goes back where it was when the message came
      («Добавить расход» after a record), not to the page's start (a tap or a click: nothing changes) */
   if(undo){const from=document.activeElement, g=state.gen, n=store.outer, b=document.createElement('button');b.className='undo';b.dataset.u='';b.textContent='Отменить';b.onclick=async()=>{const kb=fvis(b);toastOff();try{if(await store.onGen(g,undo,n)===false){toast(saveErr(saveSettings.err));return}if(state.y!==ym[0]||state.m!==ym[1]){state.y=ym[0];state.m=ym[1];render()}toast('Отменено')}catch(e){toast(e?.code==='gen'?REGEN+' — отменить уже нельзя':e?.code==='outer'?OUTER:'Не получилось отменить',null,e?.code==='outer'?7000:0)}
@@ -3797,16 +3986,25 @@ const brokerPctAt=t=>brokerRate(t).pct;
 const brokerPctOf=()=>brokerPctAt(Infinity);
 /* the % a month's figures were counted at: the one of its first income, then each change met by a later income or made since —
    «10 % с каждого дохода» and the note «с 14 октября — 15 %», so «положено» never sits next to a % it wasn't counted at */
+/* which incomes the % is taken from («С каких доходов», settings.brokerSkip [{off:[category ids], from}]): the unticked categories only,
+   so with nothing set, and for a category added later, every income counts. As the %, a choice works for incomes saved from then on:
+   an income is judged by the choice of the moment it was saved — also when it is changed or deleted later. The trip's leftover isn't
+   offered there: it counts always */
+const brokerSkips=()=>Array.isArray(state.settings.brokerSkip)?state.settings.brokerSkip:[];
+function brokerOffAt(t){let l=[],f=-1;for(const x of brokerSkips()){const a=+x.from||0;if(a<=t&&a>=f){f=a;l=x.off}}return l}
+/* a personal income that didn't come straight to the broker account; and one of those the % is taken from */
+const brokerInc=i=>typeOf(i)==='in'&&!isTrip(i)&&i.acc!=='broker';
+const brokerTakes=i=>brokerInc(i)&&!brokerOffAt(i.created||0).includes(catOf(i.cat).id);
 const pctT=p=>fmt.format(p)+'\u00a0%';
 function brokerRates(inc){
-  const rs=[];for(const t of [...inc.filter(i=>typeOf(i)==='in'&&!isTrip(i)&&i.acc!=='broker').map(i=>i.created||0).sort((a,b)=>a-b),Infinity]){
+  const rs=[];for(const t of [...inc.filter(brokerTakes).map(i=>i.created||0).sort((a,b)=>a-b),Infinity]){
     const r=brokerRate(t);if(!rs.length||rs[rs.length-1].pct!==r.pct) rs.push(r)}
   /* two changes on one day: «с 15 октября — 15 %, затем 0 %», not the same day twice */
   return {head:`${pctT(rs[0].pct)}`,note:rs.slice(1).map((r,k)=>{const d=iso(new Date(r.from));return k&&d===iso(new Date(rs[k].from))?`затем ${pctT(r.pct)}`:`с ${dayText(d)} — ${pctT(r.pct)}`}).join(', ')};
 }
 /* due to the broker from these records: each personal income at the % of the time it was saved;
    income that came straight to the broker account (dividends) is already there — no % from it */
-const brokerDue=list=>list.reduce((s,i)=>typeOf(i)==='in'&&!isTrip(i)&&i.acc!=='broker'?s+(+i.amount||0)*brokerPctAt(i.created||0)/100:s,0);
+const brokerDue=list=>list.reduce((s,i)=>brokerTakes(i)?s+(+i.amount||0)*brokerPctAt(i.created||0)/100:s,0);
 function brokerOwed(raw){
   /* % of every income (except командировочные) adds up until it's sent to the broker; below zero — sent more than was due.
      raw: not yet rounded to kopecks — for a sum worked out from it, so half a kopeck is rounded only once */
@@ -3822,9 +4020,30 @@ function brokerOwed(raw){
 function renderSets(){
   const s=state.settings, t=$('taInput'), tr=tripsOn();
   $('swBroker').setAttribute('aria-checked',s.showBroker!==false);$('swZakat').setAttribute('aria-checked',s.showZakat!==false);$('swTrip').setAttribute('aria-checked',tr);
+  renderBf();
   $('taForm').hidden=!tr;if(!t.dataset.v) t.value=t.defaultValue=tripAllowIn();t.placeholder=tripAllow()?'':'Впишите свою';
   $('tlRow').hidden=!tr;$('tlRow').querySelectorAll('[data-tl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tl===tripLeftTo()));
 }
+/* «С каких доходов»: «Дивиденды» aren't there — they come straight to the broker account. The ticks are only marked anew, not drawn
+   again: the focus stays on the one tapped */
+const bfCats=()=>tilesOf('in').filter(c=>c.id!=='dividends');
+function renderBf(){
+  const on=state.settings.showBroker!==false, l=bfCats(), off=brokerOffAt(Infinity), n=l.filter(c=>!off.includes(c.id)).length, box=$('bfList');
+  $('bfBtn').hidden=!on;if(!on)bfReset();
+  $('bfNow').textContent=n===l.length?'Со всех':n?`${n} из ${l.length}`:'Ни с каких';
+  const h=l.map(c=>`<button type="button" data-bf="${c.id}"><i aria-hidden="true"></i><span>${esc(c.name)}</span></button>`).join('')+'<p>Для новых доходов. Прежние не пересчитаются.</p>';
+  if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}
+  box.querySelectorAll('[data-bf]').forEach(b=>b.setAttribute('aria-pressed',!off.includes(b.dataset.bf)));
+}
+/* bfAt: the choice made since the list was opened — more taps change that same choice (one entry, not one per tap), unless an income was saved after it */
+let bfAt=0;
+const bfReset=()=>{bfAt=0;$('bfList').hidden=true;$('bfBtn').setAttribute('aria-expanded',false)};
+$('bfBtn').onclick=()=>{const o=$('bfList').hidden;bfReset();if(o){$('bfList').hidden=false;$('bfBtn').setAttribute('aria-expanded',true)}};
+$('bfList').onclick=async e=>{const id=e.target.closest('[data-bf]')?.dataset.bf;if(!id)return;
+  const h=brokerSkips(), cur=brokerOffAt(Infinity), off=(cur.includes(id)?cur.filter(x=>x!==id):[...cur,id]).sort(), t=Date.now();
+  const base=bfAt&&h.length&&h[h.length-1].from===bfAt&&!state.items.some(i=>(i.created||0)>=bfAt)?h.slice(0,-1):h;
+  const same=JSON.stringify(off)===JSON.stringify([...(base[base.length-1]?.off||[])].sort());
+  bfAt=same?0:t;await saveSettings({brokerSkip:same?base:[...base,{off,from:t}]})};
 function renderBroker(inc,out){
   const box=$('brokerBox'), pct=brokerPctOf();
   /* a form here closed («Отмена», Enter, «Сохранить»): the focus goes back to the button that opened it, as with the limit —
@@ -3868,7 +4087,7 @@ function renderBroker(inc,out){
   /* 0 now, and nothing was due this month at an older % either */
   if(!pct&&!(due>0)) box.innerHTML=`<div class="zcard">${head(`С дохода · ${pctT(0)} — ничего не откладывается`,'+ Указать %')}${o!==null&&Math.abs(o)>=0.01?oRow:''}</div>`;
   else{
-    const R=brokerRates(inc);
+    const R=brokerRates(inc), sk=[...new Set(inc.filter(i=>brokerInc(i)&&!brokerTakes(i)).map(i=>catOf(i.cat).name))];
     /* the debt to himself the month began with: the debt now without what this month's records and later ones added (a debt typed
        in this month already held the records before it — they are taken back out too). What is put aside over the month's due
        pays it first — that is not an overpayment. From the debt not yet rounded: o and this month's due may hold the same
@@ -3894,7 +4113,7 @@ function renderBroker(inc,out){
       return ov>=0.01?zRow('Переплата',money(ov),dn,'zsum zgood'):`<div class="zrow zsum zgood"><div><span>Отложено всё ✓</span>${dn?`<small>${dn}</small>`:''}</div></div>`};
     /* nothing due this month (no income yet): only what was sent or taken out — «Положено 0 ₽» and «Переплата» would mislead */
     const dd=toOld(r2(done-wd)), dSub=dd?(dd>=r2(done-wd)-0.005?'за прошлые месяцы':`из них ${money(dd)} — за прошлые месяцы`):'';
-    box.innerHTML=`<div class="zcard">${head(`С дохода · ${R.head}`,'Изменить',[R.note,inc.some(i=>i.acc==='broker')?'кроме пришедшего прямо на брокерский счёт':''].filter(Boolean).join(' · '))}
+    box.innerHTML=`<div class="zcard">${head(`С дохода · ${R.head}`,'Изменить',[R.note,sk.length?`не считается: ${esc(sk.join(', '))}`:'',inc.some(i=>i.acc==='broker')?'кроме пришедшего прямо на брокерский счёт':''].filter(Boolean).join(' · '))}
       ${due>0?zRow('Нужно отложить за месяц',money(dueR),'','zp')+zRow('Уже переведено',money(done),'',wd>=0.01?'zp':'')+(wd>=0.01?zRow('Выведено со счёта',money(wd)):'')+last()
         :(done>=0.01?zRow('Уже переведено за месяц',money(done),dSub,wd>=0.01?'zp':''):'')+(wd>=0.01?zRow('Выведено со счёта',money(wd)):'')}${oRow}</div>`;
   }
@@ -6721,7 +6940,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('button,[role="
 function dlgOpen(){
   const bk=$('bkModal'), da=$('debtAddModal'), oa=$('oweAddModal'), de=document.querySelector('.wmodal[data-debt-editor]'), xm=document.querySelector('#moneyActs .wmodal'), ie=document.querySelector('.wmodal[data-item-edit]');
   const w=document.querySelector('#wallets .wmodal:last-child')||document.querySelector('#wallets .wmodal'), zf=document.querySelector('#zakatForm .wmodal'), dp=document.querySelector('#debtList .wmodal:not([data-debt-editor])'), op=document.querySelector('#oweList .wmodal:not([data-debt-editor])'), tw=document.querySelector('#tripWinHost .wmodal');
-  return [w&&{k:state.recon?'recon':state.accEd?'accEd':state.accSet&&!state.editing?'accSet':'w',el:w},dp&&dp.getClientRects().length&&{k:'debt:'+state.openDebt,el:dp},op&&op.getClientRects().length&&{k:'owe:'+state.openOwe,el:op},de&&{k:'debtEdit',el:de},tw&&tw.getClientRects().length&&{k:'trip:'+state.editing,el:tw},!$('zakatSheet').hidden&&{k:'zakat',el:$('zakatSheet')},!$('yearSheet').hidden&&{k:'year',el:$('yearSheet')},zf&&{k:'zform',el:zf},!$('sheet').hidden&&{k:'sheet',el:$('sheet')},!da.hidden&&{k:'debtAdd',el:da},!oa.hidden&&{k:'oweAdd',el:oa},!bk.hidden&&{k:'bk',el:bk},xm&&{k:'xfer',el:xm},ie&&{k:'itemEdit',el:ie}].filter(Boolean);
+  return [w&&{k:state.recon?'recon':state.accEd?'accEd':state.accSet&&!state.editing?'accSet':'w',el:w},dp&&dp.getClientRects().length&&{k:'debt:'+state.openDebt,el:dp},op&&op.getClientRects().length&&{k:'owe:'+state.openOwe,el:op},de&&{k:'debtEdit',el:de},tw&&tw.getClientRects().length&&{k:'trip:'+state.editing,el:tw},!$('zakatSheet').hidden&&{k:'zakat',el:$('zakatSheet')},!$('yearSheet').hidden&&{k:'year',el:$('yearSheet')},zf&&{k:'zform',el:zf},!$('sheet').hidden&&{k:'sheet',el:$('sheet')},!da.hidden&&{k:'debtAdd',el:da},!oa.hidden&&{k:'oweAdd',el:oa},!bk.hidden&&{k:'bk',el:bk},xm&&{k:'xfer',el:xm},ie&&{k:'itemEdit',el:ie},!$('pwModal').hidden&&{k:'pw',el:$('pwModal')}].filter(Boolean);
 }
 /* the same button drawn again (the page redraws its lists): found by its id or its data-… */
 const refind=o=>{if(!o||o.isConnected)return o;if(o.id)return $(o.id);const a=[...o.attributes].find(x=>x.name.startsWith('data-'));
@@ -6744,7 +6963,7 @@ function dlgSync(){
   if(top){
     /* #toast and #say (the screen reader's voice) stay live: a question asked in a window («Удалить?», a copy to load) is heard;
        #numpad too — the keys of a sum field in the window (an inert one let a tap through to the window's veil, which closed it) */
-    for(let el=top.el;el.parentElement&&el!==document.body;el=el.parentElement) for(const x of el.parentElement.children) if(x!==el&&x.id!=='toast'&&x.id!=='say'&&x.id!=='numpad'&&!x.inert&&x.tagName!=='SCRIPT'){x.inert=true;dlgInert.push(x)}
+    for(let el=top.el;el.parentElement&&el!==document.body;el=el.parentElement) for(const x of el.parentElement.children) if(x!==el&&x.id!=='toast'&&x.id!=='say'&&x.id!=='numpad'&&x.id!=='lk'&&!x.inert&&x.tagName!=='SCRIPT'){x.inert=true;dlgInert.push(x)}
     if(!top.el.contains(document.activeElement)) (seen(back)&&top.el.contains(back)?back:top.k==='sheet'?$('sheetTitle'):top.k==='zakat'?$('zakatSheetT'):top.el.querySelector('[tabindex="-1"]'))?.focus({preventScroll:true});
   }else if(seen(back)) back.focus({preventScroll:true});
   /* a window of Долги gone by itself (the debt paid, forgiven, deleted, open again) and the line that opened it gone too:
@@ -6758,7 +6977,7 @@ function closeOweAddModal(){const m=$('oweAddModal');if(m.hidden)return;modalOut
 document.addEventListener('keydown',e=>{
   const top=dlgOpen().pop();if(!top)return;
   if(e.key==='Escape'){e.preventDefault();
-    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer')modalOut(top.el,()=>{state.xferOpen=false;render()});else if(top.k==='sheet')closeSheet();else if(top.k==='year')closeYear();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;accDraw()}else if(top.k==='accSet'){accOut(()=>{state.accSet=null;state.accEd=null;accDraw()})}else modalOut(top.el,()=>{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()});
+    if(top.k==='pw')pwClose(null);else if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer')modalOut(top.el,()=>{state.xferOpen=false;render()});else if(top.k==='sheet')closeSheet();else if(top.k==='year')closeYear();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;accDraw()}else if(top.k==='accSet'){accOut(()=>{state.accSet=null;state.accEd=null;accDraw()})}else modalOut(top.el,()=>{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()});
     return}
   if(e.key!=='Tab')return;
   /* the trip report comes up with the message of «Командировка закончилась»: its «Отменить» is in the round too (the message lies outside
@@ -7014,7 +7233,7 @@ const viewGone=()=>{clearTimeout(viewTimer);const o=viewOut;viewOut=null;if(!o)r
 /* a tab's button: the tab opens where it was left; pressed again on the open tab, the page rolls up to its top (at the top already — the tab is opened anew, as before) */
 const tabTap=t=>{const sc=$('scroller');if(t===state.tab&&sc.scrollTop>1){held=0;sc.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}setTab(t,true)};
 function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=state.find!==null&&from==='history'?findY:sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(!$('yearSheet').hidden)closeYear();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}if(t!==state.tab)state.tripI=null;findOff();state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
-  $('debtAddModal').hidden=true;$('oweAddModal').hidden=true;if(!$('bkModal').hidden){$('bkModal').hidden=true;wipeReset();restoreReset();prevReset();updReset(true)}
+  $('debtAddModal').hidden=true;$('oweAddModal').hidden=true;if(!$('bkModal').hidden){$('bkModal').hidden=true;wipeReset();restoreReset();prevReset();updReset(true);bfReset()}
   /* the transfer and the check of a sum are windows of «Деньги» (oPay opens the transfer and then goes there) */
   if(t!=='money'){state.xferOpen=false;state.recon=null}
   render();
@@ -7134,7 +7353,7 @@ function renderDataBox(){
     $('exportYear').textContent=state.y+' год';$('exportYear').setAttribute('aria-label',`Скачать таблицу за ${state.y} год`)}
   if(!state.ready||!store) return '';
   const lb=+state.settings.lastBackup||0;
-  $('brokenDlBtn').hidden=!store.broken().length&&store.status!=='broken';prevLabel();updLabel();
+  $('brokenDlBtn').hidden=!store.broken().length&&store.status!=='broken';prevLabel();updLabel();guardDraw();
   /* three lines: where the records are, what to do once a week, when the last copy was */
   $('bkLast').textContent=lb?dShort.format(new Date(lb)).replace('.',''):'копии нет';$('bkLast').className=!lb||Date.now()-lb>7*864e5?'old':'';
   const mp=memPct();
@@ -7147,11 +7366,13 @@ $('backupBtn').onclick=async()=>{
   /* the saved data didn't read (or its text waits aside) and nothing else is here: an empty file would pass for a real copy (and count as one) — the damaged text is offered instead */
   const s=state.settings;if((store?.status==='broken'||store?.broken?.().length)&&!(state.items.length||state.debts.length||Object.keys(s.wallets||{}).length||s.zakat||s.tripStart||s.brokerOwed)){toast('Сохранённые записи повреждены — копия была бы пустой. Скачайте их текст, чтобы ничего не потерять.',null,8000,['Скачать текст',brokenDl]);return}
   /* records keep their ids: the «закят с долга» a return brought stays linked to it after a restore (normBackup gives new ones) */
-  const data=JSON.stringify({app:'moi-rashody',version:1,exported:new Date().toISOString(),items:state.items,debts:state.debts,settings:state.settings},null,1);
-  const r=await saveFile(`moi-rashody-backup-${iso(new Date())}.json`,data,'application/json');
+  let data=JSON.stringify({app:'moi-rashody',version:1,exported:new Date().toISOString(),items:state.items,debts:state.debts,settings:state.settings},null,1);
+  /* under the password it is never saved open: not encrypted — not saved */
+  const pw=Guard.pass;try{data=await Guard.seal(data)}catch(e){toast('Копию не получилось закрыть паролем — она не сохранена. Попробуйте ещё раз.');return}
+  const r=await saveFile(`moi-rashody-backup-${iso(new Date())}${pw?'-s-parolem':''}.json`,data,'application/json');
   if(r===false) toast(FILE_ERR);
   if(!r) return;
-  toast('Резервная копия сохранена');
+  toast(pw?'Копия сохранена, она с паролем':'Резервная копия сохранена');
   /* remembered quietly: if the browser can't keep it, the banner above already says so */
   const at=Date.now();state.settings={...state.settings,lastBackup:at};render();store?.patchSettings({lastBackup:at}).catch(()=>{});
 };
@@ -7162,8 +7383,8 @@ const wipeReset=()=>{const b=$('wipeBtn');clearTimeout(wipeT);delete b.dataset.a
 $('wipeBk').onclick=()=>{if(Date.now()-$('wipeBtn').dataset.armed<600)return;wipeReset();$('backupBtn').onclick()};
 $('brokenDlBtn').onclick=brokenDl;
 /* a closed window drops both questions: «Очистить всё» and a picked copy waiting for its second tap */
-const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();updReset(true);tabReset();dlgSync()})};
-$('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=t.defaultValue=tripAllowIn();$('taErr').hidden=true;$('bkModal').hidden=false;dlgSync()};
+const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();updReset(true);tabReset();bfReset();dlgSync()})};
+$('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=t.defaultValue=tripAllowIn();$('taErr').hidden=true;guardDraw();$('bkModal').hidden=false;dlgSync()};
 /* turned on again: the % counts from now — what came in while it was off doesn't become a «долг себе» (owner, 09.12.2026) */
 $('swBroker').onclick=async()=>{const s=state.settings, on=s.showBroker===false, prev={showBroker:s.showBroker,brokerOwed:s.brokerOwed}, a=s.accounts;
   /* its account goes with it when there is no money on it (with money it stays: «Всего денег» counts it), and comes back with it */
@@ -7174,6 +7395,38 @@ $('swBroker').onclick=async()=>{const s=state.settings, on=s.showBroker===false,
 /* off even with a sum unpaid: the person's choice (owner, 09.12.2026); on again — the years missed are counted at once */
 $('swZakat').onclick=async()=>{const s=state.settings, on=s.showZakat===false, prev={showZakat:s.showZakat};
   if(await saveSettings({showZakat:on})) toast(on?'Закят включён':'Закят выключен — напоминаний не будет',()=>saveSettings(prev))};
+/* «Защита» in «Настройки»: the code on entry and the password of a copy (Guard, at the top of the page) */
+function guardDraw(){$('swCode').setAttribute('aria-checked',Guard.on);$('swPass').setAttribute('aria-checked',Guard.pass);const n=$('passNote');n.hidden=!Guard.pass}
+const NO_SAFE='Здесь не получится: нужен защищённый адрес (https)';
+$('swCode').onclick=async()=>{
+  if(!Guard.can){toast(NO_SAFE);return}
+  const on=Guard.on, r=await Guard.ask(on?'off':'new',$('swCode'));guardDraw();
+  if(r===null) toast('Не сохранилось: память браузера заполнена или недоступна.');
+  else if(r) toast(on?'Код на вход выключен':'Код включён. Приложение спросит его при открытии и после минуты паузы',null,6000)};
+$('swPass').onclick=async()=>{
+  if(!Guard.can){toast(NO_SAFE);return}
+  if(Guard.pass){const undo=Guard.dropPass();guardDraw();toast('Новые копии — без пароля. Прежние откроются со своим паролем',()=>{const ok=undo();guardDraw();return ok},6000);return}
+  if(await passAsk()){guardDraw();toast('Пароль включён. Новые копии будут с ним')}};
+/* the window of the password. d — a copy to open: gives its text; none — a new password: true. Closed — null */
+let pwEnd=null;
+const pwClose=v=>{const f=pwEnd;if(!f)return;pwEnd=null;modalOut($('pwModal'),()=>{$('pwModal').hidden=true;$('pwIn').value='';dlgSync();f(v)})};
+function passAsk(d){
+  pwClose(null);
+  const x=$('pwIn'), er=$('pwErr'), go=$('pwGo'), no=t=>{er.textContent=t;er.hidden=false;fieldErr(x,er);x.focus({preventScroll:true})};
+  $('pwT').textContent=d?'Копия с паролем':'Пароль на копию';go.textContent=d?'Открыть':'Включить';x.value='';er.hidden=true;go.disabled=false;
+  $('pwNote').innerHTML=d?'Введите пароль, с которым её сохранили.':'Без пароля файл копии никто не прочитает.<b>Забудете пароль — копию не откроет никто, даже вы. Запишите его.</b>';
+  x.placeholder=d?'Пароль':'Не короче 8 знаков';
+  $('pwModal').hidden=false;dlgSync();x.focus({preventScroll:true});
+  x.oninput=()=>{er.hidden=true};
+  return new Promise(f=>{pwEnd=f;
+    $('pwForm').onsubmit=async e=>{e.preventDefault();if(go.disabled)return;const v=x.value.trim();
+      if(!v||!d&&v.length<8){no(d?'Введите пароль.':'Не короче 8 знаков.');return}
+      go.disabled=true;
+      try{const r=d?await Guard.unseal(d,v):await Guard.setPass(v);
+        if(pwEnd!==f)return;
+        if(d&&r===null)no('Пароль не подошёл. Проверьте буквы и раскладку.');else if(!r)no('Не сохранилось: память браузера заполнена.');else pwClose(r)}
+      catch(z){no('Не получилось. Попробуйте ещё раз.')}finally{go.disabled=false}}})}
+$('pwModal').querySelectorAll('[data-pwclose]').forEach(b=>b.onclick=()=>pwClose(null));
 $('swTrip').onclick=async()=>{const s=state.settings, on=!tripsOn(), t=tripNow();
   if(!on&&(tripOn()||t.got&&Math.abs(t.left)>=0.01)){toast(tripOn()?'Командировка идёт — выключить можно после «Закончилась» на «Итогах»':'В командировке есть деньги — сначала закройте её на «Итогах»');return}
   if(await saveSettings({showTrips:on})) toast(on?'Командировки включены':'Командировки выключены',()=>saveSettings({showTrips:s.showTrips}))};
@@ -7189,12 +7442,12 @@ $('bkModal').querySelectorAll('[data-bkclose]').forEach(b=>b.onclick=closeBk);
 $('wipeBtn').onclick=async()=>{
   const b=$('wipeBtn'), zw=zakOn()||!!state.settings.zakat;
   /* the button grows and «Сначала скачать копию» comes up under the finger: the second tap of a double tap is let go of (fresh) */
-  if(!b.dataset.armed){fresh();b.dataset.armed=Date.now();b.textContent=`Точно? Удалятся все записи, долги, остатки счетов${zw?', настройки и история закята':' и настройки'}${(x=>x.length?', а также '+x.join(' и '):'')([store?.updInfo?.().length?'копии перед обновлениями':'',store?.broken?.().length||store?.status==='broken'?'сохранённый текст повреждённых данных':''].filter(Boolean))}. Нажмите ещё раз`;say(b.textContent);$('wipeBk').hidden=false;$('wipeBk').scrollIntoView?.({block:'nearest'});wipeT=setTimeout(wipeReset,8000);return}
+  if(!b.dataset.armed){fresh();b.dataset.armed=Date.now();b.textContent=`Точно? Удалятся все записи, долги, остатки счетов${zw?', настройки и история закята':' и настройки'}${(x=>x.length?', а также '+[x.slice(0,-1).join(', '),x[x.length-1]].filter(Boolean).join(' и '):'')([Guard.on?'код на вход':'',Guard.pass?'пароль на копию':'',store?.updInfo?.().length?'копии перед обновлениями':'',store?.broken?.().length||store?.status==='broken'?'сохранённый текст повреждённых данных':''].filter(Boolean))}. Нажмите ещё раз`;say(b.textContent);$('wipeBk').hidden=false;$('wipeBk').scrollIntoView?.({block:'nearest'});wipeT=setTimeout(wipeReset,8000);return}
   /* a quick double tap is not a confirmation */
   if(Date.now()-b.dataset.armed<600) return;
   wipeReset();b.disabled=true;b.textContent='Очищаю…';
   const st=state.settings, keep={};
-  for(const k of Object.keys(st)) if(/^seed|^limitSet$|^limitDefault$|^brokerPctHist$|^show[A-Z]|^tripAllow$|^tripLeft$/.test(k)) keep[k]=st[k];
+  for(const k of Object.keys(st)) if(/^seed|^limitSet$|^limitDefault$|^brokerPctHist$|^brokerSkip$|^show[A-Z]|^tripAllow$|^tripLeft$/.test(k)) keep[k]=st[k];
   /* set up by the first run: the steps come again, as on a new phone (else the app's first owner's tiles would show) */
   const next=st.cats?.set?{budget:DEFAULT_LIMIT,limitSet:true,limitDefault:true}:{...keep,budget:st.budget===undefined?DEFAULT_LIMIT:st.budget,limitSet:true,...(st.budget===undefined?{limitDefault:true}:{}),brokerPct:st.brokerPct||10};
   /* «Откладывать %» stays off — its account, empty now, stays away with it */
@@ -7282,6 +7535,7 @@ function normBackup(d){
     set(c,'order',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([g])=>hasOwn(GH0,g)).map(([g,l])=>[g,list(l,w).filter(k=>typeof k==='string'&&ok(k))])));return c});
   set(st,'tripStart',v=>anc(v,'остатка командировочных'));set(st,'brokerOwed',v=>anc(v,'не отложенного на брокерский счёт'));
   set(st,'brokerPctHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.pct=N(h.pct,sw,'неверный процент на брокер');tm(h,['from'],sw);return h}));
+  set(st,'brokerSkip',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.off=list(h.off,sw).filter(k=>typeof k==='string'&&k!=='trip_left').map(cut);tm(h,['from'],sw);return h}));
   set(st,'zakat',v=>{const w='настроек закята', z={...obj(v,w)};
     if(z.metal!=null&&z.metal!=='silver'&&z.metal!=='gold') no(w,'неверный металл',z.metal);
     set(z,'price',p=>big(N(p,w,'неверная цена'),w,p));
@@ -7379,7 +7633,9 @@ $('restoreFile').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   restoreReset();
   let d;
-  try{d=normBackup(JSON.parse(await f.text()))}
+  try{d=JSON.parse(await f.text());await Guard.opened();
+    if(Guard.sealed(d)){if(!Guard.can){toast(NO_SAFE);return}if(!Guard.readable(d))throw d.enc.v>1?'она сделана более новой версией приложения — обновите приложение и загрузите её снова':'файл повреждён';d=await passAsk(d);if(d===null)return;d=JSON.parse(d)}
+    d=normBackup(d)}
   catch(x){toast(typeof x==='string'&&x!==NOT_BACKUP?`Копия не загружена: ${x}. Текущие данные не изменились.`:x instanceof SyntaxError?'Файл не читается: это не резервная копия «Моих расходов» или она повреждена. Текущие данные не изменились.':NOT_BACKUP,null,8000);return}
   const st=state.settings;
   /* his own limit and broker % are his too («Очистить всё» keeps them): lost only if the copy has others — null: none of his own.
@@ -7389,7 +7645,7 @@ $('restoreFile').onchange=async e=>{
     /* his accounts and categories are lost with them too — one with nothing set is none */
     filled=o=>o&&Object.values(o).some(v=>v&&(typeof v!=='object'||Object.keys(v).length))?o:null;
   /* nothing to lose (a fresh start, or saved data that didn't read): no question. «Командировка началась» is data — «Очистить всё» takes it away */
-  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>limHist(s).length?limHist(s):null)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))
+  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>s.brokerSkip?.length?s.brokerSkip:null)||own(s=>limHist(s).length?limHist(s):null)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))
     ||(st.budget!==undefined&&!st.limitDefault&&lim(st)!==lim(d.settings)))){applyRestore(d);return}
   /* picked from the banner: the question is asked in the window on «Деньги» — on a closed one it is neither seen nor answered */
   if($('bkModal').hidden){if(state.tab!=='money')setTab('money');$('bkModal').hidden=false;dlgSync()}
@@ -7433,7 +7689,7 @@ $('exportAll').onclick=()=>saveTable('','всё время','vse');
 renderChips();
 render();
 /* a reload onto a new version (the worker, below) comes back to the month, filters, «Итоги» view and place he was at — this tab only, read once */
-const VIEW_K='moi-rashody-view', viewKeep=()=>{try{sessionStorage.setItem(VIEW_K,JSON.stringify({tab:state.tab,y:state.y,m:state.m,sf:state.scopeFilter,af:state.accFilter,sv:state.statView,a:state.cmpA,b:state.cmpB,top:$('scroller').scrollTop}))}catch(e){}};
+const VIEW_K='moi-rashody-view', viewKeep=()=>{Guard.keep();try{sessionStorage.setItem(VIEW_K,JSON.stringify({tab:state.tab,y:state.y,m:state.m,sf:state.scopeFilter,af:state.accFilter,sv:state.statView,a:state.cmpA,b:state.cmpB,top:$('scroller').scrollTop}))}catch(e){}};
 let view0=null;try{view0=JSON.parse(sessionStorage.getItem(VIEW_K));sessionStorage.removeItem(VIEW_K)}catch(e){}
 if(view0?.tab!==state.tab) view0=null;
 else if(state.tab!=='ledger'&&Number.isInteger(view0.y)&&Number.isInteger(view0.m)&&view0.m>=0&&view0.m<12&&view0.y*12+view0.m<=now.getFullYear()*12+now.getMonth())
@@ -7552,6 +7808,7 @@ function firstRun(){
   go(0);
 }
 initStore();
+if(Guard.said) toast(Guard.said);
 if(frNeed()) firstRun();
 if(view0?.top>0) requestAnimationFrame(()=>{$('scroller').scrollTop=view0.top});
 </script>
@@ -7570,7 +7827,7 @@ if('serviceWorker' in navigator){
     ||[...document.querySelectorAll('input,textarea,select')].some(changed);
   /* the reload keeps the month, filters and place (viewKeep); a message with «Отменить» or «Показать» stays its time first — the record can still be undone */
   const go=()=>{try{viewKeep()}catch(e){}location.reload()};
-  navigator.serviceWorker.addEventListener('controllerchange',function upd(){if(!hadSW||reloaded)return;const t=$('toast');if(!t.hidden&&t.querySelector('button')){setTimeout(upd,500);return}
+  navigator.serviceWorker.addEventListener('controllerchange',function upd(){if(!hadSW||reloaded)return;if(Guard.typing){setTimeout(upd,500);return}const t=$('toast');if(!t.hidden&&t.querySelector('button')){setTimeout(upd,500);return}
     if(!busy()){reloaded=true;go();return}
     state.newVer=true;renderSys();toast('Есть новая версия',null,8000,['Обновить',go])});
   /* at once, not on «load»: the offline copy starts being saved right away */
