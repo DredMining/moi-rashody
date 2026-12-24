@@ -552,6 +552,10 @@ input.num::placeholder{font-family:var(--f-body)}
 .bar .val{font-size:var(--fs-sm)}
 .bar .val small{font-size:var(--fs-2xs);color:var(--muted);margin-left:5px}
 .bar .track{grid-column:1/-1;height:4px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
+.bar .bmax{grid-column:1/-1;font-size:var(--fs-xs);color:var(--muted)}
+.bar.long-label .bmax{grid-column:1;grid-row:4}
+.bar .bmax.over,.cmax.over b{color:var(--bad)}
+.cmax b{font-weight:500;color:var(--ink)}
 .bar .track i{display:block;height:100%;background:var(--c);border-radius:var(--r-pill)}
 /* room around the chips so the focus ring is never cut by the scrolling row */
 /* the row goes on past the screen's edge: it fades out there, so the cut chip reads as «more to the side»; the last chip scrolls clear of the fade */
@@ -1044,7 +1048,7 @@ input.num::placeholder{font-family:var(--f-body)}
 .icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;max-height:208px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
 .icgrid button{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--inset);font-size:22px;line-height:1;padding:0;color:var(--muted)}
 .icgrid button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
-#ceName{flex:none}
+#ceName,#ceMax{flex:none}
 /* the iPhone's edit mode: no text picked, no menu of the long press; they jiggle (rotate, so a move's transform stays free), «−» in a corner */
 /* the whole block, its gaps and the «Отдельно» over it too: a long press between two tiles picked words (owner, 04.12.2026) */
 .tiles[data-tg],.tiles[data-tg]+h3,.wlist{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -3980,6 +3984,15 @@ const recInLim=i=>inLim(catOf(i.cat).id,String(i.date).slice(0,7));
 /* its new place from this month on; back where it was — nothing is left written */
 function limPut(c,id,on){const k=nowKey(), old=(c.lim?.[id]||[]).filter(x=>x.from<k), was=old.length?!!old[old.length-1].on:LIM0(id);
   const l=on===was?old:[...old,{from:k,on:on?1:0}];c.lim={...c.lim};if(l.length)c.lim[id]=l;else delete c.lim[id];if(!Object.keys(c.lim).length)delete c.lim}
+/* a category's own limit for a month («Категории», owner, 25.12.2026): settings.cats.max {id:[{from:'2026-12',v}]} — from that month on, the months before keep theirs; v 0 — taken off.
+   It only shows what is left of it: the month's limit counts as it did. Counted in whole kopecks */
+const maxCan=c=>limCan(c)&&c.id!=='zakat', kp=n=>Math.round(+((+n||0)*100).toFixed(6));
+const maxAt=(id,k)=>{let v=0;const l=maxCan(CAT[id])&&state.settings.cats?.max?.[id];if(Array.isArray(l))for(const x of l)if(x&&x.from<=k)v=+x.v||0;return v};
+function maxPut(c,id,v){const k=nowKey(), old=(c.max?.[id]||[]).filter(x=>x.from<k), was=old.length?old[old.length-1].v:0;
+  const l=v===was?old:[...old,{from:k,v}];c.max={...c.max};if(l.length)c.max[id]=l;else delete c.max[id];if(!Object.keys(c.max).length)delete c.max}
+/* what is left of it after the month's spendings given (below zero — over it); null — no limit that month */
+const maxLeft=(id,k,list)=>{const m=maxAt(id,k);return m?(kp(m)-list.reduce((s,i)=>catOf(i.cat).id===id?s+kp(i.amount):s,0))/100:null};
+const maxTxt=v=>v<0?`сверх лимита ${money(-v)}`:`осталось ${money(v)}`;
 /* «≈ 800 ₽ в день до 31 октября»: what is left of the limit for each day of the month still to come, today included (whole rubles, down) */
 function perDay(left){
   const n=daysInMonth(), d=n-now.getDate()+1, v=Math.floor(left/d);
@@ -4312,6 +4325,7 @@ function catEdHtml(){
     <p class="accl">Название</p><input id="ceName" maxlength="24" autocomplete="off" placeholder="${esc(def)}" value="${esc(e.name??cur)}" aria-label="Название" aria-describedby="ceErr"><p>Пусто — вернётся «${esc(def)}».</p>
     ${c?`<p class="accl">Значок</p>${icGrid(e.ic??ICON[c.id])}`:''}
     ${limCan(c)?`<label class="evsw pswitch"><span>Входит в лимит</span><input type="checkbox" role="switch" id="ceLim"${e.lim??inLim(c.id,nowKey())?' checked':''}><i aria-hidden="true"></i></label><small class="evh" id="ceLimH" hidden>С ${NB(shortDate.format(new Date(now.getFullYear(),now.getMonth(),1)))} и дальше, прошлые месяцы не изменятся</small>`:''}
+    ${maxCan(c)?`<p class="accl">Свой лимит на месяц</p><input id="ceMax" class="num" inputmode="decimal" autocomplete="off" placeholder="Не задан" value="${esc(e.max??(maxAt(c.id,nowKey())?vIn(maxAt(c.id,nowKey())):''))}" aria-label="Свой лимит на месяц" aria-describedby="ceErr ceMaxH"><small class="evh" id="ceMaxH"></small>`:''}
     <p class="err" role="alert" id="ceErr" hidden></p>
     <div class="row"><button class="primary" type="submit">Сохранить</button><button class="linkbtn" type="button" data-accback>Отмена</button></div>
     <div class="accdz"><button type="button" class="linkbtn" id="ceReset">Вернуть как было</button>${canHide(c)?`<button type="button" class="linkbtn${catHidden(c.id)?'':' del'}" id="ceHide">${catHidden(c.id)?'Вернуть на плитки':'Удалить'}</button>`:''}</div>${canHide(c)?'<p>Удалённая плитка пропадает, её записи остаются и считаются.</p>':''}</form></div>`;
@@ -4320,6 +4334,13 @@ function bindCatEd(E){
   const f=$('ceForm');if(!f)return;
   $('ceName').oninput=e=>{E.name=e.target.value;$('ceErr').hidden=true};
   const L=$('ceLim');if(L){const say=()=>{$('ceLimH').hidden=L.checked===inLim(E.cat,nowKey())};L.onchange=()=>{E.lim=L.checked;say()};say()}
+  /* under the limit's field: what is left this month; while another sum is typed — from when it counts */
+  const M=$('ceMax');if(M){const v0=maxAt(E.cat,nowKey()), own=inMonth(now.getFullYear(),now.getMonth()).filter(i=>typeOf(i)==='out'&&!isTrip(i));
+    const say=()=>{const s=M.value.trim(), v=s?parseNum(s):0;$('ceMaxH').textContent=v!==v0?`С ${NB(shortDate.format(new Date(now.getFullYear(),now.getMonth(),1)))} и дальше, прошлые месяцы не изменятся`:v0?`В этом месяце ${maxTxt(maxLeft(E.cat,nowKey(),own))}`:'Можно не заполнять'};
+    /* on a narrow phone the keys leave a low window: it scrolls to the field with the line under it, once it has come to its place */
+    M.addEventListener('focus',()=>setTimeout(()=>{if(document.activeElement!==M)return;const r=f.getBoundingClientRect(), t=M.getBoundingClientRect().top, b=$('ceMaxH').getBoundingClientRect().bottom;
+      if(t<r.top+12||b>r.bottom-8)f.scrollBy({top:(t+b-r.top-r.bottom)/2,behavior:'smooth'})},300));
+    selIn(M);M.oninput=()=>{E.max=M.value;$('ceErr').hidden=true;M.setAttribute('aria-invalid',false);say()};say()}
   icBind(f,E);
   /* a new tile: a name it doesn't share with another; goes to the end of its group */
   if(E.newg){f.onsubmit=async e=>{e.preventDefault();fresh();const nm=accName($('ceName').value), say=t=>{const r=$('ceErr');r.textContent=t;r.hidden=false;$('ceName').focus({preventScroll:true})};
@@ -4334,11 +4355,16 @@ function bindCatEd(E){
     const nm=reset?'':accName($('ceName').value), prev=state.settings.cats;
     /* two tiles with one name can't be told apart in «Итоги» and the edit form (as with accounts); the app's own two «Другое» stay */
     if(E.cat&&nm&&nm!==def&&CATS.some(x=>x.id!==id&&x.name.toLowerCase()===nm.toLowerCase())){const r=$('ceErr');r.textContent='Категория с таким названием уже есть.';r.hidden=false;$('ceName').focus({preventScroll:true});return}
+    /* the category's own limit: empty or 0 — none */
+    const m0=maxCan(CAT[id])?maxAt(id,nowKey()):0;let m=m0;
+    if($('ceMax')){const s=reset?'':$('ceMax').value.trim();m=s?parseNum(s):0;
+      if(isNaN(m)||m>MAX_ENTRY&&m!==m0){const r=$('ceErr');r.textContent=isNaN(m)?NUM_ERR+'.':BIG_ERR();r.hidden=false;fieldErr($('ceMax'),r);$('ceMax').focus({preventScroll:true});return}
+      if(m!==m0)maxPut(c,id,m)}
     c[k]={...c[k]};if(nm&&nm!==def)c[k][id]=nm;else delete c[k][id];
     if(E.cat){const ic=reset?ICON0[id]:E.ic??ICON[id];c.icons={...c.icons};if(ic!==ICON0[id])c.icons[id]=ic;else delete c.icons[id]}
     const was=limCan(CAT[id])&&inLim(id,nowKey()), on=limCan(CAT[id])&&(reset?LIM0(id):E.lim??was);if(on!==was)limPut(c,id,on);
     state.accEd=null;
-    if(await saveSettings({cats:c},true)) toast(reset?`«${def}» — как было`:on!==was?`«${nm||def}» ${on?'теперь входит в лимит':'больше не входит в лимит'}`:`«${nm||def}» сохранено`,()=>saveSettings({cats:prev}));
+    if(await saveSettings({cats:c},true)) toast(reset?`«${def}» — как было`:on!==was?`«${nm||def}» ${on?'теперь входит в лимит':'больше не входит в лимит'}`:m!==m0?`«${nm||def}»: ${m?`лимит ${money(m)} в месяц`:'свой лимит убран'}`:`«${nm||def}» сохранено`,()=>saveSettings({cats:prev}));
     else{state.accEd=E;render();const r=$('ceErr');if(r){r.textContent=saveErr(saveSettings.err);r.hidden=false}}};
   f.onsubmit=e=>{e.preventDefault();save(false)};
   $('ceReset').onclick=()=>save(true);
@@ -5101,7 +5127,7 @@ function pctOf(list,total){
 }
 /* a category's share: a sum too small for a whole percent is «<1», not 0 */
 const pctTxt=(p,v)=>p||!(v>0)?String(p||0):'<1';
-function barsHtml(list,total,pm){
+function barsHtml(list,total,pm,mk){
   const by={};list.forEach(i=>{const id=catOf(i.cat).id;by[id]=(by[id]||0)+(+i.amount||0)});
   /* a category at 0 ₽ (a trip result that came to exactly 0) has no bar */
   const rows=Object.entries(by).filter(r=>r[1]>=0.005).sort((a,b)=>b[1]-a[1]);
@@ -5109,7 +5135,7 @@ function barsHtml(list,total,pm){
   return {n:rows.length,html:rows.map(([c,v])=>`<button type="button" class="bar${String(CAT[c].name).split(/\s+/).some(w=>w.length>11)?' long-label':''}" data-cat="${c}" style="--c:${cvar(c)}" aria-haspopup="dialog">
     <span class="name"><span class="dot"></span><span>${esc(CAT[c].name)}</span></span>
     <span class="val num">${money(v)}<small>${esc(pctTxt(pm[c],v))} %</small></span>
-    <span class="track"><i style="width:${Math.min(100,v/total*100)}%"></i></span></button>`).join('')};
+    <span class="track"><i style="width:${Math.min(100,v/total*100)}%"></i></span>${(l=>l===null?'':`<span class="bmax${l<0?' over':''}">${maxTxt(l)}</span>`)(mk?maxLeft(c,mk,list):null)}</button>`).join('')};
 }
 /* the bars of a month. Повседневные and Отдельно are parts of one month's spending: their percents add up to 100 together */
 const bdSets=(out,inc,tripOut)=>{const spent=sum(out)||1, po=pctOf(out,sum(out));
@@ -5117,7 +5143,7 @@ const bdSets=(out,inc,tripOut)=>{const spent=sum(out)||1, po=pctOf(out,sum(out))
 function renderBreakdown(out,inc,tripOut){
   const cs=state.catSheet, open=cs&&!$('sheet').hidden, same=open&&cs.y===state.y&&cs.m===state.m;
   let anyOut=false,anyIn=false;
-  bdSets(out,inc,tripOut).forEach(([k,list,tot,pm0])=>{const pm=pm0||pctOf(list,tot), r=barsHtml(list,tot,pm);$('bars'+k).innerHTML=r.html;$('bd'+k).hidden=!r.n;if(k==='In')anyIn=!!r.n;else if(k!=='Trip')anyOut=anyOut||!!r.n;
+  bdSets(out,inc,tripOut).forEach(([k,list,tot,pm0])=>{const pm=pm0||pctOf(list,tot), r=barsHtml(list,tot,pm,k==='Daily'||k==='Sep'?monthKey():'');$('bars'+k).innerHTML=r.html;$('bd'+k).hidden=!r.n;if(k==='In')anyIn=!!r.n;else if(k!=='Trip')anyOut=anyOut||!!r.n;
     /* a bar opens its records of this month in a window over Итоги (an open one follows a change made in another copy of the app) */
     $('bars'+k).querySelectorAll('.bar').forEach(b=>b.onclick=()=>catSheet(b.dataset.cat,k,list,pm));
     if(same&&cs.k===k) catFill(cs.c,k,list,pm)});
@@ -5140,8 +5166,9 @@ function catFill(c,k,list,pm){
   $('sheetTitle').textContent=(CAT[c]?.name||'Другое')+(k==='Trip'?' · командировка':'');
   $('sheetSub').textContent=`${k==='Trip'?tripShown().label:monthLbl(state.catSheet?.y,state.catSheet?.m)} · ${money(tot)} · ${pctTxt(pm[c],tot)} %`;
   const sb=$('sheetBody');
-  sb.innerHTML=recs.length?`${n?`<p class="ccount">${n} ${plural(n,'запись','записи','записей')} · нажмите на запись, чтобы изменить</p>`:''}<div class="clist crecs">${recs.map(i=>i.tripOver?tripOverRow(i):itemRow(i,true,null,true)).join('')}</div>`
-    :'<div class="empty"><p>Записей в этой категории больше нет.</p></div>';
+  const mk=k==='Daily'||k==='Sep'?monthKey(state.catSheet?.y,state.catSheet?.m):'', ml=mk?maxLeft(c,mk,recs):null;
+  sb.innerHTML=(ml===null?'':`<p class="ccount cmax${ml<0?' over':''}">Лимит ${money(maxAt(c,mk))} · <b>${maxTxt(ml)}</b></p>`)+(recs.length?`${n?`<p class="ccount">${n} ${plural(n,'запись','записи','записей')} · нажмите на запись, чтобы изменить</p>`:''}<div class="clist crecs">${recs.map(i=>i.tripOver?tripOverRow(i):itemRow(i,true,null,true)).join('')}</div>`
+    :'<div class="empty"><p>Записей в этой категории больше нет.</p></div>');
   bindEdits(sb);armDeletes(sb,delItem,'Запись удалена',delAsk);
 }
 function catSheet(c,k,list,pm){
@@ -7271,6 +7298,7 @@ function normBackup(d){
     set(c,'icons',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>ok(k)&&ICONS.includes(x))));
     set(c,'hidden',h=>list(h,w).filter(k=>typeof k==='string'&&ok(k)&&(mine.has(k)||canHide(CAT[k]))));
     set(c,'lim',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,l])=>ok(k)&&Array.isArray(l)).map(([k,l])=>[k,l.filter(x=>x&&MON_RE.test(x.from)).sort((x,y)=>x.from<y.from?-1:1).map(x=>({from:x.from,on:x.on?1:0}))]).filter(([,l])=>l.length)));
+    set(c,'max',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,l])=>ok(k)&&Array.isArray(l)).map(([k,l])=>[k,l.filter(x=>x&&MON_RE.test(x.from)&&Number.isFinite(x.v)&&x.v>=0&&x.v<=1e13).sort((x,y)=>x.from<y.from?-1:1).map(x=>({from:x.from,v:r2(x.v)}))]).filter(([,l])=>l.length)));
     set(c,'order',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([g])=>hasOwn(GH0,g)).map(([g,l])=>[g,list(l,w).filter(k=>typeof k==='string'&&ok(k))])));return c});
   set(st,'tripStart',v=>anc(v,'остатка командировочных'));set(st,'brokerOwed',v=>anc(v,'не отложенного на брокерский счёт'));
   set(st,'brokerPctHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.pct=N(h.pct,sw,'неверный процент на брокер');tm(h,['from'],sw);return h}));
