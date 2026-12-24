@@ -2,7 +2,7 @@
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получено» командировочные — 2,
 // выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3,
-// срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 7, каждый на своём наборе записей;
+// срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 8, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -287,6 +287,44 @@ const SECTGOT = `const r=window.__r||{}, s=state.settings, v=id=>$(id)._full??$(
     bhid:accHidden('broker'),btiles:[...tilesOf('sep'),...tilesOf('in')].map(c=>c.id).filter(x=>x==='broker'||x==='dividends'),ztile:tilesOf('sep').some(c=>c.id==='zakat'),
     money:num(v('moneyTotal')),out:num(v('allOut')),xto:(()=>{const d=document.createElement('div');d.innerHTML=xferForm();return d.querySelector('#xTo').value})()}`;
 
+// Чей остаток командировки (24.12.2026): новый человек (cats.set — прошёл первый запуск) отвечает «Оставить себе» или «Вернуть работодателю»,
+// у прежнего владельца всё как было; его 28 500 новому не подставляются. На Т-Банке 10 000 до командировки. [что проверяем, набор, что ждём, что нажать]
+const LSET = (x, items) => ({ items: items || [tp('2026-11-01', 't_allow', 28500, 'in'), tp('2026-11-03', 't_flat', 13000), tp('2026-11-05', 't_grocery', 4321.5)], debts: [],
+  settings: { ...TS([], []).settings, brokerPct: 10, wallets: { tbank: { amount: 10000, at: at('2026-11-01', 8) } }, ...x } });
+const NEWP = { cats: { set: 1 } }, QEND = `setTab('stats');state.statView='trip';render();$('tEnd').click();await w(700);r.ask=$('sheet').hidden?'':nb($('sheetTitle').textContent);`,
+  QOWN = `document.querySelector('[data-left="own"]').click();await w(700);`, QACC = `document.querySelector('#sheetBody [data-acc="tbank"]').click();$('accGo').click();await w(700);`,
+  QBACK = `document.querySelector('[data-left="back"]').click();await w(400);` + QACC, QUNDO = `$('toast').querySelector('[data-u]').click();await w(600);`,
+  QEDIT = v => `closeSheet();await w(300);setTab('history');state.editItem=state.items.find(i=>i.cat==='t_back').id;render();await w(400);{const f=$('itemEditHost').querySelector('form[data-edit]');f.elements.amount.value='${v}';f.requestSubmit()}await w(700);`;
+const LEFTS = [
+  // 10 000 + 28 500 − 17 321,50 − 11 178,50 = 10 000: на счёте осталось своё
+  ['новый человек вернул 11 178,50 с Т-Банка: не доход, не трата, 10 % нет, на счёте 10 000', LSET(NEWP),
+    { ask: 'Осталось 11 178,50 ₽', recs: [['t_back', 11178.5, 'tbank'], ['trip_left', 0, '']], income: 0, spent: 0, inLimit: 0, owed: 0, tbank: 10000, mode: 'back', on: false,
+      lines: [['Выдано', 28500], ['Потрачено', 17321.5], ['Квартира', 13000], ['Продукты', 4321.5], ['Остаток — возвращён работодателю', 11178.5]] }, QEND + QBACK],
+  ['… и «Отменить»: командировка снова идёт, деньги на счёте, ответ забыт', LSET(NEWP),
+    { recs: [], income: 0, owed: 0, tbank: 21178.5, left: 11178.5, mode: null, on: true, lines: null }, QEND + QBACK + QUNDO],
+  ['новый человек оставил себе: доход 11 178,50, 10 % — 1 117,85, деньги на счёте', LSET(NEWP),
+    { recs: [['trip_left', 11178.5, '']], income: 11178.5, owed: 1117.85, tbank: 21178.5, mode: 'own', on: false }, QEND + QOWN],
+  ['ответ «Вернуть» уже есть: сразу счёт', LSET({ ...NEWP, tripLeft: 'back' }), { ask: 'Откуда вернули?', recs: [['t_back', 11178.5, 'tbank'], ['trip_left', 0, '']], income: 0, tbank: 10000, mode: 'back' }, QEND + QACC],
+  // 11 178,50 − 11 000 = 178,50 — остаток, 10 % с него 17,85
+  ['возврат поправлен на 11 000: 178,50 — доход, 10 % — 17,85', LSET(NEWP),
+    { recs: [['t_back', 11000, 'tbank'], ['trip_left', 178.5, '']], income: 178.5, owed: 17.85, tbank: 10178.5 }, QEND + QBACK + QEDIT('11000')],
+  ['возврат удалён: 11 178,50 — доход, на счёте снова 21 178,50', LSET(NEWP),
+    { recs: [['trip_left', 11178.5, '']], income: 11178.5, owed: 1117.85, tbank: 21178.5 }, QEND + QBACK + `closeSheet();await delItem(state.items.find(i=>i.cat==='t_back').id);await w(300);`],
+  ['перерасход 1 500 при «Вернуть»: возвращать нечего, как раньше — ваш расход', LSET({ ...NEWP, tripLeft: 'back' }, [tp('2026-11-01', 't_allow', 28500, 'in'), tp('2026-11-03', 't_flat', 30000)]),
+    { ask: '', recs: [['trip_extra', 1500, '']], inLimit: 1500, tbank: 8500 }, QEND + `$('tEnd').click();await w(700);`],
+  ['прежний владелец (нет метки первого запуска): вопроса нет, остаток — доход, 10 % — 1 117,85', LSET({}),
+    { ask: '', recs: [['trip_left', 11178.5, '']], income: 11178.5, owed: 1117.85, tbank: 21178.5, mode: null, sum: '28500' }, QEND + `$('tEnd').click();await w(700);`],
+  ['новый человек: 28 500 не подставляются, поле пустое', LSET(NEWP, []), { a: '', sum: '' }, `state.editing='allow';render();await w(200);r.a=$('aInput').value;`],
+  ['новый человек вписал 35 000 в настройках: «+ Получено» подставляет 35000', LSET(NEWP, []), { a: '35000', sum: '35000' }, ALLOW('35 000') + `closeBk();await w(300);` + OPENA],
+  ['«Очистить всё» у прежнего владельца оставляет выбор «Вернуть»', LSET({ tripLeft: 'back' }, []), { mode: 'back', recs: [] }, BK + `$('wipeBtn').click();await w(700);$('wipeBtn').click();await w(900);`],
+  ['копия с возвратом загружается: возврат, итог и отчёт на месте', LSET(NEWP), { copy: [1, 'back', 11178.5] },
+    QEND + QBACK + `{const d=normBackup(JSON.parse(JSON.stringify({app:'moi-rashody',version:1,items:state.items,debts:state.debts,settings:state.settings})));r.copy=[d.items.filter(i=>i.cat==='t_back').length,d.settings.tripLeft,d.settings.tripReports[0].back]}`]
+];
+const LEFTACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), nb=s=>String(s).replace(/[\u00a0\u202f]/g,' '), r=window.__r={};${a}return 1`;
+const LEFTGOT = `const num=s=>+String(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), v=id=>$(id)._full??$(id).textContent, p=repList().pop();
+  return {...(window.__r||{}),recs:state.items.filter(i=>['t_back','trip_left','trip_extra'].includes(i.cat)).map(i=>[i.cat,i.amount,i.acc]).sort(),income:num(v('incomeTotal')),spent:num(v('allOut')),inLimit:num(v('limitSpent')),
+    owed:brokerOwed(),tbank:walletValue('tbank'),left:tripBalance(),mode:state.settings.tripLeft??null,on:!!tripOn(),sum:$('taInput').value,lines:p?repLines(p).map(x=>x.slice(0,2)):null}`;
+
 // Первый запуск (23.12.2026): шаги видит только тот, у кого ничего нет и лимит — по умолчанию. [что проверяем, набор, что ждём, что нажать или null]
 const FSET = (q, v) => `{const e=document.querySelector('#fr ${q}');e.value='${v}';e.dispatchEvent(new Event('input',{bubbles:true}))}`, FTAP = q => `document.querySelector('#fr ${q}').click();await w(80);`, FNEXT = FTAP('.submit');
 const FIRST = [
@@ -389,6 +427,9 @@ const YEARS = [
   ['год без записей между двумя годами с записями', YS([inc('2024-03-05', 'salary', 500, 'sber'), out('2026-11-05', 'taxi', 100, 'sber')]),
     { line: 'Весь 2025 год ›', y: '2025', sums: [], months: '', text: 'За 2025 год записей нет.', prev: true, next: true, tm: 'За ноябрь 2025 записей нет', ty: 'За 2025 год записей нет', ta: ['moi-rashody-vse.csv', 2] }, `state.y=2025;render();` + YTABLES],
   ['записей нет совсем: строки «Весь год» нет, таблицы пустыми не сохраняются', YS([]), { line: '', tm: 'За ноябрь 2026 записей нет', ty: 'За 2026 год записей нет', ta: 'Записей пока нет' }, YTABLES],
+  // выдано 28 500, потрачено 13 000, 11 178,50 возвращены работодателю — ни доход, ни трата; своё: +1 000 в октябре, −200 в ноябре
+  ['возврат остатка командировки работодателю в году не считается', YS([inc('2026-10-05', 'salary', 1000, 'sber'), out('2026-11-04', 'taxi', 200, 'sber'), inc('2026-11-01', 't_allow', 28500, 'tbank', trip), out('2026-11-03', 't_flat', 13000, 'tbank', trip), out('2026-11-05', 't_back', 11178.5, 'tbank', trip)]),
+    { sums: [1000, 200, 800], top: 'Такси 200', months: '10: 1000, 11: -200', add: 800, tm: ['moi-rashody-2026-11.csv', 4], ty: ['moi-rashody-2026.csv', 5], ta: ['moi-rashody-vse.csv', 5] }, YTABLES],
   // 100 − 250 = −150: месяц и год в минусе
   ['год в минусе', YS([inc('2026-02-05', 'salary', 100, 'sber'), out('2026-02-06', 'taxi', 250, 'sber')]), { sums: [100, 250, -150], months: '2: -150', add: -150 }],
   // 12 000 записей по 0,07 ₽, по 1 000 в месяц: 70 ₽ в месяц, 840 ₽ за год
@@ -469,6 +510,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Отчёт командировки', TRIPS.map(c => [...c, 'end']), TGOT, () => END);
   await block('Оплата и «Пересчитать» закята', ZPAY, ZPGOT, ZPACT);
   await block('Командировочные «+ Получено»', GETS, GGOT, GACT);
+  await block('Чей остаток командировки', LEFTS, LEFTGOT, LEFTACT);
   await block('Настройки счетов', SETS, SETGOT, SETACT);
   await block('Разделы и сумма командировочных', SECTS, SECTGOT, SECTACT);
   await block('Первый запуск', FIRST, FIRSTGOT, SECTACT);
@@ -494,10 +536,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + DUES.length + YEARS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + DUES.length + YEARS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, срока возврата долга: ${DUES.length}, года и таблиц: ${YEARS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, срока возврата долга: ${DUES.length}, года и таблиц: ${YEARS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {

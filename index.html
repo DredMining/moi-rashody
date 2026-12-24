@@ -384,6 +384,8 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
 /* the rows across the card never widen its columns: the question of «Закончилась» wraps inside the card, not past the screen (owner, 18.11.2026) */
 #tripStat:has(#tEnd)>.trows,#tripStat:has(#tEnd)>.tacts{contain:inline-size}
 #tripStat .trows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:8px;min-height:58px;padding-top:2px;align-items:center;border-top:1px solid var(--line)}
+/* a trip with some of its money given back and some left: a third sum in that row */
+#tripStat .trows.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 #tripStat .tr2{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;text-align:center;gap:0;min-height:0;font-size:14px}
 #tripStat .tr2>span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
 #tripStat .tr2>b{font-size:14px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -912,6 +914,16 @@ input.num::placeholder{font-family:var(--f-body)}
 .bkset{display:flex;flex-direction:column}
 #taForm label{font-weight:500}
 #taForm input{flex:1 1 0;width:auto;min-width:0}
+/* «Остаток»: whose the trip money left is — under the trip sum */
+.tlrow{display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2);font-weight:500}
+.tlrow[hidden]{display:none}
+.tlrow .seg{flex:1 1 0;min-width:0}
+/* the end of a trip with money left: whose it is (a new person is asked once) */
+.tleft{display:flex;flex-direction:column;gap:var(--sp-2)}
+.tleft button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:60px;padding:10px 14px;border:1px solid var(--field-line);border-radius:var(--r-md);background:var(--inset);color:var(--ink);font:inherit;text-align:left}
+.tleft button b{font-size:var(--fs-md);font-weight:600}
+.tleft button span,.tlnote{font-size:var(--fs-sm);color:var(--muted)}
+.tlnote{margin:0}
 .bkpanel .pswitch[aria-checked="true"] i{background:var(--accent-btn);border-color:var(--accent-btn)}
 /* under the accounts: «Данные и копия · 9 окт» on the left (the date in yellow when the copy is over a week old), the transfer on the right */
 #wallets .whead{padding-bottom:5px}
@@ -2156,6 +2168,7 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
           <button type="button" class="pswitch" id="swZakat" role="switch" aria-checked="true"><span>Закят</span><i aria-hidden="true"></i></button>
           <button type="button" class="pswitch" id="swTrip" role="switch" aria-checked="true"><span>Командировки</span><i aria-hidden="true"></i></button>
           <form class="inline-edit" id="taForm" novalidate><label for="taInput">Сумма</label><input id="taInput" class="num" inputmode="decimal" aria-label="Сумма командировочных"><button class="ghost" type="submit">Сохранить</button><p class="err" role="alert" id="taErr" hidden></p></form>
+          <div class="tlrow" id="tlRow"><span id="tlT">Остаток</span><div class="seg" role="group" aria-labelledby="tlT"><button type="button" data-tl="own" aria-pressed="false">Мне</button><button type="button" data-tl="back" aria-pressed="false">Вернуть</button></div></div>
         </div>
         <h3>Данные</h3>
         <p class="storenote" id="storeNote">Загрузка…</p>
@@ -2396,12 +2409,14 @@ const CATS=[
   {id:'t_fuel',name:'Бензин',g:'trip',c:'p9',kw:['бензин','заправка','азс','топливо']},
   {id:'t_other',name:'Другое',g:'trip',c:'p8',kw:[],custom:true},
   {id:'t_allow',name:'Командировочные',g:'tripin',c:'p1',kw:['командировочные','кмнд']},
+  /* written by «Закончилась» when what is left goes back to the employer: off an account, out of the trip money — nobody's income or spending */
+  {id:'t_back',name:'Возврат остатка',g:'tripin',c:'p6',kw:[],auto:true},
   {id:'other',name:'Другое',g:'daily',c:'p8',kw:[],custom:true}
 ];
 /* fastfood: the tile gave way to «Развлечение» (owner's choice, 31.10.2026) — its old records are eating out */
 const LEGACY={ai:'subs',food:'grocery',cafe:'lunch',transport:'taxi',fun:'other',shop:'other',study:'other',gifts:'other',home:'other',clothes:'other',fastfood:'lunch'};
 const ICON={bus:'🚌',taxi:'🚕',fuel:'⛽',lunch:'🍽️',clothing:'👕',leisure:'🎉',fine:'🚨',snack:'🥤',wb:'🛍️',grocery:'🛒',health:'💊',subs:'📱',family:'👨‍👩‍👦',broker:'📈',invest:'🪙',sadaqa:'🤲',zakat:'🌙',
-  salary:'💼',stipend:'🎓',side:'🛠️',bonus:'🎁',dividends:'📊',interest:'💰',gift:'💝',trip_left:'🧳',trip_extra:'🧳',in_other:'➕',t_taxi:'🚕',t_grocery:'🛒',t_flat:'🏠',t_fuel:'⛽',t_other:'➕',t_allow:'✈️',other:'➕'};
+  salary:'💼',stipend:'🎓',side:'🛠️',bonus:'🎁',dividends:'📊',interest:'💰',gift:'💝',trip_left:'🧳',trip_extra:'🧳',in_other:'➕',t_taxi:'🚕',t_grocery:'🛒',t_flat:'🏠',t_fuel:'⛽',t_other:'➕',t_allow:'✈️',t_back:'🧳',other:'➕'};
 const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
 /* names and icons of his own («Деньги» → «Категории», settings.cats, owner, 03.12.2026): names {id}, icons {id}, groups — the headings
    {daily, sep, in, trip}. The records keep the category's id, so old records show the new name; the words typed in «Учёт» stay as they were */
@@ -2601,8 +2616,17 @@ const sum=a=>a.reduce((s,i)=>s+(+i.amount||0),0);
 const isoToDate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
 /* a day written as the app writes it (YYYY-MM-DD) that is a real calendar day */
 const isoOk=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(isoToDate(s))===s;
-/* the sum «+ Получено» puts in: his own from «Настройки и копия»; none or a broken one — 28 500 */
-const TRIP_ALLOWANCE=28500, tripAllow=()=>{const v=+state.settings.tripAllow;return v>0&&v<=MAX_ENTRY?v:TRIP_ALLOWANCE};
+/* set up by the steps of the first run (they leave cats.set): a new person. The app's first owner never went through them, his data and his
+   old copies have no such mark — that is how the two are told apart when a setting was never typed */
+const newSet=()=>!!state.settings.cats?.set;
+/* the sum «+ Получено» puts in: his own from «Настройки и копия»; none or a broken one — 28 500, the first owner's; for a new person 0:
+   the field stays empty (tripAllowIn), the sum is theirs to type */
+const TRIP_ALLOWANCE=28500, tripAllow=()=>{const v=+state.settings.tripAllow;return v>0&&v<=MAX_ENTRY?v:newSet()?0:TRIP_ALLOWANCE}, tripAllowIn=()=>{const v=tripAllow();return v?vIn(v):''};
+/* whose the trip money left is (settings.tripLeft): 'own' — his income, as ever; 'back' — given back to the employer; '' — a new person
+   who hasn't said yet: «Закончилась» asks */
+const tripLeftTo=()=>{const v=state.settings.tripLeft;return v==='own'||v==='back'?v:newSet()?'':'own'};
+/* the money given back: a trip record, but not what was spent on the trip */
+const isBack=i=>catOf(i.cat).id==='t_back';
 
 let now=new Date();
 const state={find:null,findN:100,retAcc:{},editItem:null,recon:null,xfer:{from:'tbank',to:'broker'},items:[],debts:[],settings:{},y:now.getFullYear(),m:now.getMonth(),
@@ -3359,8 +3383,9 @@ function tripPre(){
    a balance typed since keeps it so — trip money came before it, or it was typed with an overspend recorded («Добавлено…», tripSync) */
 function tripNow(){
   const st=state.settings.tripStart, b0=+st?.amount||0, after=tripAfter();
-  const avail=r2(Math.max(0,b0)+sum(after.filter(i=>typeOf(i)==='in'))), spent=r2(Math.max(0,-b0)+sum(after.filter(i=>typeOf(i)==='out')));
-  return {avail,spent,left:r2(avail-spent),got:avail>0||b0<0||!!st&&!tripAnc(st,+state.settings.tripEnd||0).reset&&(state.items.some(x=>tripSync(x)&&+x.created===+st.at)||tripPre().some(i=>typeOf(i)==='in'))};
+  /* back: given back already (a trip opened again after its rest went to the employer) — gone, but not spent */
+  const avail=r2(Math.max(0,b0)+sum(after.filter(i=>typeOf(i)==='in'))), spent=r2(Math.max(0,-b0)+sum(after.filter(i=>typeOf(i)==='out'&&!isBack(i)))), back=r2(sum(after.filter(isBack)));
+  return {avail,spent,back,left:r2(avail-spent-back),got:avail>0||b0<0||!!st&&!tripAnc(st,+state.settings.tripEnd||0).reset&&(state.items.some(x=>tripSync(x)&&+x.created===+st.at)||tripPre().some(i=>typeOf(i)==='in'))};
 }
 /* the overspend of the trip going on, by the month of the spending it came of (owner's choice, 24.10.2026): the trip money covers its
    spending from the earliest day on, what it didn't cover is the latest spending — its month's limit holds it, midnight of the 1st doesn't
@@ -3414,6 +3439,8 @@ function repClean(r){
   const o={...r,at:n(r.at),allow:n(r.allow),start:n(r.start),over:n(r.over),left:n(r.left),
     cats:r.cats.filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&Number.isFinite(+c[1])).map(c=>[c[0],r2(+c[1])])}, p=r.partner;
   delete o.partner;if(!day(o.begun))delete o.begun;
+  /* back: what was given back to the employer — a sum, or not there */
+  if(n(r.back)>=0.005)o.back=n(r.back);else delete o.back;
   /* hand: what he changed the result by himself in «Записи» (repHand) — a number, or not there */
   if(Math.abs(n(r.hand))>=0.005)o.hand=n(r.hand);else delete o.hand;
   if(p&&typeof p==='object'&&!Array.isArray(p)) o.partner={ids:Array.isArray(p.ids)?p.ids.filter(i=>typeof i==='string'):[],
@@ -3438,14 +3465,14 @@ function repPre(){
   return all.filter(i=>(i.created||0)>cut);
 }
 function tripReport(at,left){
-  const st=state.settings.tripStart, pre=repPre(), first=pre.length&&!+state.settings.tripEnd, b0=pre.some(i=>typeOf(i)==='in')?0:+st?.amount||0, after=[...pre,...tripAfter()], outs=after.filter(i=>typeOf(i)==='out'), by={}, tb=tripOn(), bd=tb?anchorDay({at:tb}):'';
+  const st=state.settings.tripStart, pre=repPre(), first=pre.length&&!+state.settings.tripEnd, b0=pre.some(i=>typeOf(i)==='in')?0:+st?.amount||0, after=[...pre,...tripAfter()], outs=after.filter(i=>typeOf(i)==='out'&&!isBack(i)), bk=r2(sum(after.filter(isBack))), by={}, tb=tripOn(), bd=tb?anchorDay({at:tb}):'';
   for(const i of outs){const c=catOf(i.cat).id;by[c]=r2((by[c]||0)+(+i.amount||0))}
   /* from the day it began («Командировка началась» — kept as begun), else from the first record of this trip (or the trip money typed for it); to today */
   const ds=after.map(i=>i.date).filter(s=>typeof s==='string'&&s<=iso(now));if(b0>0&&st.at) ds.push(anchorDay(st));
   /* the partner's part of what he paid for both («Заплатил и за напарника»): the loans saved with this trip's records */
   const cs=new Set(outs.map(i=>i.created||0)), pd=state.debts.filter(d=>d.trip&&!d.mine&&cs.has(+d.created||0));
   return {at,from:bd||ds.sort()[0]||iso(now),to:iso(now),...(bd?{begun:bd}:{}),...(first?{pre:1}:{}),allow:r2(sum(after.filter(i=>typeOf(i)==='in'))),start:r2(Math.max(0,b0)),over:r2(Math.max(0,-b0)),
-    cats:Object.entries(by).sort((a,b)=>b[1]-a[1]||byRank(a[0],b[0])),left:r2(left),
+    cats:Object.entries(by).sort((a,b)=>b[1]-a[1]||byRank(a[0],b[0])),left:r2(left),...(bk?{back:bk}:{}),
     ...(pd.length?{partner:{ids:pd.map(d=>d.id),names:[...new Set(pd.map(d=>d.name.trim()))],amount:r2(sum(pd)),ret:r2(pd.reduce((s,d)=>s+(+d.returned||0),0)),left:r2(pd.reduce((s,d)=>s+debtLeft(d),0))}}:{})};
 }
 /* a record of an ended trip saved, changed or deleted after it ended (its result x moves): that trip's report follows in the same write —
@@ -3454,7 +3481,8 @@ function repFix(o,x,a,b,dl,dd){
   const rs=o.settings().tripReports, k=Array.isArray(rs)?rs.findIndex(r=>repClean(r)&&Math.abs((+r.at||0)-(x.created||0))<=5000):-1;if(k<0) return;
   const r=repClean(rs[k]), tv=i=>i?tripVal(i):0;
   const mv=(i,s)=>{if(!i||!isTrip(i))return;const v=s*(+i.amount||0);
-    if(typeOf(i)==='in')r.allow=r2((+r.allow||0)+v);else if(typeOf(i)==='out'){const c=catOf(i.cat).id, e=r.cats.find(z=>z[0]===c);if(e)e[1]=r2(e[1]+v);else r.cats.push([c,r2(v)])}};
+    if(isBack(i)){r.back=r2((+r.back||0)+v);if(r.back<0.005)delete r.back}
+    else if(typeOf(i)==='in')r.allow=r2((+r.allow||0)+v);else if(typeOf(i)==='out'){const c=catOf(i.cat).id, e=r.cats.find(z=>z[0]===c);if(e)e[1]=r2(e[1]+v);else r.cats.push([c,r2(v)])}};
   mv(a,-1);mv(b,1);r.cats=r.cats.filter(c=>c[1]>=0.005).sort((p,q)=>q[1]-p[1]||byRank(p[0],q[0]));r.left=closeAfter(x,r2(tv(b)-tv(a)));
   if(typeof b?.date==='string'&&b.date<r.from&&!r.begun) r.from=b.date;
   /* dl: a new loan, or one that comes back with its record (moved out of the trip and in again — then with what is returned of it); never twice */
@@ -3492,17 +3520,18 @@ function repLines(r){
   const gn=p?.gone||[], pr=p&&((ds.length||gn.length)&&ds.every(Boolean)?{ret:r2(ds.reduce((s,d)=>s+(+d.returned||0),0)+gn.reduce((s,g)=>s+g.ret,0)),left:r2(ds.reduce((s,d)=>s+debtLeft(d),0)+gn.reduce((s,g)=>s+g.left,0))}:{ret:+p.ret||0,left:+p.left||0});
   /* his sum and name too: a debt changed after the trip left the old ones here — «должен 6 500 · вернул 1 000, осталось 4 000» (audit 23.12.2026) */
   const pl=p&&ds.length&&ds.every(Boolean), pa=pl?r2(ds.reduce((s,d)=>s+(+d.amount||0),0)+gn.reduce((s,g)=>s+g.amount,0)):+p?.amount||0, pn=pl&&!gn.length?[...new Set(ds.map(d=>d.name.trim()))]:p?.names||[], pf=pl?r2(pa-pr.ret-pr.left):0;
-  const cats=[...r.cats.map(([c,v])=>[catOf(c).name,+v||0]),...(+r.over>0?[['Перерасход на начало',+r.over]]:[])], spent=r2(cats.reduce((s,x)=>s+x[1],0)), L=+r.left||0;
+  const cats=[...r.cats.map(([c,v])=>[catOf(c).name,+v||0]),...(+r.over>0?[['Перерасход на начало',+r.over]]:[])], spent=r2(cats.reduce((s,x)=>s+x[1],0)), L=+r.left||0, bk=+r.back||0;
   /* what a balance typed in the trip corrected: the result less what came in and went out (0 in a report of a trip without one);
      of it, his own money put in for an overspend then («Добавлено на командировку» saved with that balance) is a line of its own */
-  const f0=r2(L-((+r.allow||0)+(+r.start||0)-spent)), tu=Math.abs(f0)>=0.005?repTopUp(r):0, h=+r.hand||0, fx=r2(f0-tu-h);
+  const f0=r2(L-((+r.allow||0)+(+r.start||0)-spent-bk)), tu=Math.abs(f0)>=0.005?repTopUp(r):0, h=+r.hand||0, fx=r2(f0-tu-h);
   return [['Выдано',r2((+r.allow||0)+(+r.start||0)),+r.start>0?(+r.allow>0?`командировочные ${money(+r.allow)} + остаток на начало ${money(+r.start)}`:'остаток на начало'):''],
     ['Потрачено',spent,p?'только ваша часть':''],...cats.map(([n,v])=>[n,v,'','cat']),
     ...(p?[[pn.length>1?'Напарники должны':'Напарник должен',pa,[pn.join(', '),pr.left<0.005&&pf>=0.01?(pr.ret>=0.01?`вернул ${money(pr.ret)}, прощено ${money(pf)}`:`прощено ${money(pf)}`):pr.left<0.005?'вернул всё ✓':pr.ret>=0.01?`вернул ${money(pr.ret)}, осталось ${money(pr.left)}`:'ещё не вернул'].filter(Boolean).join(' · ')]]:[]),
+    ...(bk>=0.005&&Math.abs(L)>=0.005?[['Возвращено работодателю',bk,'']]:[]),
     ...(tu>=0.005?[['Добавлено при сверке',tu,'перерасход, записанный вашим расходом']]:[]),
     ...(Math.abs(fx)>=0.005?[['Поправка при сверке',fx,fx>0?'вписанный остаток больше, чем по записям':'вписанный остаток меньше, чем по записям','fix']]:[]),
     ...(Math.abs(h)>=0.005?[['Итог исправлен вручную',h,h>0?'итог больше, чем по записям':'итог меньше, чем по записям','fix']]:[]),
-    L>=0.005?['Остаток — в доходы',L,'','sum good']:L<=-0.005?['Перерасход — из своих денег',-L,'','sum bad']:['Остаток',0,'командировочные потрачены ровно','sum']];
+    L>=0.005?['Остаток — в доходы',L,'','sum good']:L<=-0.005?['Перерасход — из своих денег',-L,'','sum bad']:bk>=0.005?['Остаток — возвращён работодателю',bk,'','sum']:['Остаток',0,'командировочные потрачены ровно','sum']];
 }
 /* a line's sum: the correction at a typed balance has its sign (+ more money than by the records) */
 const repSum=(v,k)=>(k==='fix'&&v>0?'+':'')+money(v);
@@ -3559,7 +3588,55 @@ function tripShown(){
   const l=tripList(), k=Math.min(Math.max(state.tripI??l.length-1,0),l.length-1), t=l[k], ds=t.recs.map(i=>i.date).filter(s=>typeof s==='string').sort();
   const on=t.cur&&tripOn(), from=t.rep?.from||(on?anchorDay({at:on}):ds[0]), to=t.cur?'':t.rep?.to||t.end.date;
   const label=from?(t.cur?`${dayText(from)} — сейчас`:from===to?dayText(from):`${dayText(from)} — ${dayText(to)}`):'командировка';
-  return {...t,k,n:l.length,outs:t.recs.filter(i=>typeOf(i)==='out'),past:!t.cur,label};
+  return {...t,k,n:l.length,outs:t.recs.filter(i=>typeOf(i)==='out'&&!isBack(i)),past:!t.cur,label};
+}
+/* the trip ends: its result, the mark off, the report — one write (b: the button tapped). opt: from the window «Остаток» — acc: the account
+   the rest went back from (then it is no income: a «Возврат остатка» and a result of 0 ₽), v: the sum that window showed, keep: whose the rest
+   is, said for the first time — kept for the next trips */
+async function tripClose(b,opt={}){
+  const st=state.settings.tripStart, on=tripOn(), got=tripNow().got, v=r2(tripBalance()), z=Math.abs(v)<0.005, back=opt.acc!==undefined;
+  /* another open copy of the app changed the trip under the window */
+  if(opt.v!==undefined&&(!on||Math.abs(opt.v-v)>=0.005)){closeSheet();toast('Командировка изменилась — проверьте остаток и нажмите «Закончилась» ещё раз');return}
+  b.disabled=true;const d=today(), od=overDay(d), at=Date.now(), prev={tripStart:st||null,tripEnd:+state.settings.tripEnd||0,tripBegun:on||null}, rep=tripReport(at,back?0:v), rp0=state.settings.tripReports, tl0=state.settings.tripLeft??null;
+  if(back) rep.back=r2((+rep.back||0)+v);
+  let bid=null;
+  try{
+    /* the record, the trip's end and its report in one write */
+    const id=await store.batch(o=>{
+      /* given back: off that account a moment before the end, so it is this trip's — which then ends at 0 ₽, as one spent to the kopeck (zeroEnd) */
+      if(back) bid=o.add({type:'out',scope:'trip',cat:'t_back',amount:v,acc:opt.acc,date:d,note:'',created:at-1});
+      const id=o.add(v>0||z?{type:'in',cat:'trip_left',amount:z||back?0:v,acc:'',date:d,note:'командировка закончилась — остаток стал личным',created:at,tripPrev:prev}
+      :{type:'out',cat:'trip_extra',amount:-v,acc:'',date:od,note:'командировочных не хватило — добавлено из своих',created:at,tripPrev:prev});o.patchSettings({tripStart:{amount:0,at,day:iso(new Date(at))},tripEnd:at,tripBegun:null,tripReports:[...repList(),rep].slice(-10),...(opt.keep?{tripLeft:opt.keep}:{})});return id});
+    const pct=brokerPctAt(at);
+    /* the report comes up at once; «Отменить» in the message over it opens the trip again and takes the report away (the window closes).
+       Closed, it gives the focus to «Отчёт по прошлой командировке» — «Командировка закончилась» is gone */
+    $('tRep')?.focus({preventScroll:true});{const w=dlgStack.find(x=>x.k==='sheet');if(w)w.opener=$('tRep')}repSheet(rep);
+    toast(back?`Остаток ${money(v)} возвращён · ${WNAME[opt.acc]||''}`:z?'Командировка закрыта: командировочные потрачены ровно':v>0?`Остаток ${money(v)} записан в доходы${pct&&state.settings.showBroker!==false?` · ${pctT(pct)} на брокер`:''}`:!got?`Командировочные не внесены — ${money(-v)} записаны в расходы из своих денег, входят в лимит месяца`:`Перерасход ${money(-v)} записан в расходы из своих денег, входит в лимит месяца${od!==d?' · за '+dayText(od):''}`,
+      /* the report closes (renderTrip) and its link may be gone: the focus goes to «Командировка закончилась», drawn again —
+         unless it is somewhere else on the page by now (left in the closed report window it is lost: the browser takes it to the page's start) */
+      ()=>store.batch(o=>{if(id){endDel(o,state.items.find(i=>i.id===id));o.remove(id)}if(bid)o.remove(bid);tripReopen(o,prev);o.patchSettings({tripReports:rp0,...(opt.keep?{tripLeft:tl0}:{})})})
+        .then(()=>{const a=document.activeElement, t=$('tEnd');if((!a||a===document.body||a.closest('[hidden]')||$('tripStat').contains(a))&&t?.getClientRects().length)t.focus({preventScroll:true})}));
+    /* its «Отменить» is in the report window's round of Tab (keydown) — this message's only */
+    $('toast').querySelector('.undo')?.setAttribute('data-rep','');
+    /* the window has risen into place: the message stays right above it */
+    setTimeout(()=>{if(!$('toast').hidden)toastPlace($('toast'))},250);
+  }catch(x){b.disabled=false;toast(saveErr(x))}
+}
+/* «Закончилась» with money left, and whose it is was never said: a new person is asked. Nothing is saved until an answer; ✕ — the trip goes on */
+function leftAsk(){
+  const v=r2(tripBalance());state.pend={type:'out',scope:'trip',cat:'t_back',amount:v};
+  sheetFrame('Осталось '+money(v),null);$('sheetSub').textContent='Командировочные — что с ними?';
+  $('sheetBody').innerHTML=`<div class="tleft"><button type="button" data-left="own"><b>Оставить себе</b><span>Станут вашим доходом</span></button><button type="button" data-left="back"><b>Вернуть работодателю</b><span>Не доход и не трата</span></button></div>
+    <p class="tlnote">Ответ запомнится для следующих поездок. Поменять: «Деньги» → «Настройки».</p>`;
+  $('sheetBody').querySelector('[data-left="own"]').onclick=e=>tripClose(e.currentTarget,{v,keep:'own'});
+  $('sheetBody').querySelector('[data-left="back"]').onclick=()=>leftAcc(true);
+}
+/* the rest goes back: from which account (the tiles of a record). ask: he came from the question — ‹ goes back to it, the answer is kept */
+function leftAcc(ask){
+  const v=r2(tripBalance());state.pend={type:'out',scope:'trip',cat:'t_back',amount:v};
+  sheetFrame('Откуда вернули?',ask?leftAsk:null);$('sheetSub').textContent=`−${money(v)} · остаток командировочных`;
+  $('sheetBody').innerHTML=accPicker('accGo','Записать','<p class="tlnote">Ещё не вернули? Закройте окно и нажмите «Закончилась», когда вернёте.</p>');
+  bindAccPicker('accGo',acc=>`Записать −${money(v)} · ${ACC_NAME[acc]}`,acc=>tripClose($('accGo'),{v,acc,...(ask?{keep:'back'}:{})}),()=>v);
 }
 function renderTrip(){
   const box=$('tripStat'), host=$('tripWinHost'), st=state.settings.tripStart;
@@ -3576,9 +3653,9 @@ function renderTrip(){
      to page to) keeps the buttons of the trip to come under it — «Началась», «+ Получено» start the next one */
   let pastTop='';
   if(t.past){
-    const x=t.end, v=r2(+x.amount||0), r=t.rep, ins=t.recs.filter(i=>typeOf(i)==='in'), av=r?r2((+r.start||0)+(+r.allow||0)):r2(sum(ins));
-    pastTop=`<span>${v<0.005?'Командировочные потрачены ровно':catOf(x.cat).id==='trip_left'?'Остаток стал доходом':'Добавлено из своих'}</span>${v<0.005?'':`<b>${money(v)}</b>`}<small>${esc(t.label)}</small>
-      <div class="trows"><div class="tr2"><span>Выдано</span><b>${money(av)}</b></div><div class="tr2"><span>Потрачено</span><b>${money(sum(t.outs))}</b></div></div>`;
+    const x=t.end, v=r2(+x.amount||0), bk=r2(sum(t.recs.filter(isBack))), r=t.rep, ins=t.recs.filter(i=>typeOf(i)==='in'), av=r?r2((+r.start||0)+(+r.allow||0)):r2(sum(ins));
+    pastTop=`<span>${v<0.005?bk?'Остаток возвращён':'Командировочные потрачены ровно':catOf(x.cat).id==='trip_left'?'Остаток стал доходом':'Добавлено из своих'}</span>${v<0.005&&!bk?'':`<b>${money(v<0.005?bk:v)}</b>`}<small>${esc(t.label)}</small>
+      <div class="trows${bk&&v>=0.005?' three':''}"><div class="tr2"><span>Выдано</span><b>${money(av)}</b></div><div class="tr2"><span>Потрачено</span><b>${money(sum(t.outs))}</b></div>${bk&&v>=0.005?`<div class="tr2"><span>Возвращено</span><b>${money(bk)}</b></div>`:''}</div>`;
     if(t.k<t.n-1){
       box.innerHTML=pastTop+(r?'<div class="acts tacts"><button class="linkbtn" id="tRepK" aria-haspopup="dialog" aria-label="Отчёт по этой командировке">Отчёт</button></div>':'');
       if(r) $('tRepK').onclick=()=>repSheet(r);
@@ -3591,11 +3668,11 @@ function renderTrip(){
   const any=st||state.items.some(isTrip);
   /* the same words as the trip line on Учёт: this trip's money and spending, not the month's */
   /* none: nothing at all in this trip — no trip money, nothing spent, before a balance typed in it either */
-  const {avail,spent,got}=tripNow(), on=tripOn(), none=!(avail>0)&&!(spent>0)&&!got&&!tripPre().length;
+  const {avail,spent,back,got}=tripNow(), on=tripOn(), none=!(avail>0)&&!(spent>0)&&!got&&!tripPre().length;
   box.innerHTML=pastTop?pastTop+`<div class="acts tacts"><button class="linkbtn" id="tEdit" aria-haspopup="dialog">${st?'Сверить':'Указать остаток'}</button><button class="linkbtn" id="tAllow" aria-haspopup="dialog" aria-label="Получено командировочных">+ Получено</button><button class="linkbtn" id="tBegin" aria-label="Командировка началась">Началась</button>${rb}</div>`
     :`${!got&&spent>0?`<span>Потрачено в командировке</span><b>${money(spent)}</b><small>командировочные не внесены</small>`
     :bal<0?`<span>Перерасход командировочных</span><b class="neg">${money(-bal)}</b>`:`<span>Осталось командировочных</span><b>${any?money(bal):'—'}</b>`}
-    ${on?`<small>идёт с ${dayText(anchorDay({at:on}))}</small>`:''}${avail>0&&spent>0?`<div class="trows"><div class="tr2"><span>Выдано</span><b>${money(avail)}</b></div><div class="tr2"><span>Потрачено</span><b>${money(spent)}</b></div></div>`:''}
+    ${on?`<small>идёт с ${dayText(anchorDay({at:on}))}</small>`:''}${avail>0&&(spent>0||back)?`<div class="trows${back?' three':''}"><div class="tr2"><span>Выдано</span><b>${money(avail)}</b></div><div class="tr2"><span>Потрачено</span><b>${money(spent)}</b></div>${back?`<div class="tr2"><span>Возвращено</span><b>${money(back)}</b></div>`:''}</div>`:''}
     <div class="acts tacts"><button class="linkbtn" id="tEdit" aria-haspopup="dialog">${st?'Сверить':'Указать остаток'}</button><button class="linkbtn" id="tAllow" aria-haspopup="dialog" aria-label="Получено командировочных">+ Получено</button>${on?'<button class="linkbtn" id="tEnd" aria-label="Командировка закончилась">Закончилась</button>':'<button class="linkbtn" id="tBegin" aria-label="Командировка началась">Началась</button>'}${rb}</div>`;
   rOn();
   /* a field gets the cursor only when he opens its form with a tap (never on a redraw), and the page doesn't move for it */
@@ -3607,6 +3684,8 @@ function renderTrip(){
      changed or deleted later, or one forgotten and dated back into it, moves the result as for any ended trip (tripCloseFix) */
   if($('tEnd')) $('tEnd').onclick=async e=>{
     const b=e.currentTarget, v=r2(bal), z=Math.abs(v)<0.005;
+    /* money left that is not simply his: the window asks, and is the confirmation too */
+    if(v>=0.005&&tripLeftTo()!=='own'){tripLeftTo()?leftAcc():leftAsk();return}
     if(!b.dataset.armed){b.dataset.armed=Date.now();b.textContent=none?'Командировочных и трат не было — отметка начала снимется. Нажмите ещё раз':z?'Командировочные потрачены ровно. Закрыть — нажмите ещё раз':v>0?`Остаток ${money(v)} станет вашим доходом. Нажмите ещё раз`:!got?`Командировочные ещё не внесены — закрыть, и ${money(-v)} станут вашим расходом? Нажмите ещё раз`:`Перерасход ${money(-v)} — записать как ваш расход. Нажмите ещё раз`;b.style.color='var(--bad)';say(b.textContent);
       /* the question is two or three lines: the window of the Итоги pages takes the card's new height (it was cut at the bottom; owner, 18.11.2026) */
       syncStatsViewport();
@@ -3618,25 +3697,7 @@ function renderTrip(){
     if(none){b.disabled=true;fresh();try{await store.batch(o=>o.patchSettings({tripBegun:null}));$('tBegin')?.focus({preventScroll:true});
         toast('Командировка закрыта: командировочных и трат не было',()=>store.batch(o=>o.patchSettings({tripBegun:on}))
           .then(()=>{const a=document.activeElement, t=$('tEnd');if((!a||a===document.body||$('tripStat').contains(a))&&t?.getClientRects().length)t.focus({preventScroll:true})}))}catch(x){b.disabled=false;toast(saveErr(x))}return}
-    b.disabled=true;const d=today(), od=overDay(d), at=Date.now(), prev={tripStart:st||null,tripEnd:+state.settings.tripEnd||0,tripBegun:on||null}, rep=tripReport(at,v), rp0=state.settings.tripReports;
-    try{
-      /* the record, the trip's end and its report in one write */
-      const id=await store.batch(o=>{const id=o.add(v>0||z?{type:'in',cat:'trip_left',amount:z?0:v,acc:'',date:d,note:'командировка закончилась — остаток стал личным',created:at,tripPrev:prev}
-        :{type:'out',cat:'trip_extra',amount:-v,acc:'',date:od,note:'командировочных не хватило — добавлено из своих',created:at,tripPrev:prev});o.patchSettings({tripStart:{amount:0,at,day:iso(new Date(at))},tripEnd:at,tripBegun:null,tripReports:[...repList(),rep].slice(-10)});return id});
-      const pct=brokerPctAt(at);
-      /* the report comes up at once; «Отменить» in the message over it opens the trip again and takes the report away (the window closes).
-         Closed, it gives the focus to «Отчёт по прошлой командировке» — «Командировка закончилась» is gone */
-      $('tRep')?.focus({preventScroll:true});repSheet(rep);
-      toast(z?'Командировка закрыта: командировочные потрачены ровно':v>0?`Остаток ${money(v)} записан в доходы${pct&&state.settings.showBroker!==false?` · ${pctT(pct)} на брокер`:''}`:!got?`Командировочные не внесены — ${money(-v)} записаны в расходы из своих денег, входят в лимит месяца`:`Перерасход ${money(-v)} записан в расходы из своих денег, входит в лимит месяца${od!==d?' · за '+dayText(od):''}`,
-        /* the report closes (renderTrip) and its link may be gone: the focus goes to «Командировка закончилась», drawn again —
-           unless it is somewhere else on the page by now (left in the closed report window it is lost: the browser takes it to the page's start) */
-        ()=>store.batch(o=>{if(id){endDel(o,state.items.find(i=>i.id===id));o.remove(id)}tripReopen(o,prev);o.patchSettings({tripReports:rp0})})
-          .then(()=>{const a=document.activeElement, t=$('tEnd');if((!a||a===document.body||a.closest('[hidden]')||$('tripStat').contains(a))&&t?.getClientRects().length)t.focus({preventScroll:true})}));
-      /* its «Отменить» is in the report window's round of Tab (keydown) — this message's only */
-      $('toast').querySelector('.undo')?.setAttribute('data-rep','');
-      /* the window has risen into place: the message stays right above it */
-      setTimeout(()=>{if(!$('toast').hidden)toastPlace($('toast'))},250);
-    }catch(x){b.disabled=false;toast(saveErr(x))}
+    tripClose(b);
   };
   /* the form's «Записать» appears where the link was: a quick second tap doesn't save 28 500 ₽ unseen */
   $('tAllow').onclick=()=>{fresh();state.editing='allow';render();$('aInput')?.focus({preventScroll:true})};
@@ -3676,7 +3737,7 @@ function renderTrip(){
       gotNote=got.length?`В эту командировку уже внесено ${money(r2(sum(got)))} — ${dayText(got.reduce((d,i)=>i.date>d?i.date:d,''))}. Внести ещё?`:'';
     /* the sum (28 500, changed by a tap) with «Далее» on its right — then «Куда пришли?»: the account tiles of a record, none picked,
        no comment (owner, 03.12.2026) */
-    host.insertAdjacentHTML('beforeend',win('a','Получено командировочных',`<div class="row"><input id="aInput" class="num" inputmode="decimal" value="${vIn(tripAllow())}" aria-label="Сумма командировочных"><button class="primary" type="submit">${got.length?'Внести ещё':'Далее'}</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`
+    host.insertAdjacentHTML('beforeend',win('a','Получено командировочных',`<div class="row"><input id="aInput" class="num" inputmode="decimal" value="${tripAllowIn()}"${tripAllow()?'':' placeholder="Сколько выдали"'} aria-label="Сумма командировочных"><button class="primary" type="submit">${got.length?'Внести ещё':'Далее'}</button><button class="linkbtn" type="button" data-tclose>Отмена</button></div>`
       +(px?`<label class="echk"><input type="checkbox" id="aPast"${p0?' checked':''}>Это за прошлую командировку: закончилась ${dayText(anchorDay({at:+state.settings.tripEnd}))}, добавлено из своих ${money(+px.amount)}</label>`:''),'',gotNote));
     $('aInput').oninput=()=>$('aErr').hidden=true;selIn($('aInput'));
     $('aForm').onsubmit=e=>{e.preventDefault();const raw=$('aInput').value, v=parseNum(raw);if(!(v>0)||v>MAX_ENTRY){const er=$('aErr');er.textContent=v>MAX_ENTRY?BIG_ERR():raw.trim()&&isNaN(v)?NUM_ERR+'.':'Введите сумму больше нуля.';er.hidden=false;fieldErr($('aInput'),er);$('aInput').focus({preventScroll:true});return}
@@ -3725,7 +3786,8 @@ function brokerOwed(raw){
 function renderSets(){
   const s=state.settings, t=$('taInput'), tr=tripsOn();
   $('swBroker').setAttribute('aria-checked',s.showBroker!==false);$('swZakat').setAttribute('aria-checked',s.showZakat!==false);$('swTrip').setAttribute('aria-checked',tr);
-  $('taForm').hidden=!tr;if(!t.dataset.v) t.value=t.defaultValue=vIn(tripAllow());
+  $('taForm').hidden=!tr;if(!t.dataset.v) t.value=t.defaultValue=tripAllowIn();t.placeholder=tripAllow()?'':'Впишите свою';
+  $('tlRow').hidden=!tr;$('tlRow').querySelectorAll('[data-tl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tl===tripLeftTo()));
 }
 function renderBroker(inc,out){
   const box=$('brokerBox'), pct=brokerPctOf();
@@ -5020,12 +5082,12 @@ function editRow(i){
     const cur=catOf(i.cat), sc=isTrip(i)?'trip':'own', sg=(k,v,n,on,x)=>`<button type="button" data-${k}="${v}" aria-pressed="${on}"${x?' disabled':''}>${n}</button>`;
     /* a wrong «Расход/Доход» or «Личное/Командировка» is fixed here too — not for the records «Командировка закончилась» made
        or the садака a debt was forgiven into (fd): their category and «no account» stay, only the sum, date and comment change */
-    const fd=t==='out'&&recDebt(i), pd=ptDebt(i), lock=cur.auto||!!fd;
+    const fd=t==='out'&&recDebt(i), pd=ptDebt(i), lock=cur.auto||!!fd, bk=isBack(i);
     /* paid for the partner too (owner, 09.12.2026): his part is a debt on «Долги»; «Расход» stays — the loan exists only for an expense; «Откуда» and «Дата» carry over to it on save */
     f+=`${pd?`<small class="full" style="color:var(--muted);font-size:12px">Это ваша часть. Ещё ${money(+pd.amount||0)} — долг напарника (${esc(pd.name)}), он на «Долгах».</small>`:''}${lock?'':`<div class="full eseg"><div class="seg" role="group" aria-label="Тип записи">${sg('et','out','Расход',t==='out')+sg('et','in','Доход',t==='in',!!pd)}</div>${tripsOn()||sc==='trip'?`<div class="seg" role="group" aria-label="Чьи деньги">${sg('es','own','Личное',sc==='own')+sg('es','trip','Командировка',sc==='trip')}</div>`:''}</div>`}
-      <label${lock?' class="full"':''}>Категория<select name="cat"${lock?` disabled><option value="${cur.id}" selected>${esc(cur.name)}</option>`:`>${catOpts(t==='in'?'in':'out',sc,cur.id)}`}</select></label>
+      <label${lock&&!bk?' class="full"':''}>Категория<select name="cat"${lock?` disabled><option value="${cur.id}" selected>${esc(cur.name)}</option>`:`>${catOpts(t==='in'?'in':'out',sc,cur.id)}`}</select></label>
       ${fd?`<small class="full" style="color:var(--muted);font-size:12px">Долг на вкладке «Долги» изменится вместе с записью: ${esc(fd.name)}</small>`:''}
-      ${lock?'':`<label><span data-accl>${t==='in'?'Куда пришли':'Откуда'}</span><select name="acc"><option value="">не указан</option>${opt(EDIT_ACCS(i.acc),i.acc)}</select></label>`}
+      ${lock&&!bk?'':`<label><span data-accl>${t==='in'?'Куда пришли':'Откуда'}</span><select name="acc"><option value="">не указан</option>${opt(EDIT_ACCS(i.acc),i.acc)}</select></label>`}
       <label class="full" data-lbl ${cur.custom?'':'hidden'}><span data-lblt>${t==='in'?'Что за доход':'На что потратили'}</span><input name="label" value="${esc(i.label||'')}" maxlength="40"></label>
       <label class="full">Комментарий<input name="note" value="${esc(i.note||'')}" maxlength="80"></label>`;
     /* the trip this record belongs to has ended (or, for a personal record, the one it would go to as «Командировка»): its result is a record
@@ -5106,7 +5168,7 @@ function bindEdits(root){
       if(E.from){if(E.from.value===E.to.value){fieldErr(E.to,err);return fail(SAME_ERR)}p.from=E.from.value;p.to=E.to.value}
       if(E.acc) p.acc=E.acc.value||'';
       /* the result of an ended trip lies on no account: its money is already counted where the trip money was */
-      if(catOf(i.cat).auto) p.acc='';
+      if(catOf(i.cat).auto&&!isBack(i)) p.acc='';
       if(E.cat&&!E.cat.disabled){if(!E.cat.value) return fail('Выберите категорию.');p.cat=E.cat.value;const c=CAT[p.cat];
         if(c.custom){const l=E.label.value.trim();if(!l) return fail(f.dataset.et==='in'?'Впишите, что за доход.':'Впишите, на что потратили.');p.label=l} else p.label=''}
       if(f.dataset.et){p.type=f.dataset.et;p.scope=f.dataset.es==='trip'?'trip':undefined}
@@ -5459,7 +5521,7 @@ function monthStats(k){
      broker: what went in minus what came out — in kopecks, so 0,1 + 0,2 − 0,3 is 0 */
   return {any:it.length>0,inc:sum(inc),incBy:by(inc),lim:sum(lim)+ov,limBy,sepBy,
     broker:r2(toBroker(own)),
-    trip:sum(it.filter(i=>isTrip(i)&&typeOf(i)==='out'))};
+    trip:sum(it.filter(i=>isTrip(i)&&typeOf(i)==='out'&&!isBack(i)))};
 }
 /* ---------- «Итоги за год» ----------
    Twelve months by the rules of a month (renderLedger): personal income and spending, with the overspend of a trip going on; trip money
@@ -6233,7 +6295,7 @@ function renderChips(){
   $('sOwn').parentElement.hidden=t==='in'||!on;$('sOwn').parentElement.parentElement.classList.toggle('one',t==='in'||!on);
   segCap($('tOut').parentElement);segCap($('sOwn').parentElement);
   const sb=$('submitBtn');sb.textContent=(t==='in'?'Добавить доход':'Добавить расход')+(s==='trip'?' в командировке':'');sb.classList.toggle('in',t==='in');
-  $('amount').placeholder=s==='trip'&&t==='in'?vIn(tripAllow()):'0';
+  $('amount').placeholder=s==='trip'&&t==='in'&&tripAllowIn()||'0';
   $('hint').hidden=s!=='trip'||t!=='in';
   $('hint').textContent=t==='in'?`Командировочные считаются отдельно и не входят в личные доходы.`:'';
 }
@@ -6924,7 +6986,7 @@ $('wipeBk').onclick=()=>{if(Date.now()-$('wipeBtn').dataset.armed<600)return;wip
 $('brokenDlBtn').onclick=brokenDl;
 /* a closed window drops both questions: «Очистить всё» and a picked copy waiting for its second tap */
 const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();updReset(true);tabReset();dlgSync()})};
-$('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=t.defaultValue=vIn(tripAllow());$('taErr').hidden=true;$('bkModal').hidden=false;dlgSync()};
+$('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=t.defaultValue=tripAllowIn();$('taErr').hidden=true;$('bkModal').hidden=false;dlgSync()};
 /* turned on again: the % counts from now — what came in while it was off doesn't become a «долг себе» (owner, 09.12.2026) */
 $('swBroker').onclick=async()=>{const s=state.settings, on=s.showBroker===false, prev={showBroker:s.showBroker,brokerOwed:s.brokerOwed}, a=s.accounts;
   /* its account goes with it when there is no money on it (with money it stays: «Всего денег» counts it), and comes back with it */
@@ -6939,6 +7001,8 @@ $('swTrip').onclick=async()=>{const s=state.settings, on=!tripsOn(), t=tripNow()
   if(!on&&(tripOn()||t.got&&Math.abs(t.left)>=0.01)){toast(tripOn()?'Командировка идёт — выключить можно после «Закончилась» на «Итогах»':'В командировке есть деньги — сначала закройте её на «Итогах»');return}
   if(await saveSettings({showTrips:on})) toast(on?'Командировки включены':'Командировки выключены',()=>saveSettings({showTrips:s.showTrips}))};
 $('taInput').oninput=()=>{$('taInput').dataset.v=1;$('taErr').hidden=true};
+$('tlRow').querySelectorAll('[data-tl]').forEach(b=>b.onclick=async()=>{const k=b.dataset.tl, p=state.settings.tripLeft??null;if(k===tripLeftTo())return;
+  if(await saveSettings({tripLeft:k})) toast(k==='own'?'Остаток командировки — вам, в доходы':'Остаток командировки — вернуть работодателю',()=>saveSettings({tripLeft:p}))});
 $('taForm').onsubmit=async e=>{e.preventDefault();const x=$('taInput'), er=$('taErr'), raw=x.value, v=parseNum(raw);
   if(!(v>0)||v>MAX_ENTRY){er.textContent=v>MAX_ENTRY?BIG_ERR():raw.trim()&&isNaN(v)?NUM_ERR+'.':'Введите сумму больше нуля.';er.hidden=false;fieldErr(x,er);x.focus({preventScroll:true});return}
   delete x.dataset.v;
@@ -6953,7 +7017,7 @@ $('wipeBtn').onclick=async()=>{
   if(Date.now()-b.dataset.armed<600) return;
   wipeReset();b.disabled=true;b.textContent='Очищаю…';
   const st=state.settings, keep={};
-  for(const k of Object.keys(st)) if(/^seed|^limitSet$|^limitDefault$|^brokerPctHist$|^show[A-Z]|^tripAllow$/.test(k)) keep[k]=st[k];
+  for(const k of Object.keys(st)) if(/^seed|^limitSet$|^limitDefault$|^brokerPctHist$|^show[A-Z]|^tripAllow$|^tripLeft$/.test(k)) keep[k]=st[k];
   /* set up by the first run: the steps come again, as on a new phone (else the app's first owner's tiles would show) */
   const next=st.cats?.set?{budget:DEFAULT_LIMIT,limitSet:true,limitDefault:true}:{...keep,budget:st.budget===undefined?DEFAULT_LIMIT:st.budget,limitSet:true,...(st.budget===undefined?{limitDefault:true}:{}),brokerPct:st.brokerPct||10};
   /* «Откладывать %» stays off — its account, empty now, stays away with it */
@@ -7160,7 +7224,7 @@ async function saveTable(from,lbl,name){
   const q=s=>{let v=String(s??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return `"${v.replace(/"/g,'""')}"`};
   /* an account or a debt's way the app doesn't know (a hand-made copy): «?» or empty, never «undefined» or a part of every object */
   const wn=wName, lim=i=>typeOf(i)!=='out'?'':isTrip(i)||NOT_IN_LIMIT.includes(catOf(i.cat).id)?'нет':'да';
-  const csv='\ufeffДата;Тип;Раздел;Категория;Счёт;Сумма;В лимит;Комментарий\n'+rows.map(i=>{const t=typeOf(i);return [i.date,t==='in'?'Доход':t==='tr'?'Перевод':t==='debt'?(['back','in','pay'].includes(i.dir)?{back:'Возврат долга',in:'Взято в долг',pay:'Отдан долг'}[i.dir]:'Дано в долг'):'Расход',t==='tr'?'':isTrip(i)?'Командировка':'Личное',q(t==='tr'?'':nameOf(i)),q(t==='tr'?`${wn(i.from)||'?'} → ${wn(i.to)||'?'}`:wn(i.acc)),vIn(i.amount),lim(i),q(i.note)].join(';')}).join('\n');
+  const csv='\ufeffДата;Тип;Раздел;Категория;Счёт;Сумма;В лимит;Комментарий\n'+rows.map(i=>{const t=typeOf(i);return [i.date,t==='in'?'Доход':t==='tr'?'Перевод':t==='debt'?(['back','in','pay'].includes(i.dir)?{back:'Возврат долга',in:'Взято в долг',pay:'Отдан долг'}[i.dir]:'Дано в долг'):isBack(i)?'Возврат':'Расход',t==='tr'?'':isTrip(i)?'Командировка':'Личное',q(t==='tr'?'':nameOf(i)),q(t==='tr'?`${wn(i.from)||'?'} → ${wn(i.to)||'?'}`:wn(i.acc)),vIn(i.amount),lim(i),q(i.note)].join(';')}).join('\n');
   const r=await saveFile(`moi-rashody-${name}.csv`,csv,'text/csv');
   if(r) toast(`Таблица за ${lbl} сохранена`);else if(r===false) toast(FILE_ERR);
 }
