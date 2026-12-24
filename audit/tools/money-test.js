@@ -422,6 +422,37 @@ const DUES = [
 const DUEGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '), d=state.debts.find(d=>d.id==='d1');setTab('debts');
   return {...(window.__r||{}),lines:[...document.querySelectorAll('#debtList .dgroup .due')].map(x=>x.dataset.due+' '+nb(x.textContent)),has:'due' in d,note:d.note,sber:walletValue('sber'),left:debtLeft(d),rel:zModel().debtsAt('2026-11-20').rel}`;
 
+// Повторяющиеся платежи (24.12.2026): settings.every — что повторяется, ev у записи — его номер. Само ничего не пишется: в день платежа на «Учёте» строка, записывает «Записать».
+// На часах 20.11.2026, на Сбере 50 000 с 1 октября, лимит 30 000, на брокер 10 %. [что проверяем, набор, что ждём, что нажать или null]
+const EV = (next, o) => ({ id: 'etest1', type: 'out', cat: 'subs', label: '', note: 'Интернет', amount: 700, acc: 'sber', day: +next.slice(8), next, ...o });
+const EVS = (every, items = []) => ({ items, debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW, brokerPct: 10, brokerPctHist: [{ pct: 10, from: 0 }], brokerOwed: { amount: 0, at: OCT1 }, wallets: { sber: { amount: 50000, at: OCT1 } }, every } });
+const EVN = ev => ({ id: 'n1', note: 'Интернет', date: '2026-11-10', created: at('2026-11-10'), type: 'out', cat: 'subs', amount: 700, acc: 'sber', ...(ev ? { ev } : {}) });
+const EVGO = `const go=async(s,t=700)=>{document.querySelector(s).click();await w(t)}, put=(x,v)=>{x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}))};
+  const edit=async f=>{state.editItem='n1';render();await w(500);const F=document.querySelector('form[data-edit]');f(F.elements);F.requestSubmit();await w(700)}, one=()=>state.settings.every.map(x=>x.next+' '+x.amount).join();`;
+const EVERY = [
+  ['день настал, «Записать» не нажато: остаток и лимит не тронуты', EVS([EV('2026-11-15')]), { card: '📱 Интернет · 15 ноября −700 ₽ Записать', recs: [], sber: 50000, left: 30000 }],
+  // 50 000 − 700; 30 000 − 700; до следующего месяца строки нет
+  ['«Записать»: запись за день платежа, 700 ₽ со счёта и из лимита; следующий — 15 декабря', EVS([EV('2026-11-15')]), { card: '', recs: ['2026-11-15 out 700 sber'], next: ['2026-12-15 700'], sber: 49300, left: 29300 }, EVGO + `await go('#evGo');`],
+  ['«Отменить» после «Записать»: всё как было', EVS([EV('2026-11-15')]), { card: '📱 Интернет · 15 ноября −700 ₽ Записать', recs: [], next: ['2026-11-15 700'], sber: 50000, left: 30000 }, EVGO + `await go('#evGo');await go('#toast .undo');`],
+  // 50 000 + 60 000; 10 % с 60 000 = 6 000; лимит ни при чём
+  ['зарплата: +60 000 на счёт и 6 000 к откладыванию', EVS([EV('2026-11-20', { type: 'in', cat: 'salary', note: '', amount: 60000 })]), { recs: ['2026-11-20 in 60000 sber'], next: ['2026-12-20 60000'], sber: 110000, left: 30000, owed: 6000 }, EVGO + `await go('#evGo');`],
+  // август и сентябрь — раньше дня, когда вписан остаток (1 октября): счёт двигает только октябрь, 50 000 − 700
+  ['31-е число и три пропущенных месяца: по одному, в коротком месяце — последний день', EVS([EV('2026-08-31')]), { card: '', recs: ['2026-08-31 out 700 sber', '2026-09-30 out 700 sber', '2026-10-31 out 700 sber'], next: ['2026-11-30 700'], sber: 49300, left: 30000 }, EVGO + `for(let i=0;i<3;i++)await go('#evGo',900);`],
+  // 50 000 − 812,35 = 49 187,65; 30 000 − 812,35 = 29 187,65
+  ['другая сумма в окошке записана до копейки и запомнена', EVS([EV('2026-11-20')]), { recs: ['2026-11-20 out 812.35 sber'], next: ['2026-12-20 812.35'], sber: 49187.65, left: 29187.65 }, EVGO + `await go('#evOpen');put($('evAmt'),'812,35');$('evForm').requestSubmit();await w(800);`],
+  ['«Пропустить» и «Больше не повторять»: записей нет, суммы те же', EVS([EV('2026-11-20'), EV('2026-11-20', { id: 'etest2', note: 'Музыка' })]), { card: '', recs: [], next: ['2026-12-20 700'], sber: 50000, left: 30000 }, EVGO + `await go('#evOpen');await go('#evSkip');await go('#evOpen');await go('#evStop');`],
+  // 50 000 − 60 000 = −10 000; «Семья» — «Отдельно», вне лимита
+  ['больше, чем на счёте: сначала спрашивает, второе нажатие записывает; «Отдельно» — вне лимита', EVS([EV('2026-11-20', { cat: 'family', note: '', amount: 60000 })]), { ask: 50000, btn: 'Всё равно записать', recs: ['2026-11-20 out 60000 sber'], sber: -10000, left: 30000 }, EVGO + `await go('#evGo');r.ask=walletValue('sber');r.btn=document.querySelector('#evForm .submit').textContent;await go('#evForm .submit',900);`],
+  // запись 10 ноября 700 исправлена на 900: 50 000 − 900; 30 000 − 900
+  ['переключатель в «Изменить»: включён — следующий 10 декабря, новая сумма — и в повторе; выключен — повтора нет', EVS([], [EVN()]), { on: '2026-12-10 700', sum: '2026-12-10 900', next: [], recs: ['2026-11-10 out 900 sber'], sber: 49100, left: 29100 },
+    EVGO + `await edit(e=>e.ev.click());r.on=one();await edit(e=>put(e.amount,'900'));r.sum=one();await edit(e=>e.ev.click());`],
+  ['удалена последняя запись — повтора нет; «Отменить» возвращает оба', EVS([EV('2026-12-10')], [EVN('etest1')]), { gone: 0, recs: ['2026-11-10 out 700 sber'], next: ['2026-12-10 700'], sber: 49300 }, EVGO + `const [back]=await delItem('n1');r.gone=state.settings.every.length+state.items.length;await back();render();`],
+  ['копия: повтор на месте, испорченный отброшен', EVS([EV('2026-12-10')], [EVN('etest1')]), { copy: ['etest1 2026-12-10 700', 'etest1'] },
+    `const n=normBackup({app:'moi-rashody',version:1,debts:[],items:JSON.parse(JSON.stringify(state.items)),settings:{...state.settings,every:[...state.settings.every,null,{id:'<b>'},{...state.settings.every[0],id:'etest3',day:77}]}});r.copy=[...n.settings.every.map(x=>x.id+' '+x.next+' '+x.amount),...n.items.map(i=>i.ev)];`]
+];
+const EVGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' ');return {card:nb(document.querySelector('.al-ev')?.innerText||'').replace(/\\s+/g,' ').trim(),recs:state.items.map(i=>[i.date,i.type,i.amount,i.acc].join(' ')).sort(),
+  next:(state.settings.every||[]).map(x=>x.next+' '+x.amount),sber:walletValue('sber'),left:+nb($('total')._full??$('total').textContent).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'),owed:brokerOwed(),...(window.__r||{})}`;
+
 // Итоги за год и таблицы (24.12.2026): год — сумма своих месяцев до копейки, по правилам месяца. [что проверяем, набор, что ждём, что нажать или null]
 // Из окна «Весь год»: y — год, sums — доходы, расходы, разница; top — три самые большие траты; months — разница месяцев с записями; add — сложенные 12 месяцев.
 // Таблицы: [имя файла, строк без заголовка] за месяц, за год и за всё время; cols — столбцы у всех трёх одни
@@ -530,6 +561,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Копия перед обновлением', UPDS, UPDGOT, LIMACT);
   await block('Файл со старого адреса', MOVES, UPDGOT, LIMACT);
   await block('Срок возврата долга', DUES, DUEGOT, LIMACT);
+  await block('Повторяющиеся платежи', EVERY, EVGOT, LIMACT);
   await block('Итоги за год и таблицы', YEARS, YEARGOT, YEARACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
