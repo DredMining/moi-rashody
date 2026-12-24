@@ -682,6 +682,8 @@ input.num::placeholder{font-family:var(--f-body)}
 .find-field{flex:1;min-width:0;position:relative;display:flex;align-items:center}
 .find-field>svg{position:absolute;left:12px;pointer-events:none;stroke:var(--muted)}
 .find-field input{padding-left:40px;padding-right:40px;-webkit-appearance:none;appearance:none}
+/* пока поле пустое, ✕ в нём нет: его место отдано подсказке, на 320 она иначе обрезана */
+.find-field input:placeholder-shown{padding-right:8px}
 .find-field input::-webkit-search-cancel-button,.find-field input::-webkit-search-decoration{-webkit-appearance:none;display:none}
 .find-clear{position:absolute;right:0;top:0;bottom:0;width:40px;border:0;padding:0;background:none;color:var(--muted)}
 #findClose{flex:none}
@@ -2195,7 +2197,7 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
 
   <div id="viewHistory" role="tabpanel" aria-labelledby="tabHistory" hidden>
     <h2 class="sr">Записи за месяц</h2>
-    <div class="findbar" id="findBar" role="search"><label class="find-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input id="findQ" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="40" placeholder="Название, комментарий, сумма" aria-label="Поиск по всем записям"><button type="button" class="find-clear" id="findClear" aria-label="Стереть" hidden>✕</button></label><button type="button" class="linkbtn" id="findClose">Отмена</button></div>
+    <div class="findbar" id="findBar" role="search"><label class="find-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input id="findQ" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="40" placeholder="Название или сумма" aria-label="Поиск по всем записям"><button type="button" class="find-clear" id="findClear" aria-label="Стереть" hidden>✕</button></label><button type="button" class="linkbtn" id="findClose">Отмена</button></div>
     <div class="monthbar">
       <button class="iconbtn" id="hPrev" aria-label="Предыдущий месяц">‹</button>
       <div class="title" id="hTitle" tabindex="-1">—</div>
