@@ -552,6 +552,10 @@ input.num::placeholder{font-family:var(--f-body)}
 .bar .val{font-size:var(--fs-sm)}
 .bar .val small{font-size:var(--fs-2xs);color:var(--muted);margin-left:5px}
 .bar .track{grid-column:1/-1;height:4px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
+.bar .bmax{grid-column:1/-1;font-size:var(--fs-xs);color:var(--muted)}
+.bar.long-label .bmax{grid-column:1;grid-row:4}
+.bar .bmax.over,.cmax.over b{color:var(--bad)}
+.cmax b{font-weight:500;color:var(--ink)}
 .bar .track i{display:block;height:100%;background:var(--c);border-radius:var(--r-pill)}
 /* room around the chips so the focus ring is never cut by the scrolling row */
 /* the row goes on past the screen's edge: it fades out there, so the cut chip reads as «more to the side»; the last chip scrolls clear of the fade */
@@ -945,6 +949,21 @@ input.num::placeholder{font-family:var(--f-body)}
 .tleft button b{font-size:var(--fs-md);font-weight:600}
 .tleft button span,.tlnote{font-size:var(--fs-sm);color:var(--muted)}
 .tlnote{margin:0}
+/* «С каких доходов» under «Откладывать % с дохода»: one line with what is picked; a tap opens the income categories to tick */
+.bfrom{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);width:100%;min-height:var(--h-l);padding:0;border:0;background:none;color:var(--ink);font-size:var(--fs-md);font-weight:500;text-align:left;-webkit-tap-highlight-color:transparent}
+.bfrom small{font-size:14px;font-weight:400;color:var(--muted);white-space:nowrap}
+.bfrom small::after{content:'';display:inline-block;width:6px;height:6px;margin:0 3px 3px 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.bfrom[aria-expanded="true"] small::after{margin-bottom:-1px;transform:rotate(225deg)}
+.bfrom[hidden],.bflist[hidden]{display:none}
+.bflist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:var(--sp-2);padding:6px;border-radius:var(--r-lg);background:var(--inset)}
+.bflist button{display:flex;align-items:center;gap:var(--sp-2);min-width:0;min-height:var(--h-l);padding:4px 10px;border:1px solid transparent;border-radius:var(--r-md);background:none;color:var(--muted);font-size:14px;line-height:1.2;text-align:left;-webkit-tap-highlight-color:transparent}
+.bflist button span{min-width:0;overflow-wrap:anywhere}
+.bflist button i{flex:none;display:grid;place-items:center;width:20px;height:20px;border:1.5px solid var(--field-line);border-radius:6px}
+.bflist button[aria-pressed="true"]{color:var(--ink);background:var(--surface)}
+.bflist button[aria-pressed="true"] i{background:var(--accent-btn);border-color:var(--accent-btn)}
+.bflist button[aria-pressed="true"] i::after{content:'';width:5px;height:9px;margin-top:-2px;border:solid var(--on-fill);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.bflist p{grid-column:1/-1;margin:2px 6px 4px;font-size:var(--fs-xs);line-height:1.35;color:var(--muted)}
+@media(max-width:374px){.bflist button{gap:6px;padding:4px 6px;font-size:13px}.bflist button i{width:18px;height:18px}}
 .bkpanel .pswitch[aria-checked="true"] i{background:var(--accent-btn);border-color:var(--accent-btn)}
 /* under the accounts: «Данные и копия · 9 окт» on the left (the date in yellow when the copy is over a week old), the transfer on the right */
 #wallets .whead{padding-bottom:5px}
@@ -1029,7 +1048,7 @@ input.num::placeholder{font-family:var(--f-body)}
 .icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px;max-height:208px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
 .icgrid button{height:42px;border:1px solid var(--line);border-radius:10px;background:var(--inset);font-size:22px;line-height:1;padding:0;color:var(--muted)}
 .icgrid button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
-#ceName{flex:none}
+#ceName,#ceMax{flex:none}
 /* the iPhone's edit mode: no text picked, no menu of the long press; they jiggle (rotate, so a move's transform stays free), «−» in a corner */
 /* the whole block, its gaps and the «Отдельно» over it too: a long press between two tiles picked words (owner, 04.12.2026) */
 .tiles[data-tg],.tiles[data-tg]+h3,.wlist{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
@@ -2345,6 +2364,8 @@ const Guard=(()=>{
         <h3>Разделы</h3>
         <div class="bkset">
           <button type="button" class="pswitch" id="swBroker" role="switch" aria-checked="true"><span>Откладывать % с дохода</span><i aria-hidden="true"></i></button>
+          <button type="button" class="bfrom" id="bfBtn" aria-expanded="false" aria-controls="bfList"><span>С каких доходов</span><small id="bfNow"></small></button>
+          <div class="bflist" id="bfList" role="group" aria-label="С каких доходов откладывать" hidden></div>
           <button type="button" class="pswitch" id="swZakat" role="switch" aria-checked="true"><span>Закят</span><i aria-hidden="true"></i></button>
           <button type="button" class="pswitch" id="swTrip" role="switch" aria-checked="true"><span>Командировки</span><i aria-hidden="true"></i></button>
           <form class="inline-edit" id="taForm" novalidate><label for="taInput">Сумма</label><input id="taInput" class="num" inputmode="decimal" aria-label="Сумма командировочных"><button class="ghost" type="submit">Сохранить</button><p class="err" role="alert" id="taErr" hidden></p></form>
@@ -2878,7 +2899,9 @@ function localStore(){
     healedB=0;{const h=o.settings.brokerPctHist, bo=o.settings.brokerOwed, rd=v=>v!=null&&v!==''&&typeof v!=='boolean'&&Number.isFinite(+v);
       if(h!=null){const g=Array.isArray(h)?h.filter(x=>obj(x)&&rd(x.pct)&&(x.from==null||rd(x.from))):[];
         if(!Array.isArray(h)||g.length!==h.length){const {brokerPctHist,...rest}=o.settings;o.settings=g.length?{...rest,brokerPctHist:g}:rest;healedB=1}}
-      if(bo!=null&&!(obj(bo)&&rd(bo.amount)&&(bo.at==null||rd(bo.at)))){const {brokerOwed,...rest}=o.settings;o.settings=rest;healedB=1}}
+      if(bo!=null&&!(obj(bo)&&rd(bo.amount)&&(bo.at==null||rd(bo.at)))){const {brokerOwed,...rest}=o.settings;o.settings=rest;healedB=1}
+      const k=o.settings.brokerSkip;if(k!=null){const g=Array.isArray(k)?k.filter(x=>obj(x)&&Array.isArray(x.off)&&(x.from==null||rd(x.from))):[];
+        if(!Array.isArray(k)||g.length!==k.length){const {brokerSkip,...rest}=o.settings;o.settings=g.length?{...rest,brokerSkip:g}:rest;healedB=1}}}
     return o};
   try{raw=localStorage.getItem(KEY)}catch(e){status='full'}
   /* the newest copy before an update stays: with the data damaged it is what they can be brought back from */
@@ -3957,16 +3980,25 @@ const brokerPctAt=t=>brokerRate(t).pct;
 const brokerPctOf=()=>brokerPctAt(Infinity);
 /* the % a month's figures were counted at: the one of its first income, then each change met by a later income or made since —
    «10 % с каждого дохода» and the note «с 14 октября — 15 %», so «положено» never sits next to a % it wasn't counted at */
+/* which incomes the % is taken from («С каких доходов», settings.brokerSkip [{off:[category ids], from}]): the unticked categories only,
+   so with nothing set, and for a category added later, every income counts. As the %, a choice works for incomes saved from then on:
+   an income is judged by the choice of the moment it was saved — also when it is changed or deleted later. The trip's leftover isn't
+   offered there: it counts always */
+const brokerSkips=()=>Array.isArray(state.settings.brokerSkip)?state.settings.brokerSkip:[];
+function brokerOffAt(t){let l=[],f=-1;for(const x of brokerSkips()){const a=+x.from||0;if(a<=t&&a>=f){f=a;l=x.off}}return l}
+/* a personal income that didn't come straight to the broker account; and one of those the % is taken from */
+const brokerInc=i=>typeOf(i)==='in'&&!isTrip(i)&&i.acc!=='broker';
+const brokerTakes=i=>brokerInc(i)&&!brokerOffAt(i.created||0).includes(catOf(i.cat).id);
 const pctT=p=>fmt.format(p)+'\u00a0%';
 function brokerRates(inc){
-  const rs=[];for(const t of [...inc.filter(i=>typeOf(i)==='in'&&!isTrip(i)&&i.acc!=='broker').map(i=>i.created||0).sort((a,b)=>a-b),Infinity]){
+  const rs=[];for(const t of [...inc.filter(brokerTakes).map(i=>i.created||0).sort((a,b)=>a-b),Infinity]){
     const r=brokerRate(t);if(!rs.length||rs[rs.length-1].pct!==r.pct) rs.push(r)}
   /* two changes on one day: «с 15 октября — 15 %, затем 0 %», not the same day twice */
   return {head:`${pctT(rs[0].pct)}`,note:rs.slice(1).map((r,k)=>{const d=iso(new Date(r.from));return k&&d===iso(new Date(rs[k].from))?`затем ${pctT(r.pct)}`:`с ${dayText(d)} — ${pctT(r.pct)}`}).join(', ')};
 }
 /* due to the broker from these records: each personal income at the % of the time it was saved;
    income that came straight to the broker account (dividends) is already there — no % from it */
-const brokerDue=list=>list.reduce((s,i)=>typeOf(i)==='in'&&!isTrip(i)&&i.acc!=='broker'?s+(+i.amount||0)*brokerPctAt(i.created||0)/100:s,0);
+const brokerDue=list=>list.reduce((s,i)=>brokerTakes(i)?s+(+i.amount||0)*brokerPctAt(i.created||0)/100:s,0);
 function brokerOwed(raw){
   /* % of every income (except командировочные) adds up until it's sent to the broker; below zero — sent more than was due.
      raw: not yet rounded to kopecks — for a sum worked out from it, so half a kopeck is rounded only once */
@@ -3982,9 +4014,30 @@ function brokerOwed(raw){
 function renderSets(){
   const s=state.settings, t=$('taInput'), tr=tripsOn();
   $('swBroker').setAttribute('aria-checked',s.showBroker!==false);$('swZakat').setAttribute('aria-checked',s.showZakat!==false);$('swTrip').setAttribute('aria-checked',tr);
+  renderBf();
   $('taForm').hidden=!tr;if(!t.dataset.v) t.value=t.defaultValue=tripAllowIn();t.placeholder=tripAllow()?'':'Впишите свою';
   $('tlRow').hidden=!tr;$('tlRow').querySelectorAll('[data-tl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tl===tripLeftTo()));
 }
+/* «С каких доходов»: «Дивиденды» aren't there — they come straight to the broker account. The ticks are only marked anew, not drawn
+   again: the focus stays on the one tapped */
+const bfCats=()=>tilesOf('in').filter(c=>c.id!=='dividends');
+function renderBf(){
+  const on=state.settings.showBroker!==false, l=bfCats(), off=brokerOffAt(Infinity), n=l.filter(c=>!off.includes(c.id)).length, box=$('bfList');
+  $('bfBtn').hidden=!on;if(!on)bfReset();
+  $('bfNow').textContent=n===l.length?'Со всех':n?`${n} из ${l.length}`:'Ни с каких';
+  const h=l.map(c=>`<button type="button" data-bf="${c.id}"><i aria-hidden="true"></i><span>${esc(c.name)}</span></button>`).join('')+'<p>Для новых доходов. Прежние не пересчитаются.</p>';
+  if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}
+  box.querySelectorAll('[data-bf]').forEach(b=>b.setAttribute('aria-pressed',!off.includes(b.dataset.bf)));
+}
+/* bfAt: the choice made since the list was opened — more taps change that same choice (one entry, not one per tap), unless an income was saved after it */
+let bfAt=0;
+const bfReset=()=>{bfAt=0;$('bfList').hidden=true;$('bfBtn').setAttribute('aria-expanded',false)};
+$('bfBtn').onclick=()=>{const o=$('bfList').hidden;bfReset();if(o){$('bfList').hidden=false;$('bfBtn').setAttribute('aria-expanded',true)}};
+$('bfList').onclick=async e=>{const id=e.target.closest('[data-bf]')?.dataset.bf;if(!id)return;
+  const h=brokerSkips(), cur=brokerOffAt(Infinity), off=(cur.includes(id)?cur.filter(x=>x!==id):[...cur,id]).sort(), t=Date.now();
+  const base=bfAt&&h.length&&h[h.length-1].from===bfAt&&!state.items.some(i=>(i.created||0)>=bfAt)?h.slice(0,-1):h;
+  const same=JSON.stringify(off)===JSON.stringify([...(base[base.length-1]?.off||[])].sort());
+  bfAt=same?0:t;await saveSettings({brokerSkip:same?base:[...base,{off,from:t}]})};
 function renderBroker(inc,out){
   const box=$('brokerBox'), pct=brokerPctOf();
   /* a form here closed («Отмена», Enter, «Сохранить»): the focus goes back to the button that opened it, as with the limit —
@@ -4028,7 +4081,7 @@ function renderBroker(inc,out){
   /* 0 now, and nothing was due this month at an older % either */
   if(!pct&&!(due>0)) box.innerHTML=`<div class="zcard">${head(`С дохода · ${pctT(0)} — ничего не откладывается`,'+ Указать %')}${o!==null&&Math.abs(o)>=0.01?oRow:''}</div>`;
   else{
-    const R=brokerRates(inc);
+    const R=brokerRates(inc), sk=[...new Set(inc.filter(i=>brokerInc(i)&&!brokerTakes(i)).map(i=>catOf(i.cat).name))];
     /* the debt to himself the month began with: the debt now without what this month's records and later ones added (a debt typed
        in this month already held the records before it — they are taken back out too). What is put aside over the month's due
        pays it first — that is not an overpayment. From the debt not yet rounded: o and this month's due may hold the same
@@ -4054,7 +4107,7 @@ function renderBroker(inc,out){
       return ov>=0.01?zRow('Переплата',money(ov),dn,'zsum zgood'):`<div class="zrow zsum zgood"><div><span>Отложено всё ✓</span>${dn?`<small>${dn}</small>`:''}</div></div>`};
     /* nothing due this month (no income yet): only what was sent or taken out — «Положено 0 ₽» and «Переплата» would mislead */
     const dd=toOld(r2(done-wd)), dSub=dd?(dd>=r2(done-wd)-0.005?'за прошлые месяцы':`из них ${money(dd)} — за прошлые месяцы`):'';
-    box.innerHTML=`<div class="zcard">${head(`С дохода · ${R.head}`,'Изменить',[R.note,inc.some(i=>i.acc==='broker')?'кроме пришедшего прямо на брокерский счёт':''].filter(Boolean).join(' · '))}
+    box.innerHTML=`<div class="zcard">${head(`С дохода · ${R.head}`,'Изменить',[R.note,sk.length?`не считается: ${esc(sk.join(', '))}`:'',inc.some(i=>i.acc==='broker')?'кроме пришедшего прямо на брокерский счёт':''].filter(Boolean).join(' · '))}
       ${due>0?zRow('Нужно отложить за месяц',money(dueR),'','zp')+zRow('Уже переведено',money(done),'',wd>=0.01?'zp':'')+(wd>=0.01?zRow('Выведено со счёта',money(wd)):'')+last()
         :(done>=0.01?zRow('Уже переведено за месяц',money(done),dSub,wd>=0.01?'zp':''):'')+(wd>=0.01?zRow('Выведено со счёта',money(wd)):'')}${oRow}</div>`;
   }
@@ -4101,6 +4154,15 @@ const recInLim=i=>inLim(catOf(i.cat).id,String(i.date).slice(0,7));
 /* its new place from this month on; back where it was — nothing is left written */
 function limPut(c,id,on){const k=nowKey(), old=(c.lim?.[id]||[]).filter(x=>x.from<k), was=old.length?!!old[old.length-1].on:LIM0(id);
   const l=on===was?old:[...old,{from:k,on:on?1:0}];c.lim={...c.lim};if(l.length)c.lim[id]=l;else delete c.lim[id];if(!Object.keys(c.lim).length)delete c.lim}
+/* a category's own limit for a month («Категории», owner, 25.12.2026): settings.cats.max {id:[{from:'2026-12',v}]} — from that month on, the months before keep theirs; v 0 — taken off.
+   It only shows what is left of it: the month's limit counts as it did. Counted in whole kopecks */
+const maxCan=c=>limCan(c)&&c.id!=='zakat', kp=n=>Math.round(+((+n||0)*100).toFixed(6));
+const maxAt=(id,k)=>{let v=0;const l=maxCan(CAT[id])&&state.settings.cats?.max?.[id];if(Array.isArray(l))for(const x of l)if(x&&x.from<=k)v=+x.v||0;return v};
+function maxPut(c,id,v){const k=nowKey(), old=(c.max?.[id]||[]).filter(x=>x.from<k), was=old.length?old[old.length-1].v:0;
+  const l=v===was?old:[...old,{from:k,v}];c.max={...c.max};if(l.length)c.max[id]=l;else delete c.max[id];if(!Object.keys(c.max).length)delete c.max}
+/* what is left of it after the month's spendings given (below zero — over it); null — no limit that month */
+const maxLeft=(id,k,list)=>{const m=maxAt(id,k);return m?(kp(m)-list.reduce((s,i)=>catOf(i.cat).id===id?s+kp(i.amount):s,0))/100:null};
+const maxTxt=v=>v<0?`сверх лимита ${money(-v)}`:`осталось ${money(v)}`;
 /* «≈ 800 ₽ в день до 31 октября»: what is left of the limit for each day of the month still to come, today included (whole rubles, down) */
 function perDay(left){
   const n=daysInMonth(), d=n-now.getDate()+1, v=Math.floor(left/d);
@@ -4433,6 +4495,7 @@ function catEdHtml(){
     <p class="accl">Название</p><input id="ceName" maxlength="24" autocomplete="off" placeholder="${esc(def)}" value="${esc(e.name??cur)}" aria-label="Название" aria-describedby="ceErr"><p>Пусто — вернётся «${esc(def)}».</p>
     ${c?`<p class="accl">Значок</p>${icGrid(e.ic??ICON[c.id])}`:''}
     ${limCan(c)?`<label class="evsw pswitch"><span>Входит в лимит</span><input type="checkbox" role="switch" id="ceLim"${e.lim??inLim(c.id,nowKey())?' checked':''}><i aria-hidden="true"></i></label><small class="evh" id="ceLimH" hidden>С ${NB(shortDate.format(new Date(now.getFullYear(),now.getMonth(),1)))} и дальше, прошлые месяцы не изменятся</small>`:''}
+    ${maxCan(c)?`<p class="accl">Свой лимит на месяц</p><input id="ceMax" class="num" inputmode="decimal" autocomplete="off" placeholder="Не задан" value="${esc(e.max??(maxAt(c.id,nowKey())?vIn(maxAt(c.id,nowKey())):''))}" aria-label="Свой лимит на месяц" aria-describedby="ceErr ceMaxH"><small class="evh" id="ceMaxH"></small>`:''}
     <p class="err" role="alert" id="ceErr" hidden></p>
     <div class="row"><button class="primary" type="submit">Сохранить</button><button class="linkbtn" type="button" data-accback>Отмена</button></div>
     <div class="accdz"><button type="button" class="linkbtn" id="ceReset">Вернуть как было</button>${canHide(c)?`<button type="button" class="linkbtn${catHidden(c.id)?'':' del'}" id="ceHide">${catHidden(c.id)?'Вернуть на плитки':'Удалить'}</button>`:''}</div>${canHide(c)?'<p>Удалённая плитка пропадает, её записи остаются и считаются.</p>':''}</form></div>`;
@@ -4441,6 +4504,13 @@ function bindCatEd(E){
   const f=$('ceForm');if(!f)return;
   $('ceName').oninput=e=>{E.name=e.target.value;$('ceErr').hidden=true};
   const L=$('ceLim');if(L){const say=()=>{$('ceLimH').hidden=L.checked===inLim(E.cat,nowKey())};L.onchange=()=>{E.lim=L.checked;say()};say()}
+  /* under the limit's field: what is left this month; while another sum is typed — from when it counts */
+  const M=$('ceMax');if(M){const v0=maxAt(E.cat,nowKey()), own=inMonth(now.getFullYear(),now.getMonth()).filter(i=>typeOf(i)==='out'&&!isTrip(i));
+    const say=()=>{const s=M.value.trim(), v=s?parseNum(s):0;$('ceMaxH').textContent=v!==v0?`С ${NB(shortDate.format(new Date(now.getFullYear(),now.getMonth(),1)))} и дальше, прошлые месяцы не изменятся`:v0?`В этом месяце ${maxTxt(maxLeft(E.cat,nowKey(),own))}`:'Можно не заполнять'};
+    /* on a narrow phone the keys leave a low window: it scrolls to the field with the line under it, once it has come to its place */
+    M.addEventListener('focus',()=>setTimeout(()=>{if(document.activeElement!==M)return;const r=f.getBoundingClientRect(), t=M.getBoundingClientRect().top, b=$('ceMaxH').getBoundingClientRect().bottom;
+      if(t<r.top+12||b>r.bottom-8)f.scrollBy({top:(t+b-r.top-r.bottom)/2,behavior:'smooth'})},300));
+    selIn(M);M.oninput=()=>{E.max=M.value;$('ceErr').hidden=true;M.setAttribute('aria-invalid',false);say()};say()}
   icBind(f,E);
   /* a new tile: a name it doesn't share with another; goes to the end of its group */
   if(E.newg){f.onsubmit=async e=>{e.preventDefault();fresh();const nm=accName($('ceName').value), say=t=>{const r=$('ceErr');r.textContent=t;r.hidden=false;$('ceName').focus({preventScroll:true})};
@@ -4455,11 +4525,16 @@ function bindCatEd(E){
     const nm=reset?'':accName($('ceName').value), prev=state.settings.cats;
     /* two tiles with one name can't be told apart in «Итоги» and the edit form (as with accounts); the app's own two «Другое» stay */
     if(E.cat&&nm&&nm!==def&&CATS.some(x=>x.id!==id&&x.name.toLowerCase()===nm.toLowerCase())){const r=$('ceErr');r.textContent='Категория с таким названием уже есть.';r.hidden=false;$('ceName').focus({preventScroll:true});return}
+    /* the category's own limit: empty or 0 — none */
+    const m0=maxCan(CAT[id])?maxAt(id,nowKey()):0;let m=m0;
+    if($('ceMax')){const s=reset?'':$('ceMax').value.trim();m=s?parseNum(s):0;
+      if(isNaN(m)||m>MAX_ENTRY&&m!==m0){const r=$('ceErr');r.textContent=isNaN(m)?NUM_ERR+'.':BIG_ERR();r.hidden=false;fieldErr($('ceMax'),r);$('ceMax').focus({preventScroll:true});return}
+      if(m!==m0)maxPut(c,id,m)}
     c[k]={...c[k]};if(nm&&nm!==def)c[k][id]=nm;else delete c[k][id];
     if(E.cat){const ic=reset?ICON0[id]:E.ic??ICON[id];c.icons={...c.icons};if(ic!==ICON0[id])c.icons[id]=ic;else delete c.icons[id]}
     const was=limCan(CAT[id])&&inLim(id,nowKey()), on=limCan(CAT[id])&&(reset?LIM0(id):E.lim??was);if(on!==was)limPut(c,id,on);
     state.accEd=null;
-    if(await saveSettings({cats:c},true)) toast(reset?`«${def}» — как было`:on!==was?`«${nm||def}» ${on?'теперь входит в лимит':'больше не входит в лимит'}`:`«${nm||def}» сохранено`,()=>saveSettings({cats:prev}));
+    if(await saveSettings({cats:c},true)) toast(reset?`«${def}» — как было`:on!==was?`«${nm||def}» ${on?'теперь входит в лимит':'больше не входит в лимит'}`:m!==m0?`«${nm||def}»: ${m?`лимит ${money(m)} в месяц`:'свой лимит убран'}`:`«${nm||def}» сохранено`,()=>saveSettings({cats:prev}));
     else{state.accEd=E;render();const r=$('ceErr');if(r){r.textContent=saveErr(saveSettings.err);r.hidden=false}}};
   f.onsubmit=e=>{e.preventDefault();save(false)};
   $('ceReset').onclick=()=>save(true);
@@ -5222,7 +5297,7 @@ function pctOf(list,total){
 }
 /* a category's share: a sum too small for a whole percent is «<1», not 0 */
 const pctTxt=(p,v)=>p||!(v>0)?String(p||0):'<1';
-function barsHtml(list,total,pm){
+function barsHtml(list,total,pm,mk){
   const by={};list.forEach(i=>{const id=catOf(i.cat).id;by[id]=(by[id]||0)+(+i.amount||0)});
   /* a category at 0 ₽ (a trip result that came to exactly 0) has no bar */
   const rows=Object.entries(by).filter(r=>r[1]>=0.005).sort((a,b)=>b[1]-a[1]);
@@ -5230,7 +5305,7 @@ function barsHtml(list,total,pm){
   return {n:rows.length,html:rows.map(([c,v])=>`<button type="button" class="bar${String(CAT[c].name).split(/\s+/).some(w=>w.length>11)?' long-label':''}" data-cat="${c}" style="--c:${cvar(c)}" aria-haspopup="dialog">
     <span class="name"><span class="dot"></span><span>${esc(CAT[c].name)}</span></span>
     <span class="val num">${money(v)}<small>${esc(pctTxt(pm[c],v))} %</small></span>
-    <span class="track"><i style="width:${Math.min(100,v/total*100)}%"></i></span></button>`).join('')};
+    <span class="track"><i style="width:${Math.min(100,v/total*100)}%"></i></span>${(l=>l===null?'':`<span class="bmax${l<0?' over':''}">${maxTxt(l)}</span>`)(mk?maxLeft(c,mk,list):null)}</button>`).join('')};
 }
 /* the bars of a month. Повседневные and Отдельно are parts of one month's spending: their percents add up to 100 together */
 const bdSets=(out,inc,tripOut)=>{const spent=sum(out)||1, po=pctOf(out,sum(out));
@@ -5238,7 +5313,7 @@ const bdSets=(out,inc,tripOut)=>{const spent=sum(out)||1, po=pctOf(out,sum(out))
 function renderBreakdown(out,inc,tripOut){
   const cs=state.catSheet, open=cs&&!$('sheet').hidden, same=open&&cs.y===state.y&&cs.m===state.m;
   let anyOut=false,anyIn=false;
-  bdSets(out,inc,tripOut).forEach(([k,list,tot,pm0])=>{const pm=pm0||pctOf(list,tot), r=barsHtml(list,tot,pm);$('bars'+k).innerHTML=r.html;$('bd'+k).hidden=!r.n;if(k==='In')anyIn=!!r.n;else if(k!=='Trip')anyOut=anyOut||!!r.n;
+  bdSets(out,inc,tripOut).forEach(([k,list,tot,pm0])=>{const pm=pm0||pctOf(list,tot), r=barsHtml(list,tot,pm,k==='Daily'||k==='Sep'?monthKey():'');$('bars'+k).innerHTML=r.html;$('bd'+k).hidden=!r.n;if(k==='In')anyIn=!!r.n;else if(k!=='Trip')anyOut=anyOut||!!r.n;
     /* a bar opens its records of this month in a window over Итоги (an open one follows a change made in another copy of the app) */
     $('bars'+k).querySelectorAll('.bar').forEach(b=>b.onclick=()=>catSheet(b.dataset.cat,k,list,pm));
     if(same&&cs.k===k) catFill(cs.c,k,list,pm)});
@@ -5261,8 +5336,9 @@ function catFill(c,k,list,pm){
   $('sheetTitle').textContent=(CAT[c]?.name||'Другое')+(k==='Trip'?' · командировка':'');
   $('sheetSub').textContent=`${k==='Trip'?tripShown().label:monthLbl(state.catSheet?.y,state.catSheet?.m)} · ${money(tot)} · ${pctTxt(pm[c],tot)} %`;
   const sb=$('sheetBody');
-  sb.innerHTML=recs.length?`${n?`<p class="ccount">${n} ${plural(n,'запись','записи','записей')} · нажмите на запись, чтобы изменить</p>`:''}<div class="clist crecs">${recs.map(i=>i.tripOver?tripOverRow(i):itemRow(i,true,null,true)).join('')}</div>`
-    :'<div class="empty"><p>Записей в этой категории больше нет.</p></div>';
+  const mk=k==='Daily'||k==='Sep'?monthKey(state.catSheet?.y,state.catSheet?.m):'', ml=mk?maxLeft(c,mk,recs):null;
+  sb.innerHTML=(ml===null?'':`<p class="ccount cmax${ml<0?' over':''}">Лимит ${money(maxAt(c,mk))} · <b>${maxTxt(ml)}</b></p>`)+(recs.length?`${n?`<p class="ccount">${n} ${plural(n,'запись','записи','записей')} · нажмите на запись, чтобы изменить</p>`:''}<div class="clist crecs">${recs.map(i=>i.tripOver?tripOverRow(i):itemRow(i,true,null,true)).join('')}</div>`
+    :'<div class="empty"><p>Записей в этой категории больше нет.</p></div>');
   bindEdits(sb);armDeletes(sb,delItem,'Запись удалена',delAsk);
 }
 function catSheet(c,k,list,pm){
@@ -7128,7 +7204,7 @@ const viewGone=()=>{clearTimeout(viewTimer);const o=viewOut;viewOut=null;if(!o)r
 /* a tab's button: the tab opens where it was left; pressed again on the open tab, the page rolls up to its top (at the top already — the tab is opened anew, as before) */
 const tabTap=t=>{const sc=$('scroller');if(t===state.tab&&sc.scrollTop>1){held=0;sc.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}setTab(t,true)};
 function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=state.find!==null&&from==='history'?findY:sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(!$('yearSheet').hidden)closeYear();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}if(t!==state.tab)state.tripI=null;findOff();state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
-  $('debtAddModal').hidden=true;$('oweAddModal').hidden=true;if(!$('bkModal').hidden){$('bkModal').hidden=true;wipeReset();restoreReset();prevReset();updReset(true)}
+  $('debtAddModal').hidden=true;$('oweAddModal').hidden=true;if(!$('bkModal').hidden){$('bkModal').hidden=true;wipeReset();restoreReset();prevReset();updReset(true);bfReset()}
   /* the transfer and the check of a sum are windows of «Деньги» (oPay opens the transfer and then goes there) */
   if(t!=='money'){state.xferOpen=false;state.recon=null}
   render();
@@ -7278,7 +7354,7 @@ const wipeReset=()=>{const b=$('wipeBtn');clearTimeout(wipeT);delete b.dataset.a
 $('wipeBk').onclick=()=>{if(Date.now()-$('wipeBtn').dataset.armed<600)return;wipeReset();$('backupBtn').onclick()};
 $('brokenDlBtn').onclick=brokenDl;
 /* a closed window drops both questions: «Очистить всё» and a picked copy waiting for its second tap */
-const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();updReset(true);tabReset();dlgSync()})};
+const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();updReset(true);tabReset();bfReset();dlgSync()})};
 $('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=t.defaultValue=tripAllowIn();$('taErr').hidden=true;guardDraw();$('bkModal').hidden=false;dlgSync()};
 /* turned on again: the % counts from now — what came in while it was off doesn't become a «долг себе» (owner, 09.12.2026) */
 $('swBroker').onclick=async()=>{const s=state.settings, on=s.showBroker===false, prev={showBroker:s.showBroker,brokerOwed:s.brokerOwed}, a=s.accounts;
@@ -7342,7 +7418,7 @@ $('wipeBtn').onclick=async()=>{
   if(Date.now()-b.dataset.armed<600) return;
   wipeReset();b.disabled=true;b.textContent='Очищаю…';
   const st=state.settings, keep={};
-  for(const k of Object.keys(st)) if(/^seed|^limitSet$|^limitDefault$|^brokerPctHist$|^show[A-Z]|^tripAllow$|^tripLeft$/.test(k)) keep[k]=st[k];
+  for(const k of Object.keys(st)) if(/^seed|^limitSet$|^limitDefault$|^brokerPctHist$|^brokerSkip$|^show[A-Z]|^tripAllow$|^tripLeft$/.test(k)) keep[k]=st[k];
   /* set up by the first run: the steps come again, as on a new phone (else the app's first owner's tiles would show) */
   const next=st.cats?.set?{budget:DEFAULT_LIMIT,limitSet:true,limitDefault:true}:{...keep,budget:st.budget===undefined?DEFAULT_LIMIT:st.budget,limitSet:true,...(st.budget===undefined?{limitDefault:true}:{}),brokerPct:st.brokerPct||10};
   /* «Откладывать %» stays off — its account, empty now, stays away with it */
@@ -7426,9 +7502,11 @@ function normBackup(d){
     set(c,'icons',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>ok(k)&&ICONS.includes(x))));
     set(c,'hidden',h=>list(h,w).filter(k=>typeof k==='string'&&ok(k)&&(mine.has(k)||canHide(CAT[k]))));
     set(c,'lim',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,l])=>ok(k)&&Array.isArray(l)).map(([k,l])=>[k,l.filter(x=>x&&MON_RE.test(x.from)).sort((x,y)=>x.from<y.from?-1:1).map(x=>({from:x.from,on:x.on?1:0}))]).filter(([,l])=>l.length)));
+    set(c,'max',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,l])=>ok(k)&&Array.isArray(l)).map(([k,l])=>[k,l.filter(x=>x&&MON_RE.test(x.from)&&Number.isFinite(x.v)&&x.v>=0&&x.v<=1e13).sort((x,y)=>x.from<y.from?-1:1).map(x=>({from:x.from,v:r2(x.v)}))]).filter(([,l])=>l.length)));
     set(c,'order',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([g])=>hasOwn(GH0,g)).map(([g,l])=>[g,list(l,w).filter(k=>typeof k==='string'&&ok(k))])));return c});
   set(st,'tripStart',v=>anc(v,'остатка командировочных'));set(st,'brokerOwed',v=>anc(v,'не отложенного на брокерский счёт'));
   set(st,'brokerPctHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.pct=N(h.pct,sw,'неверный процент на брокер');tm(h,['from'],sw);return h}));
+  set(st,'brokerSkip',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.off=list(h.off,sw).filter(k=>typeof k==='string'&&k!=='trip_left').map(cut);tm(h,['from'],sw);return h}));
   set(st,'zakat',v=>{const w='настроек закята', z={...obj(v,w)};
     if(z.metal!=null&&z.metal!=='silver'&&z.metal!=='gold') no(w,'неверный металл',z.metal);
     set(z,'price',p=>big(N(p,w,'неверная цена'),w,p));
@@ -7538,7 +7616,7 @@ $('restoreFile').onchange=async e=>{
     /* his accounts and categories are lost with them too — one with nothing set is none */
     filled=o=>o&&Object.values(o).some(v=>v&&(typeof v!=='object'||Object.keys(v).length))?o:null;
   /* nothing to lose (a fresh start, or saved data that didn't read): no question. «Командировка началась» is data — «Очистить всё» takes it away */
-  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>limHist(s).length?limHist(s):null)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))
+  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>s.brokerSkip?.length?s.brokerSkip:null)||own(s=>limHist(s).length?limHist(s):null)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))
     ||(st.budget!==undefined&&!st.limitDefault&&lim(st)!==lim(d.settings)))){applyRestore(d);return}
   /* picked from the banner: the question is asked in the window on «Деньги» — on a closed one it is neither seen nor answered */
   if($('bkModal').hidden){if(state.tab!=='money')setTab('money');$('bkModal').hidden=false;dlgSync()}
