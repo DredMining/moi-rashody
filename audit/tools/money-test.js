@@ -453,6 +453,43 @@ const EVERY = [
 const EVGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' ');return {card:nb(document.querySelector('.al-ev')?.innerText||'').replace(/\\s+/g,' ').trim(),recs:state.items.map(i=>[i.date,i.type,i.amount,i.acc].join(' ')).sort(),
   next:(state.settings.every||[]).map(x=>x.next+' '+x.amount),sber:walletValue('sber'),left:+nb($('total')._full??$('total').textContent).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'),owed:brokerOwed(),...(window.__r||{})}`;
 
+// Скрытая сумма счёта (settings.accounts.veil) и категория в лимите или вне его (settings.cats.lim) — 24.12.2026. На часах 20.11.2026.
+// Сбер 50 000 + 90 000 − 6 000 − 4 000 = 130 000, Т-Банк 18 400, Копильник 340 000 — всего 488 400. Лимит 30 000: в ноябре «Такси» 4 000 в лимите, «Семья» 6 000 — нет;
+// в октябре «Такси» 1 000 и «Семья» 2 000 внесены раньше дня, когда вписан остаток, и счёт не двигают. [что проверяем, набор, что ждём, что нажать или null]
+const VS = o => ({ items: [rec('2026-10-10', { type: 'out', cat: 'taxi', amount: 1000, acc: 'sber' }), rec('2026-10-12', { type: 'out', cat: 'family', amount: 2000, acc: 'sber' }),
+  rec('2026-11-05', { type: 'in', cat: 'salary', amount: 90000, acc: 'sber' }), rec('2026-11-06', { type: 'out', cat: 'family', amount: 6000, acc: 'sber' }), rec('2026-11-07', { type: 'out', cat: 'taxi', amount: 4000, acc: 'sber' })], debts: [],
+  settings: { budget: 30000, limitSet: true, lastBackup: NOW, wallets: { sber: { amount: 50000, at: at('2026-11-01', 8) }, tbank: { amount: 18400, at: at('2026-11-01', 8) }, piggy: { amount: 340000, at: at('2026-11-01', 8) } }, ...o } });
+const VGO = `const eye=async(g,id)=>{setTab('money');$('accSetOpen').click();await w(300);const d=document.querySelector('[data-accg="'+g+'"]');if(d.getAttribute('aria-expanded')!=='true')d.click();await w(300);document.querySelector('[data-veil="'+id+'"]').click();await w(700);document.querySelector('.accset .row [data-wclose]').click();await w(500)};
+  const cat=async(id,f)=>{setTab('money');$('catSetOpen').click();await w(300);document.querySelector('[data-cated="'+id+'"]').click();await w(300);f();await w(700);r.note=nb(document.querySelector('[data-cated="'+id+'"] small')?.textContent||'');document.querySelector('.accset .row [data-wclose]').click();await w(500)};
+  const flip=()=>{$('ceLim').click();$('ceForm').requestSubmit()}, lim=()=>JSON.stringify(state.settings.cats?.lim||0);`;
+const VREAL = { sber: 130000, tbank: 18400, piggy: 340000 }, VLEFT = { '2026-10': 29000, '2026-11': 26000 };
+const VEILS = [
+  ['глазок у Копильника: точки, в «Всего денег» и итоге группы его нет; остатки, лимит, 10 % и закят те же', VS(), { total: '148 400 ₽', groups: '148 400 ₽|••••', seen: '130 000 ₽|18 400 ₽|••••', real: VREAL, owed: 9000, zakat: 488400, leftBy: VLEFT }, VGO + `await eye('save','piggy');`],
+  ['второй раз на глазок — всё как было, лишнего в настройках нет', VS(), { total: '488 400 ₽', groups: '148 400 ₽|340 000 ₽', seen: '130 000 ₽|18 400 ₽|340 000 ₽', veil: null }, VGO + `await eye('save','piggy');await eye('save','piggy');`],
+  ['скрыты все: ни одной суммы на «Деньгах»', VS({ accounts: { veil: ['sber', 'tbank', 'piggy'] } }), { total: '••••', groups: '••••|••••', seen: '••••|••••|••••', real: VREAL, leftBy: VLEFT }],
+  // 130 000 − 200 000 = −70 000
+  ['трата больше, чем на скрытом счёте: предупреждение без суммы, второе нажатие записывает', VS({ accounts: { veil: ['sber'] } }), { warn: 'Сбербанк: денег не хватит, после записи счёт уйдёт в минус. Проверьте сумму и счёт.', asked: 130000, tile: '••••', real: { ...VREAL, sber: -70000 } },
+    `state.pend={type:'out',scope:'own',amount:200000,word:'диван',cat:'other',note:'',date:iso(now)};stepAcc();await w(300);const b=$('sheetBody').querySelector('[data-acc="sber"]');r.tile=b.querySelector('small').textContent;b.click();const g=$('sheetBody').querySelector('.sheet-go .submit');g.click();await w(100);
+    r.warn=nb($('sheetBody').querySelector('.accwarn').textContent);r.asked=walletValue('sber');await w(700);g.click();await w(700);`],
+  // декабрь пустой: 30 000 при любом выборе
+  ['«Семья» в лимите: ноябрь −6 000, октябрь прежний', VS(), { leftBy: { '2026-10': 29000, '2026-11': 20000, '2026-12': 30000 }, note: 'входит в лимит', lim: '{"family":[{"from":"2026-11","on":1}]}', real: VREAL, owed: 9000 }, VGO + `await cat('family',flip);r.lim=lim();`],
+  ['«Такси» вне лимита: ноябрь +4 000, октябрь прежний; «вне лимита» 10 000', VS(), { leftBy: { '2026-10': 29000, '2026-11': 30000 }, note: 'не входит в лимит', outside: 'вне лимита 10 000 ₽' }, VGO + `await cat('taxi',flip);r.outside=nb($('limitLine').textContent);`],
+  ['вернул в том же месяце — следа нет', VS(), { leftBy: VLEFT, note: '', lim: '0' }, VGO + `await cat('family',flip);await cat('family',flip);r.lim=lim();`],
+  ['с октября в лимите, с ноября снова нет: октябрь помнит своё', VS({ cats: { lim: { family: [{ from: '2026-10', on: 1 }] } } }), { leftBy: { '2026-10': 27000, '2026-11': 26000 }, note: '', lim: '{"family":[{"from":"2026-10","on":1},{"from":"2026-11","on":0}]}' }, VGO + `await cat('family',flip);r.lim=lim();`],
+  ['«Вернуть как было» возвращает и лимит, «Отменить» — снова выбранное', VS({ cats: { lim: { taxi: [{ from: '2026-11', on: 0 }] } } }), { reset: 26000, leftBy: { '2026-10': 29000, '2026-11': 30000 } }, VGO + `await cat('taxi',()=>$('ceReset').click());state.y=2026;state.m=10;render();r.reset=num($('total')._full);$('toast').querySelector('.undo').click();await w(500);`],
+  ['«Сравнение» и таблица — по выбору своего месяца', VS({ cats: { lim: { family: [{ from: '2026-11', on: 1 }], taxi: [{ from: '2026-11', on: 0 }] } } }), { cmp: 'Траты в лимит 6 000 1 000|Вне лимита 4 000 2 000', csv: '2026-10-10 да|2026-10-12 нет|2026-11-06 да|2026-11-07 нет', leftBy: { '2026-10': 29000, '2026-11': 24000 } },
+    `setTab('stats');state.statView='cmp';state.cmpA='2026-11';state.cmpB='2026-10';render();r.cmp=[...document.querySelectorAll('#cmp .cmp-row.t')].slice(0,2).map(x=>nb(x.querySelector('.cmp-name').textContent)+' '+[...x.querySelectorAll('.cmp-amount')].map(a=>nb(a.textContent)).join(' ')).join('|');
+    let file='';saveFile=async(n,d)=>{file=d;return true};await $('exportAll').onclick();r.csv=file.split('\\n').slice(1).map(l=>l.split(';')).filter(c=>c[1]==='Расход').map(c=>c[0]+' '+c[6]).join('|');`],
+  ['копия: скрытые суммы и выбор лимита на месте, испорченное отброшено', VS({ accounts: { veil: ['piggy'] } }), { copy: '["piggy"] {"family":[{"from":"2026-10","on":1},{"from":"2026-11","on":0}]}' },
+    `const n=normBackup({app:'moi-rashody',version:1,debts:[],items:[],settings:{...JSON.parse(JSON.stringify(state.settings)),accounts:{veil:['piggy','nope',5,'piggy']},cats:{lim:{family:[{from:'2026-11',on:0},{from:'2026-10',on:1},{from:'x',on:1},null],nope:[{from:'2026-10',on:1}],taxi:'x'}}}});r.copy=JSON.stringify(n.settings.accounts.veil)+' '+JSON.stringify(n.settings.cats.lim);`]
+];
+const VEILACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' ').trim(), num=s=>+nb(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), r=window.__r={};${a}return 1`;
+const VEILGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' ').trim(), num=s=>+nb(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), leftBy={};renderWallets();
+  for(const k of ['2026-10','2026-11','2026-12']){state.y=2026;state.m=+k.slice(5)-1;render();leftBy[k]=num($('total')._full??$('total').textContent)}
+  const txt=q=>[...document.querySelectorAll(q)].map(x=>nb(x.textContent)).join('|');
+  return {total:nb($('moneyTotal').textContent),groups:txt('#wallets .whead b'),seen:txt('#wallets .wrow b:not(.none)'),real:{sber:walletValue('sber'),tbank:walletValue('tbank'),piggy:walletValue('piggy')},owed:brokerOwed(),
+    zakat:zModel()?.at('2026-11-20')??null,leftBy,veil:state.settings.accounts?.veil??null,...(window.__r||{})}`;
+
 // Итоги за год и таблицы (24.12.2026): год — сумма своих месяцев до копейки, по правилам месяца. [что проверяем, набор, что ждём, что нажать или null]
 // Из окна «Весь год»: y — год, sums — доходы, расходы, разница; top — три самые большие траты; months — разница месяцев с записями; add — сложенные 12 месяцев.
 // Таблицы: [имя файла, строк без заголовка] за месяц, за год и за всё время; cols — столбцы у всех трёх одни
@@ -563,6 +600,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Срок возврата долга', DUES, DUEGOT, LIMACT);
   await block('Повторяющиеся платежи', EVERY, EVGOT, LIMACT);
   await block('Итоги за год и таблицы', YEARS, YEARGOT, YEARACT);
+  await block('Скрытая сумма и что входит в лимит', VEILS, VEILGOT, VEILACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -581,10 +619,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + YEARS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + EVERY.length + YEARS.length + VEILS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, года и таблиц: ${YEARS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, повторяющихся платежей: ${EVERY.length}, года и таблиц: ${YEARS.length}, скрытых сумм и выбора лимита: ${VEILS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
