@@ -3,7 +3,7 @@
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получено» командировочные — 2,
 // выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3,
 // файл со старого адреса — 2,
-// срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 8, свой лимит у категории — 14, каждый на своём наборе записей;
+// срок закята заранее и «Не знаю дату» — 12, срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 8, свой лимит у категории — 14, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -453,6 +453,35 @@ const EVERY = [
 const EVGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' ');return {card:nb(document.querySelector('.al-ev')?.innerText||'').replace(/\\s+/g,' ').trim(),recs:state.items.map(i=>[i.date,i.type,i.amount,i.acc].join(' ')).sort(),
   next:(state.settings.every||[]).map(x=>x.next+' '+x.amount),sber:walletValue('sber'),left:+nb($('total')._full??$('total').textContent).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'),owed:brokerOwed(),...(window.__r||{})}`;
 
+// Закят: строка на «Учёте» за 30 дней до срока и «Не знаю дату» — 25.12.2026. Серебро 100 ₽/г — нисаб 59 500 ₽, Сбер 100 000, на часах 20.11.2026 (10 джумада-уль-ахира 1448).
+// Сроки — по календарю Умм-аль-Кура: 10.12.2025 (19.06.1447) → 29.11.2026; 31.12.2025 (11.07.1447) → 20.12.2026; 01.01.2026 (12.07.1447) → 21.12.2026; 20.11.2026 (10.06.1448) → 09.11.2027.
+// [что проверяем, набор, что ждём, что нажать или null]
+const ZN = () => { const s = ZS([], [], '2025-06-01', {}); delete s.settings.zakat; return s; };
+const zGave = amount => [rec('2026-10-10', { type: 'out', cat: 'zakat', amount, acc: 'sber' })];
+const ZDUN = `openZakat();await w(300);$('zSet').click();await w(300);$('zPrice').value='100';$('zPrice').dispatchEvent(new Event('input',{bubbles:true}));`;
+const ZASK = (yes, past) => ZDUN + `$('zDunno').click();await w(100);r.ask=nb($('zAskBox').textContent).includes('не меньше 59 500 ₽');document.querySelector('[data-zask="${yes}"]').click();await w(100);r.from=$('zStart').value;
+  ${past ? `document.querySelector('[name="zPast"][value="${past}"]').click();` : `r.q=$('zPastBox').textContent;`}$('zForm').requestSubmit();await w(1000);`;
+const ZCLOCK = d => `{const D=Date,off=new D('${d}').getTime()-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+off)}static now(){return D.now()+off}}}refreshToday();await w(900);`;
+const ZSOONS = [
+  ['срок 29 ноября: строка за 9 дней, год не тронут', ZS([], [], '2025-12-10'), { soon: 'Закят через 9 дней · 29 ноября около 2 500 ₽', start: '2025-12-10', years: [], owed: 0 }],
+  ['ровно 30 дней — строка уже есть', ZS([], [], '2025-12-31'), { soon: 'Закят через 30 дней · 20 декабря около 2 500 ₽' }],
+  ['31 день — строки ещё нет', ZS([], [], '2026-01-01'), { soon: '' }],
+  // 100 000 × 2,5 % = 2 500; 2 500 − 777,77 = 1 722,23
+  ['отдано досрочно 777,77: в строке остаток', ZS(zGave(777.77), [], '2025-12-10'), { soon: 'Закят через 9 дней · 29 ноября около 1 722 ₽', owed: 0 }],
+  ['всё отдано досрочно — строки нет', ZS(zGave(2500), [], '2025-12-10'), { soon: '', owed: 0 }],
+  ['денег стало меньше нисаба: строки нет, приложение спрашивает про год', ZS([rec('2026-11-10', { type: 'out', cat: 'other', label: 'Покупка', amount: 60000, acc: 'sber' })], [], '2025-12-10'), { soon: '', dip: true }],
+  ['28 ноября 23:59 — «завтра», срок ещё не наступил', ZS([], [], '2025-12-10'), { soon: 'Закят завтра · 29 ноября около 2 500 ₽', years: [], owed: 0 }, ZCLOCK('2026-11-28T23:59:00+03:00')],
+  ['29 ноября 00:00 по местному времени — «к оплате» вместо строки', ZS([], [], '2025-12-10'), { soon: '', start: '2026-11-29', years: ['2026-11-29 2500'], owed: 2500 }, ZCLOCK('2026-11-29T00:00:05+03:00')],
+  ['«Не знаю дату» → «Скорее да», закят за год отдан: год идёт с сегодня', ZN(), { ask: true, from: '2025-12-01', start: '2026-11-20', years: [], owed: 0, end: '2027-11-09' }, ZASK(1, 'paid')],
+  ['«Скорее да», не отдан: 2 500 к оплате сегодня', ZN(), { ask: true, from: '2025-12-01', start: '2026-11-20', years: ['2026-11-20 2500'], owed: 2500 }, ZASK(1, 'charge')],
+  ['«Скорее нет»: ничего не начислено, срок через лунный год', ZN(), { ask: true, from: '2026-11-20', q: '', start: '2026-11-20', years: [], owed: 0, end: '2027-11-09' }, ZASK(0)],
+  ['дата уже стоит: ссылки «Не знаю дату» нет, «Сохранить» ничего не меняет, копия та же', ZS([], [], '2025-12-10'), { link: false, same: true, copy: true, start: '2025-12-10', years: [], owed: 0 },
+    `const z0=JSON.stringify(zset());openZakat();await w(300);$('zSet').click();await w(300);r.link=!!$('zDunno');$('zForm').requestSubmit();await w(1000);r.same=JSON.stringify(zset())===z0;
+    r.copy=JSON.stringify(normBackup({app:'moi-rashody',version:1,debts:[],items:[],settings:JSON.parse(JSON.stringify(state.settings))}).settings.zakat)===JSON.stringify({...JSON.parse(z0),years:[],extra:[]});`]
+];
+const ZSOONGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '), z=zset(), b=$('zSoonGo');
+  return {...(window.__r||{}),soon:b?nb(b.querySelector('.al-two').innerText).replace(/\\s+/g,' ').trim():'',dip:!!$('zDipGo'),start:z.start??null,end:z.start?hawlEnd(z.start):null,years:(z.years||[]).map(y=>y.due+' '+y.amount),owed:zLedger(z).owed}`;
+
 // Скрытая сумма счёта (settings.accounts.veil) и категория в лимите или вне его (settings.cats.lim) — 24.12.2026. На часах 20.11.2026.
 // Сбер 50 000 + 90 000 − 6 000 − 4 000 = 130 000, Т-Банк 18 400, Копильник 340 000 — всего 488 400. Лимит 30 000: в ноябре «Такси» 4 000 в лимите, «Семья» 6 000 — нет;
 // в октябре «Такси» 1 000 и «Семья» 2 000 внесены раньше дня, когда вписан остаток, и счёт не двигают. [что проверяем, набор, что ждём, что нажать или null]
@@ -638,6 +667,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Срок возврата долга', DUES, DUEGOT, LIMACT);
   await block('Повторяющиеся платежи', EVERY, EVGOT, LIMACT);
   await block('Итоги за год и таблицы', YEARS, YEARGOT, YEARACT);
+  await block('Закят: строка заранее и «Не знаю дату»', ZSOONS, ZSOONGOT, LIMACT);
   await block('Скрытая сумма и что входит в лимит', VEILS, VEILGOT, VEILACT);
   await block('Свой лимит у категории', CATMAX, CMGOT, LIMACT);
   // the keyboards come only under a finger: the page opens again as on a phone
@@ -658,10 +688,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + EVERY.length + YEARS.length + VEILS.length + CATMAX.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + EVERY.length + YEARS.length + ZSOONS.length + VEILS.length + CATMAX.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, повторяющихся платежей: ${EVERY.length}, года и таблиц: ${YEARS.length}, скрытых сумм и выбора лимита: ${VEILS.length}, своего лимита у категории: ${CATMAX.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, повторяющихся платежей: ${EVERY.length}, года и таблиц: ${YEARS.length}, срока закята заранее и «Не знаю дату»: ${ZSOONS.length}, скрытых сумм и выбора лимита: ${VEILS.length}, своего лимита у категории: ${CATMAX.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {

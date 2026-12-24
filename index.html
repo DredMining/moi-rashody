@@ -1120,6 +1120,11 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .zpast legend{font-size:var(--fs-xs);color:var(--muted);padding:0 4px}
 .zform .zpast label{display:flex;flex-direction:row;align-items:center;gap:var(--sp-2);font-size:var(--fs-sm);color:var(--ink);min-height:var(--h-l)}
 .zform .zpast input{width:auto;flex:none;margin:0}
+/* «Не знаю дату»: what to do then, and the two answers side by side */
+.zform .zdunno{align-self:flex-start;margin:-4px 0 0;padding:0}
+.zform .zpast p{margin:0;line-height:1.45;color:var(--ink)}
+.zask{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 2px}
+.zask .ghost{min-width:0;min-height:var(--h-l);padding:4px 8px;font-size:var(--fs-sm)}
 .debt .head .tag{display:inline-block;white-space:nowrap;overflow-wrap:normal;vertical-align:middle;max-width:100%}
 .zk .acts{display:flex;gap:8px 10px;flex-wrap:wrap;align-items:center}
 .zk .zwarn{display:flex;flex-direction:column;gap:var(--sp-2);border-left:3px solid var(--warn);padding:2px 0 2px 10px;font-size:var(--fs-sm)}
@@ -3244,6 +3249,7 @@ function renderLedger(){
   if($('memGo')) $('memGo').onclick=()=>$('backupBtn').onclick();
   if($('zPay')) $('zPay').onclick=()=>zPaySheet(zLedger(zShown||zset()).owed);
   if($('zDipGo')) $('zDipGo').onclick=openZakat;
+  if($('zSoonGo')) $('zSoonGo').onclick=openZakat;
   /* «Перевести» opens the transfer on «Деньги» as its «⇄ Перевод между счетами» does: closed, the focus goes back to that link (this button
      is left on a hidden tab). The sum as in every field — with a comma */
   if($('oPay')) $('oPay').onclick=e=>{fresh();const v=+e.currentTarget.dataset.v;setTab('money');$('xOpen')?.focus({preventScroll:true});
@@ -4764,7 +4770,7 @@ const zLineCols=cols=>`<span class="zh"><span class="zt">Закят</span><span 
 const zShort=DF({day:'numeric',month:'short',year:'numeric'});
 const zDay=s=>zShort.format(isoToDate(s)).replace(' г.','');
 /* zShown: the year renderZakat showed — «Оплатить» on Учёт offers the sum its line says (memory refused: that year is not saved) */
-let zBusy=false, zShown=null;
+let zBusy=false, zShown=null, zAskOn=false, zAsked='';
 function renderZakat(){
   const box=$('zakatBox');if(!box||!state.ready) return '';
   const M0=zModel();
@@ -4877,9 +4883,27 @@ function renderZakat(){
   $('zakatForm').innerHTML=state.editing==='zakat'?zForm(z):'';
   bindZakat(z,M);
   const zl=$('zakatLine');if(zl){zl.innerHTML=line;zl.hidden=!line;zl.onclick=openZakat}
-  return (owed>=0.01?`<div class="alert"><span>Закят к оплате: <b>${money(owed)}</b></span><button class="primary" id="zPay">Оплатить</button></div>`:'')
+  return zSoon(z,M,dip)+(owed>=0.01?`<div class="alert"><span>Закят к оплате: <b>${money(owed)}</b></span><button class="primary" id="zPay">Оплатить</button></div>`:'')
     +(dip?`<div class="alert"><span>${dip.ended?'Срок закята наступил, но сумма за год опускалась ниже нисаба':'Сумма опускалась ниже нисаба — проверьте год закята'}</span><button class="ghost" id="zDipGo">Посмотреть</button></div>`:'');
 }
+/* «Учёт» says beforehand that the zakat is due (ZSOON days, and only the part not given yet): the same sum as «Закят к сроку» on «Деньги».
+   Nothing to give (below nisab, given early in whole), a drop to settle — no line */
+const ZSOON=30;
+function zSoon(z,M,dip){
+  if(!M||dip||!(z.price>0)||!z.start) return '';
+  const T=iso(now), E=hawlEnd(z.start), n=Math.round((isoToDate(E)-isoToDate(T))/864e5);
+  if(n<1||n>ZSOON) return '';
+  const c=zCalc(T,z,M,addDays(T,1)), v=c.below?0:Math.round(Math.max(0,c.amount-c.adv));if(v<1) return '';
+  const when=n===1?'завтра':`через ${n} ${plural(n,'день','дня','дней')}`, day=NB(shortDate.format(isoToDate(E)));
+  return `<div class="alert al-ic al-ev"><button type="button" class="ev-t" id="zSoonGo" aria-label="Закят ${when}, ${day}, около ${money(v)}: открыть"><span class="al-mark" aria-hidden="true">🌙</span><span class="al-two"><span>Закят ${NB(when)} · ${day}</span><b>около ${money(v)}</b></span><span class="zgt" aria-hidden="true">›</span></button></div>`;
+}
+/* «Не знаю дату» (first setup only): the start whose lunar year ends today — else the latest one that has ended (the 30th of a month
+   that had 29 days a year ago) */
+function zYearAgo(){const T=iso(now);for(let k=350;k<=360;k++){const s=addDays(T,-k);if(hawlEnd(s)<=T)return s}return addDays(T,-355)}
+/* the fatwas behind the words are listed in ИНСТРУКЦИЯ.md: estimate by the statements; if there is no way — a day of one's own, kept every year */
+const zAskHtml=n=>`<fieldset class="zpast"><legend>Если не знаете дату</legend><p>Посмотрите в выписке банка, с какого дня денег всё время было не меньше ${n>0?money(n):'нисаба'}, и поставьте его. Можно примерно.</p>
+    <p>Совсем не вспомнить — днём закята станет сегодня, и так каждый год. Такие деньги у вас уже больше года?</p>
+    <div class="zask"><button type="button" class="ghost" data-zask="1">Скорее да</button><button type="button" class="ghost" data-zask="0">Скорее нет</button></div></fieldset>`;
 const zStartHint=s=>s?'':'Если не помните точно — выберите более раннюю дату: заплатить раньше можно, позже нельзя.';
 function zPastHtml(start,z){
   if(!start||start===z.start) return '';
@@ -4914,7 +4938,8 @@ function zForm(z){
     <label><span id="zPriceL">Цена грамма ${METAL[metal]}, ₽</span><input id="zPrice" class="num" inputmode="decimal" placeholder="Например, 215" value="${+z.price>0?esc(String(+z.price).replace('.',',')):''}"></label>
     <div class="zhint"><span>Нисаб: <b id="zNis">${z.price?money(zNisab(z)):'—'}</b></span></div>
     <label>Когда ваши деньги дошли до нисаба<input id="zStart" type="date" min="1900-01-01" max="${iso(now)}" value="${isoOk(z.start)?z.start:''}"></label>
-    <p id="zStartH">${zStartHint(z.start)}</p>
+    ${z.start||z.wait?'':'<button type="button" class="linkbtn zdunno" id="zDunno" aria-expanded="false" aria-controls="zAskBox">Не знаю дату</button><div id="zAskBox" hidden></div>'}
+    <p id="zStartH">${z.start||z.wait?zStartHint(z.start):''}</p>
     <div id="zPastBox"></div>
     <label${accHidden('broker')&&accMoney('broker')===null?' hidden':''}>Брокерский счёт<input id="zBroker" class="num" inputmode="decimal" placeholder="${bNow===null||veiled('broker')?'Например, 150 000':'Сейчас: '+money(bNow)}" value=""></label>
     <p class="err" role="alert" id="zErr" hidden></p>
@@ -4956,7 +4981,7 @@ const zGo=v=>{state.zView=v;fresh();render();$('zakatSheet').querySelector('.zsh
 $('zBack').onclick=()=>zGo(null);
 document.querySelectorAll('[data-zx]').forEach(b=>b.onclick=closeZakat);
 function bindZakat(z,M){
-  if($('zSet')) $('zSet').onclick=()=>{fresh();state.editing='zakat';render()};
+  if($('zSet')) $('zSet').onclick=()=>{fresh();zAskOn=false;zAsked='';state.editing='zakat';render()};
   $('zakatBox').querySelectorAll('[data-zview]').forEach(b=>b.onclick=()=>zGo(b.dataset.zview));
   if($('zPay2')) $('zPay2').onclick=()=>zPaySheet(zLedger(z).owed);
   if($('zRestart')) $('zRestart').onclick=e=>{const nz={...z,start:e.currentTarget.dataset.d};delete nz.dipOk;delete nz.wait;saveSettings({zakat:nz});toast('Год закята начат заново',()=>saveSettings({zakat:z}))};
@@ -5023,9 +5048,13 @@ function bindZakat(z,M){
   /* the preview is the nisab that will be saved: the price is kept in kopecks, so a longer one is rounded here too and said */
   const metalSel=$('zMetal'), upd=()=>{const m=metalSel.value, p=r2(parseNum($('zPrice').value,9)), long=/[.,]\d{3}/.test($('zPrice').value);
     $('zPriceL').textContent=`Цена грамма ${METAL[m]}, ₽`;$('zNis').textContent=p>0?money(r2(NISAB_G[m]*p))+(long?` (по цене ${money(p)})`:''):'—';
-    const s=$('zStart').value;$('zStartH').textContent=zStartHint(s);
+    const s=$('zStart').value;$('zStartH').textContent=z.start||z.wait?zStartHint(s):s&&s===zAsked?`День закята — ${NBH(hijri(iso(now)).split(' ').slice(0,2).join(' '))||dayText(iso(now))}, каждый год.${s<iso(now)?' Не платили несколько лет — поставьте дату раньше.':''}`:'';
+    if($('zDunno')){const b=$('zAskBox');if(s)zAskOn=false;$('zDunno').hidden=!!s;$('zDunno').setAttribute('aria-expanded',zAskOn);b.hidden=!zAskOn;const a=zAskOn?zAskHtml(p>0?r2(NISAB_G[m]*p):0):'';if(b.dataset.h!==a){b.dataset.h=a;b.innerHTML=a}}
     const pb=$('zPastBox'), h=zPastHtml(s,z)||(s?'':zWaitHtml(z,m,p,M));if(pb.dataset.h!==h){pb.dataset.h=h;pb.innerHTML=h}};
   /* a change in the form takes the old error away */
+  if($('zDunno')){upd();$('zDunno').onclick=()=>{zAskOn=!zAskOn;upd()};
+    $('zAskBox').onclick=e=>{const b=e.target.closest('[data-zask]');if(!b)return;$('zStart').value=zAsked=b.dataset.zask==='1'?zYearAgo():iso(now);$('zErr').hidden=true;upd();
+      const x=$('zPastBox').querySelector('input')||f.querySelector('[type=submit]');x.focus({preventScroll:true});inView(x)}}
   metalSel.onchange=upd;$('zPrice').oninput=upd;$('zStart').oninput=upd;$('zStart').onchange=upd;f.addEventListener('input',()=>$('zErr').hidden=true);f.addEventListener('change',()=>$('zErr').hidden=true);
   /* the error in red over «Сохранить», and the finger / keyboard goes where it is about (the first choice of a question) */
   f.onsubmit=e=>{e.preventDefault();const err=$('zErr'), bad=(t,el)=>{err.textContent=t;err.hidden=false;const x=el||f.querySelector('.zpast input');if(el)fieldErr(el,err);x?.focus?.({preventScroll:true});inView(x)};
