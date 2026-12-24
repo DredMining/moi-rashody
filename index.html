@@ -296,6 +296,34 @@ input,textarea{-webkit-touch-callout:default;-webkit-user-select:text;user-selec
 .tnav .iconbtn{width:40px;height:40px;flex:none;color:var(--ink)}
 .tnav .iconbtn:disabled{opacity:.3;cursor:default}
 .tnav-t{min-width:0;text-align:center;line-height:1.2}
+/* «Итоги за год»: the zakat window's frame; one screen with nothing to scroll — three sums, three categories, twelve months */
+#yearSheet .zsheet-panel{width:min(440px,100%);padding:0 var(--pad-card) 16px}
+.yhead{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;gap:var(--sp-2);background:var(--surface);padding:12px 0 10px}
+.yhead .iconbtn:disabled{opacity:.3}
+.yhead b{text-align:center;font-size:var(--fs-lg);font-weight:600;letter-spacing:.06em}
+.yhead .dp-x{justify-self:end}
+#yearBox{display:flex;flex-direction:column;gap:16px}
+#yearBox>section{display:flex;flex-direction:column;gap:6px}
+#yearBox h3{margin:0 0 0 2px}
+.ycard{background:var(--inset);border-radius:var(--r-md);padding:2px 12px}
+.ycard>div{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.ycard>div:last-child{border-bottom:0}
+.ycard b{font-weight:600;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+/* twelve months in two columns, January to June and July to December: a name and what was left of the month; a tap opens it */
+.ymon{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(6,auto);grid-auto-flow:column;column-gap:20px;background:var(--inset);border-radius:var(--r-md);padding:2px 12px}
+.ymon>*{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:40px;margin:0 -6px;padding:0 6px;border:0;border-radius:0;border-top:1px solid var(--line);background:none;font-size:14px;font-weight:400;line-height:1.2}
+.ymon>:nth-child(6n+1){border-top:0}
+.ymon b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ymon>div{color:var(--muted)}
+.ymon>button:active{background:var(--accent-soft)}
+.ymon>button:focus-visible{outline-offset:-2px}
+.ymon[data-long]>*{font-size:12px}
+/* the way to the year: a quiet line under everything on «Итоги» */
+.yopen{align-self:center;min-height:44px;margin:0 auto;padding:0 16px;border:0;background:none;color:var(--muted);font-size:14px;font-weight:500}
+.yopen[hidden]{display:none}
+/* the year's spending in the black look: the light wine of the month's «Расходы» */
+[data-theme="dark"] .ycard .yout b{color:var(--burgundy-light)}
+@media(max-width:359px){.ymon{column-gap:14px;padding-inline:10px}.ymon>*{font-size:12px;gap:3px}.ymon[data-long]>*{font-size:11px;letter-spacing:-.02em}}
 .tnav-t b{display:block;font-family:var(--f-display);font-size:15px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .tnav-t small{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
 .bdwrap .bd{gap:6px}
@@ -1009,8 +1037,15 @@ input.num::placeholder{font-family:var(--f-body)}
 /* a dangerous button («Очистить всё»): the outline one in red */
 .ghost.danger{color:var(--bad);border-color:var(--bad)}
 .bkgrid>button{min-width:0}
-/* «Таблица за сентябрь» in one line on a phone 390px wide */
-.bkgrid #exportBtn{padding-left:4px;padding-right:4px}
+/* «Таблица Excel» opens its choice right under itself: the month and the year on screen, all the records */
+.bkgrid #tabBtn{padding-left:4px;padding-right:4px}
+#tabBtn::after{content:'';display:inline-block;width:6px;height:6px;margin:0 0 3px 8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#tabBtn[aria-expanded="true"]{background:var(--inset)}
+#tabBtn[aria-expanded="true"]::after{margin-bottom:-1px;transform:rotate(225deg)}
+.bktab{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;border-radius:var(--r-lg);background:var(--inset)}
+.bktab[hidden]{display:none}
+.bkpanel .bktab>button{min-width:0;min-height:42px;padding:4px;font-size:14px;background:var(--surface)}
+@media(max-width:359px){.bktab{gap:4px;padding:4px}.bkpanel .bktab>button{font-size:13px;padding:4px 0}}
 /* «Очистить всё» asking: its long question takes a whole line of its own (in half of one it made the window taller than a small screen); «Загрузить копию» stays where it was — a second quick tap on the old place finds nothing */
 #wipeBk,#prevBtn,#updBtn,#updList,#brokenDlBtn,#wipeBtn[data-armed]{grid-column:1/-1}
 /* «Очистить всё» asks: the warning and «Сначала скачать копию» are scrolled into view with the card's edge under them */
@@ -2107,8 +2142,13 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
         <h3>Данные</h3>
         <p class="storenote" id="storeNote">Загрузка…</p>
         <div class="bkgrid">
-          <button class="ghost" id="exportBtn" aria-label="Скачать таблицу за месяц">Таблица за месяц</button>
+          <button class="ghost" id="tabBtn" aria-expanded="false" aria-controls="tabList" aria-label="Скачать таблицу записей для Excel">Таблица Excel</button>
           <button class="ghost" id="backupBtn" aria-label="Скачать резервную копию">Скачать копию</button>
+          <div class="bktab" id="tabList" role="group" aria-label="За какое время таблица" hidden>
+            <button class="ghost" id="exportBtn" aria-label="Скачать таблицу за месяц">Месяц</button>
+            <button class="ghost" id="exportYear" aria-label="Скачать таблицу за год">Год</button>
+            <button class="ghost" id="exportAll" aria-label="Скачать таблицу за всё время">Всё время</button>
+          </div>
           <button class="ghost" id="restoreBtn" aria-label="Загрузить резервную копию">Загрузить копию</button>
           <button class="ghost danger" id="wipeBtn">Очистить всё</button>
           <button class="primary" id="wipeBk" hidden>Сначала скачать копию</button>
@@ -2249,6 +2289,7 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
         </div>
       </div>
     </div>
+    <button type="button" class="yopen" id="yearOpen" aria-haspopup="dialog" hidden></button>
   </div>
 
 </main>
@@ -2276,6 +2317,14 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
   </div>
 </div>
 <div id="zakatForm"></div>
+<div class="zsheet" id="yearSheet" hidden role="dialog" aria-modal="true" aria-labelledby="yearT">
+  <div class="sheet-bg" data-yx></div>
+  <div class="zsheet-panel">
+    <h2 class="sr" id="yearT" tabindex="-1">Итоги за год</h2>
+    <div class="yhead"><button type="button" class="iconbtn" id="yPrev" aria-label="Предыдущий год">‹</button><b id="yTitle" aria-live="polite">—</b><button type="button" class="iconbtn" id="yNext" aria-label="Следующий год">›</button><button type="button" class="dp-x" data-yx aria-label="Закрыть">✕</button></div>
+    <div id="yearBox"></div>
+  </div>
+</div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <div class="sheet-bg" data-close></div>
   <div class="sheet-panel">
@@ -2899,7 +2948,7 @@ const inAnchor=(i,w,dy)=>!!w&&((i.created||0)<=(w.at||0)||(!w.reset&&typeof i.da
 function plural(n,a,b,c){const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<10||h>=20)?b:c}
 let toastT;
 /* zp: the zakat window that made room at its end for the message */
-const zpFree=()=>{const z=document.querySelector('.zsheet-panel');if(z)z.style.paddingBottom=''};
+const zpFree=()=>document.querySelectorAll('.zsheet-panel').forEach(z=>z.style.paddingBottom='');
 const toastOff=()=>{const t=$('toast');t.hidden=true;t.replaceChildren();t.classList.remove('out');t.style.transform=t.style.opacity='';zpFree()};
 /* where the message box goes: above the top edge of an open sheet or small window; when there is no room for it there (a tall
    window, the keyboard) — under the window's title bar, so its ✕ and «‹ Назад» stay free, or under a small window, or at the top
@@ -2910,7 +2959,7 @@ const toastOff=()=>{const t=$('toast');t.hidden=true;t.replaceChildren();t.class
 function toastPlace(t){
   t.style.top=t.style.bottom='';zpFree();
   const vv=window.visualViewport, sat=parseFloat(getComputedStyle(document.querySelector('.app')).paddingTop)||0;
-  const ps=[...document.querySelectorAll('#sheet:not([hidden]) .sheet-panel,#zakatSheet:not([hidden]) .zsheet-panel,.wmodal>form,.wmodal>.recon,.wmodal>.accset')].map(x=>[x,x.getBoundingClientRect()]).filter(p=>p[1].height);
+  const ps=[...document.querySelectorAll('#sheet:not([hidden]) .sheet-panel,.zsheet:not([hidden]) .zsheet-panel,.wmodal>form,.wmodal>.recon,.wmodal>.accset')].map(x=>[x,x.getBoundingClientRect()]).filter(p=>p[1].height);
   /* the app's own keys for a sum (.numpad) count as the keyboard: the message never goes under them */
   const pad=document.documentElement.classList.contains('pad-open')&&document.querySelector('.numpad')?.offsetHeight||0;
   const zo=ps.length===1&&ps[0][0].matches('.zsheet-panel'), kb=!zo&&(!!vv&&vv.height<innerHeight-120||pad>0);
@@ -3059,7 +3108,7 @@ function render(){
   /* one part that fails to draw (damaged saved data) doesn't leave the other tabs at «Загружаю…» */
   try{applyAccs()}catch(e){console.error(e)}
   try{applyCats()}catch(e){console.error(e)}
-  for(const f of [renderTabs,renderSys,scopeFollow,renderLedger,renderDebts,renderSets]) try{f()}catch(e){console.error(e)}
+  for(const f of [renderTabs,renderSys,scopeFollow,renderLedger,renderDebts,renderSets,renderYear]) try{f()}catch(e){console.error(e)}
   try{renderItemEditor()}catch(e){console.error(e)}
   if(fo&&fo!==document.body&&!fo.isConnected){const n=refind(fo);if(n&&n.getClientRects().length)n.focus({preventScroll:true})}
   /* held: where the tap left it — after the redraw and whatever its handler brought into view right after (inView; the top is not that) */
@@ -5392,6 +5441,45 @@ function monthStats(k){
     broker:r2(toBroker(own)),
     trip:sum(it.filter(i=>isTrip(i)&&typeOf(i)==='out'))};
 }
+/* ---------- «Итоги за год» ----------
+   Twelve months by the rules of a month (renderLedger): personal income and spending, with the overspend of a trip going on; trip money
+   apart, transfers and debts are neither. The year is the sum of its months as they are shown, so they add up to it to the kopeck */
+function yearStats(y){
+  const ks=Array.from({length:12},(_,m)=>monthKey(y,m)), M=Object.fromEntries(ks.map(k=>[k,{any:false,outs:[],incs:[]}]));
+  for(const i of state.items){const m=typeof i.date==='string'?M[i.date.slice(0,7)]:null;if(!m||zeroEnd(i))continue;m.any=true;
+    const t=typeOf(i);if(isTrip(i))continue;if(t==='out')m.outs.push(i);else if(t==='in')m.incs.push(i)}
+  for(const k of Object.keys(tripOverBy())) if(M[k]){M[k].any=true;M[k].outs.push(tripOverRec(k))}
+  const months=ks.map(k=>{const m=M[k], inc=r2(sum(m.incs)), out=r2(sum(m.outs));return {k,any:m.any,inc,out,bal:r2(inc-out)}});
+  const all=f=>r2(months.reduce((s,m)=>s+m[f],0));
+  return {months,any:months.some(m=>m.any),inc:all('inc'),out:all('out'),bal:r2(all('inc')-all('out')),outs:ks.flatMap(k=>M[k].outs)};
+}
+const signed=n=>(n>0?'+':'')+money(n), tone=n=>n>0?'pos':n<0?'neg':'';
+function renderYear(){
+  $('yearOpen').hidden=!state.items.length;$('yearOpen').textContent=`Весь ${state.y} год ›`;
+  if($('yearSheet').hidden)return;
+  const y=state.yr, s=yearStats(y), box=$('yearBox'), cy=now.getFullYear(), ys=state.items.filter(i=>typeof i.date==='string').map(i=>+i.date.slice(0,4)), lo=ys.reduce((a,b)=>Math.min(a,b),cy), hi=ys.reduce((a,b)=>Math.max(a,b),cy);
+  $('yTitle').textContent=y;$('yPrev').disabled=y<=lo;$('yNext').disabled=y>=hi;
+  if(!s.any){box.innerHTML=`<div class="empty"><p>За ${y} год записей нет.</p></div>`;return}
+  const by={};s.outs.forEach(i=>{const c=catOf(i.cat).id;by[c]=(by[c]||0)+(+i.amount||0)});
+  const cats=Object.entries(by).filter(r=>r[1]>=0.005).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const row=(n,v,c='',k='')=>`<div${k?` class="${k}"`:''}><span>${n}</span><b${c?` class="${c}"`:''}>${v}</b></div>`;
+  const nm=k=>{const t=monthName.format(keyDate(k)).split(' ')[0];return t.charAt(0).toUpperCase()+t.slice(1)}, n0=n=>signed(n).replace(/\u00a0₽$/,'');
+  const long=s.months.some(m=>Math.abs(m.bal)>=1e6);
+  box.innerHTML=`<div class="ycard">${row('Доходы',money(s.inc),'pos')}${row('Расходы',money(s.out),'neg','yout')}${row('Разница',signed(s.bal),tone(s.bal))}</div>`
+    +(cats.length?`<section aria-labelledby="yCatH"><h3 id="yCatH">Больше всего ушло</h3><div class="ycard">${cats.map(([c,v])=>row(esc(CAT[c].name),money(v))).join('')}</div></section>`:'')
+    +`<section aria-labelledby="yMonH"><h3 id="yMonH">Разница по месяцам, ₽</h3><div class="ymon"${long?' data-long':''}>${s.months.map(m=>m.any
+      ?`<button type="button" data-ym="${m.k}" aria-label="${nm(m.k)}: разница ${signed(m.bal)}. Открыть месяц"><span>${nm(m.k).slice(0,3)}</span><b class="${tone(m.bal)}">${n0(m.bal)}</b></button>`
+      :`<div aria-label="${nm(m.k)}: записей нет"><span>${nm(m.k).slice(0,3)}</span><span>—</span></div>`).join('')}</div></section>`;
+  /* a month opens on «Итоги» under the window */
+  box.querySelectorAll('[data-ym]').forEach(b=>b.onclick=()=>{const [yy,m]=b.dataset.ym.split('-');state.y=+yy;state.m=m-1;render();closeYear()});
+}
+const yearGo=y=>{state.yr=y;renderYear();$('yearSheet').querySelector('.zsheet-panel').scrollTop=0};
+function openYear(){$('yearSheet').hidden=false;yearGo(state.y);dlgSync()}
+function closeYear(){const m=$('yearSheet');modalOut(m,()=>{m.hidden=true;dlgSync()})}
+/* an arrow turned off under the keyboard's focus hands it to the other one (nextMonth) */
+const yearStep=(d,o)=>{const b=document.activeElement;yearGo(state.yr+d);if(b?.disabled)$(o).focus({preventScroll:true})};
+$('yearOpen').onclick=openYear;$('yPrev').onclick=()=>yearStep(-1,'yNext');$('yNext').onclick=()=>yearStep(1,'yPrev');
+document.querySelectorAll('[data-yx]').forEach(b=>b.onclick=closeYear);
 /* Итоги: Расходы | Доходы | Брокер | Командировка | Сравнение */
 /* each label whole on one line (#statSeg: a button as wide as its word) */
 const SV=[['out','Расходы'],['in','Доходы'],['trip','Командировка'],['broker','Брокер'],['cmp','Сравнение']];
@@ -6349,7 +6437,7 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('button,[role="
 function dlgOpen(){
   const bk=$('bkModal'), da=$('debtAddModal'), oa=$('oweAddModal'), de=document.querySelector('.wmodal[data-debt-editor]'), xm=document.querySelector('#moneyActs .wmodal'), ie=document.querySelector('.wmodal[data-item-edit]');
   const w=document.querySelector('#wallets .wmodal:last-child')||document.querySelector('#wallets .wmodal'), zf=document.querySelector('#zakatForm .wmodal'), dp=document.querySelector('#debtList .wmodal:not([data-debt-editor])'), op=document.querySelector('#oweList .wmodal:not([data-debt-editor])'), tw=document.querySelector('#tripWinHost .wmodal');
-  return [w&&{k:state.recon?'recon':state.accEd?'accEd':state.accSet&&!state.editing?'accSet':'w',el:w},dp&&dp.getClientRects().length&&{k:'debt:'+state.openDebt,el:dp},op&&op.getClientRects().length&&{k:'owe:'+state.openOwe,el:op},de&&{k:'debtEdit',el:de},tw&&tw.getClientRects().length&&{k:'trip:'+state.editing,el:tw},!$('zakatSheet').hidden&&{k:'zakat',el:$('zakatSheet')},zf&&{k:'zform',el:zf},!$('sheet').hidden&&{k:'sheet',el:$('sheet')},!da.hidden&&{k:'debtAdd',el:da},!oa.hidden&&{k:'oweAdd',el:oa},!bk.hidden&&{k:'bk',el:bk},xm&&{k:'xfer',el:xm},ie&&{k:'itemEdit',el:ie}].filter(Boolean);
+  return [w&&{k:state.recon?'recon':state.accEd?'accEd':state.accSet&&!state.editing?'accSet':'w',el:w},dp&&dp.getClientRects().length&&{k:'debt:'+state.openDebt,el:dp},op&&op.getClientRects().length&&{k:'owe:'+state.openOwe,el:op},de&&{k:'debtEdit',el:de},tw&&tw.getClientRects().length&&{k:'trip:'+state.editing,el:tw},!$('zakatSheet').hidden&&{k:'zakat',el:$('zakatSheet')},!$('yearSheet').hidden&&{k:'year',el:$('yearSheet')},zf&&{k:'zform',el:zf},!$('sheet').hidden&&{k:'sheet',el:$('sheet')},!da.hidden&&{k:'debtAdd',el:da},!oa.hidden&&{k:'oweAdd',el:oa},!bk.hidden&&{k:'bk',el:bk},xm&&{k:'xfer',el:xm},ie&&{k:'itemEdit',el:ie}].filter(Boolean);
 }
 /* the same button drawn again (the page redraws its lists): found by its id or its data-… */
 const refind=o=>{if(!o||o.isConnected)return o;if(o.id)return $(o.id);const a=[...o.attributes].find(x=>x.name.startsWith('data-'));
@@ -6386,7 +6474,7 @@ function closeOweAddModal(){const m=$('oweAddModal');if(m.hidden)return;modalOut
 document.addEventListener('keydown',e=>{
   const top=dlgOpen().pop();if(!top)return;
   if(e.key==='Escape'){e.preventDefault();
-    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer')modalOut(top.el,()=>{state.xferOpen=false;render()});else if(top.k==='sheet')closeSheet();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;accDraw()}else if(top.k==='accSet'){accOut(()=>{state.accSet=null;state.accEd=null;accDraw()})}else modalOut(top.el,()=>{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()});
+    if(top.k==='bk')closeBk();else if(top.k==='debtAdd')closeDebtAddModal();else if(top.k==='oweAdd')closeOweAddModal();else if(top.k==='xfer')modalOut(top.el,()=>{state.xferOpen=false;render()});else if(top.k==='sheet')closeSheet();else if(top.k==='year')closeYear();else if(top.k==='zakat'){if(state.zView)zGo(null);else closeZakat()}else if(top.k==='itemEdit')closeItemEditor();else if(top.k==='accEd'){state.accEd=null;accDraw()}else if(top.k==='accSet'){accOut(()=>{state.accSet=null;state.accEd=null;accDraw()})}else modalOut(top.el,()=>{state.editing=null;state.recon=null;if(top.k.startsWith('debt:')){state.openDebt=null;state.openDebtItem=null}if(top.k.startsWith('owe:'))state.openOwe=null;render()});
     return}
   if(e.key!=='Tab')return;
   /* the trip report comes up with the message of «Командировка закончилась»: its «Отменить» is in the round too (the message lies outside
@@ -6641,7 +6729,7 @@ $('scroller').addEventListener('touchstart',()=>{tabTouch=true},{passive:true});
 const viewGone=()=>{clearTimeout(viewTimer);const o=viewOut;viewOut=null;if(!o)return;o.classList.remove('view-out');for(const k of ['top','left','width','clip-path'])o.style.removeProperty(k);if(o.hidden)o.style.display='none'};
 /* a tab's button: the tab opens where it was left; pressed again on the open tab, the page rolls up to its top (at the top already — the tab is opened anew, as before) */
 const tabTap=t=>{const sc=$('scroller');if(t===state.tab&&sc.scrollTop>1){held=0;sc.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}setTab(t,true)};
-function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=state.find!==null&&from==='history'?findY:sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}if(t!==state.tab)state.tripI=null;findOff();state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
+function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=state.find!==null&&from==='history'?findY:sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(!$('yearSheet').hidden)closeYear();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}if(t!==state.tab)state.tripI=null;findOff();state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
   $('debtAddModal').hidden=true;$('oweAddModal').hidden=true;if(!$('bkModal').hidden){$('bkModal').hidden=true;wipeReset();restoreReset();prevReset();updReset(true)}
   /* the transfer and the check of a sum are windows of «Деньги» (oPay opens the transfer and then goes there) */
   if(t!=='money'){state.xferOpen=false;state.recon=null}
@@ -6757,8 +6845,9 @@ const memPct=()=>Math.round((store?.size||0)/2.5e6*100);
 /* where the records live (seen without opening anything), the CSV button with its month, and a reminder on «Учёт»
    when 10+ records have had no backup for a week. Both say where to keep the copy: iCloud Drive outlives the phone */
 function renderDataBox(){
-  /* «Таблица за октябрь»: short enough for half a line; the screen reader hears the whole of it */
-  $('exportBtn').textContent='Таблица за '+monthLbl().split(' ')[0];$('exportBtn').setAttribute('aria-label','Скачать таблицу за '+monthLbl());
+  /* «Октябрь», «2026 год»: the month on screen and its year; the screen reader hears the whole of it */
+  {const m=monthLbl();$('exportBtn').textContent=m.charAt(0).toUpperCase()+m.slice(1).split(' ')[0];$('exportBtn').setAttribute('aria-label','Скачать таблицу за '+m);
+    $('exportYear').textContent=state.y+' год';$('exportYear').setAttribute('aria-label',`Скачать таблицу за ${state.y} год`)}
   if(!state.ready||!store) return '';
   const lb=+state.settings.lastBackup||0;
   $('brokenDlBtn').hidden=!store.broken().length&&store.status!=='broken';prevLabel();updLabel();
@@ -6789,7 +6878,7 @@ const wipeReset=()=>{const b=$('wipeBtn');clearTimeout(wipeT);delete b.dataset.a
 $('wipeBk').onclick=()=>{if(Date.now()-$('wipeBtn').dataset.armed<600)return;wipeReset();$('backupBtn').onclick()};
 $('brokenDlBtn').onclick=brokenDl;
 /* a closed window drops both questions: «Очистить всё» and a picked copy waiting for its second tap */
-const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();updReset(true);dlgSync()})};
+const closeBk=()=>{const m=$('bkModal');modalOut(m,()=>{m.hidden=true;wipeReset();restoreReset();prevReset();updReset(true);tabReset();dlgSync()})};
 $('bkOpen').onclick=()=>{const t=$('taInput');delete t.dataset.v;t.value=t.defaultValue=vIn(tripAllow());$('taErr').hidden=true;$('bkModal').hidden=false;dlgSync()};
 /* turned on again: the % counts from now — what came in while it was off doesn't become a «долг себе» (owner, 09.12.2026) */
 $('swBroker').onclick=async()=>{const s=state.settings, on=s.showBroker===false, prev={showBroker:s.showBroker,brokerOwed:s.brokerOwed}, a=s.accounts;
@@ -7017,18 +7106,24 @@ $('restoreFile').onchange=async e=>{
   b.removeAttribute('aria-label');say(b.textContent);
   b.scrollIntoView?.({block:'center'});restoreT=setTimeout(restoreReset,15000);
 };
-$('exportBtn').onclick=async()=>{
+/* a table of the records whose date starts so: '2026-11' — a month, '2026-' — a year, '' — all of them. The same columns in each */
+async function saveTable(from,lbl,name){
   /* the overspend of a trip going on is in the month's limit (renderLedger): a line of its own, as the record it becomes */
-  const ml=monthLbl(), ov=tripOverRec(), rows=[...inMonth().filter(i=>!zeroEnd(i)),...(ov?[ov]:[])].sort((a,b)=>a.date.localeCompare(b.date));
-  if(!rows.length){toast(`За ${ml} записей нет`);return}
+  const ov=Object.keys(tripOverBy()).filter(k=>k.startsWith(from)).map(k=>tripOverRec(k)), rows=[...state.items.filter(i=>typeof i.date==='string'&&i.date.startsWith(from)&&!zeroEnd(i)),...ov].sort((a,b)=>a.date.localeCompare(b.date));
+  if(!rows.length){toast(from?`За ${lbl} записей нет`:'Записей пока нет');return}
   /* a cell that starts like a formula (= + - @) stays plain text in Excel / Numbers */
   const q=s=>{let v=String(s??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return `"${v.replace(/"/g,'""')}"`};
   /* an account or a debt's way the app doesn't know (a hand-made copy): «?» or empty, never «undefined» or a part of every object */
   const wn=wName, lim=i=>typeOf(i)!=='out'?'':isTrip(i)||NOT_IN_LIMIT.includes(catOf(i.cat).id)?'нет':'да';
   const csv='\ufeffДата;Тип;Раздел;Категория;Счёт;Сумма;В лимит;Комментарий\n'+rows.map(i=>{const t=typeOf(i);return [i.date,t==='in'?'Доход':t==='tr'?'Перевод':t==='debt'?(['back','in','pay'].includes(i.dir)?{back:'Возврат долга',in:'Взято в долг',pay:'Отдан долг'}[i.dir]:'Дано в долг'):'Расход',t==='tr'?'':isTrip(i)?'Командировка':'Личное',q(t==='tr'?'':nameOf(i)),q(t==='tr'?`${wn(i.from)||'?'} → ${wn(i.to)||'?'}`:wn(i.acc)),vIn(i.amount),lim(i),q(i.note)].join(';')}).join('\n');
-  const r=await saveFile(`moi-rashody-${monthKey()}.csv`,csv,'text/csv');
-  if(r) toast(`Таблица за ${ml} сохранена`);else if(r===false) toast(FILE_ERR);
-};
+  const r=await saveFile(`moi-rashody-${name}.csv`,csv,'text/csv');
+  if(r) toast(`Таблица за ${lbl} сохранена`);else if(r===false) toast(FILE_ERR);
+}
+const tabReset=()=>{$('tabList').hidden=true;$('tabBtn').setAttribute('aria-expanded',false)};
+$('tabBtn').onclick=()=>{const o=$('tabList').hidden;$('tabList').hidden=!o;$('tabBtn').setAttribute('aria-expanded',o)};
+$('exportBtn').onclick=()=>saveTable(monthKey(),monthLbl(),monthKey());
+$('exportYear').onclick=()=>saveTable(state.y+'-',state.y+' год',String(state.y));
+$('exportAll').onclick=()=>saveTable('','всё время','vse');
 (function(){
   const KEY='rashody-theme';
   const mq=matchMedia('(prefers-color-scheme: dark)');
@@ -7178,7 +7273,7 @@ if('serviceWorker' in navigator){
   const changed=x=>x.tagName==='SELECT'?x.selectedIndex!==pick0(x)
     :x.type==='date'?(x.defaultValue?x.value!==x.defaultValue:!!x.value&&x.value!==iso(now))
     :!/^(file|checkbox|radio|hidden)$/.test(x.type)&&x.value.trim()&&x.value!==x.defaultValue;
-  const busy=()=>!$('sheet').hidden||!$('zakatSheet').hidden||!!document.querySelector('.wmodal:not([hidden])')||!!state.editing||!!state.editItem||!!state.xferOpen
+  const busy=()=>!$('sheet').hidden||!$('zakatSheet').hidden||!$('yearSheet').hidden||!!document.querySelector('.wmodal:not([hidden])')||!!state.editing||!!state.editItem||!!state.xferOpen
     ||[...document.querySelectorAll('input,textarea,select')].some(changed);
   /* the reload keeps the month, filters and place (viewKeep); a message with «Отменить» or «Показать» stays its time first — the record can still be undone */
   const go=()=>{try{viewKeep()}catch(e){}location.reload()};

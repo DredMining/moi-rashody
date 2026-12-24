@@ -1,7 +1,7 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получено» командировочные — 2,
-// выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3, каждый на своём наборе записей;
+// выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3, итоги за год и таблицы за месяц, год и всё время — 7, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -341,6 +341,36 @@ const UPDS = [
 const UPDGOT = `const u=store.updInfo();return {...(window.__r||{}),copies:u.map(p=>p.items).join(),text:u[0]&&localStorage.getItem(u[0].k),items:state.items.length,prev:!$('prevBtn').hidden,
   left:+String($('total')._full??$('total').textContent).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.')}`;
 
+// Итоги за год и таблицы (24.12.2026): год — сумма своих месяцев до копейки, по правилам месяца. [что проверяем, набор, что ждём, что нажать или null]
+// Из окна «Весь год»: y — год, sums — доходы, расходы, разница; top — три самые большие траты; months — разница месяцев с записями; add — сложенные 12 месяцев.
+// Таблицы: [имя файла, строк без заголовка] за месяц, за год и за всё время; cols — столбцы у всех трёх одни
+const YS = (items, debts = []) => ({ items, debts, settings: { budget: 30000, limitSet: true, lastBackup: NOW } });
+const Y12 = Array.from({ length: 12 }, (_, m) => `2026-${String(m + 1).padStart(2, '0')}`), COLS = 'Дата;Тип;Раздел;Категория;Счёт;Сумма;В лимит;Комментарий';
+const YTABLES = `for(const [k,b] of [['tm','exportBtn'],['ty','exportYear'],['ta','exportAll']]){file=null;await $(b).onclick();r[k]=file&&[file[0],file[1].split('\\n').length-1];if(file)heads.add(file[1].split('\\n')[0].replace(/^\\ufeff/,''));else r[k]=nb($('toast').textContent)}r.cols=[...heads].join(' / ');`;
+const YEARS = [
+  // октябрь: 100 000 − 2 345,67 = 97 654,33; ноябрь 86 083,30 (из EXPECT); год: доходы 201 734,55, расходы 2 345,67 + 15 651,25 = 17 996,92.
+  // Командировочные 28 500 и траты с них — мимо, перерасход 500,50 — трата ноября. Строк: 16 записей + перерасход = 17, в октябре из них 3
+  ['неполный год: переводы, долг и командировочные не в счёт, перерасход — трата', SEED, { line: 'Весь 2026 год ›', y: '2026', sums: [201734.55, 17996.92, 183737.63], top: 'Семья 10000, Продукты 3450.75, Питание вне дома 2345.67', months: '10: 97654.33, 11: 86083.3', add: 183737.63, prev: false, next: false,
+    tm: ['moi-rashody-2026-11.csv', 14], ty: ['moi-rashody-2026.csv', 17], ta: ['moi-rashody-vse.csv', 17], cols: COLS }, YTABLES],
+  // каждый месяц 1 000,10 − 333,37 = 666,73; год 12 001,20 − 4 000,44 = 8 000,76. 31 декабря 2025 и 1 января 2026 — в разных годах: 777,77 только в 2025
+  ['двенадцать месяцев с копейками, рядом 31 декабря прошлого года', YS([inc('2025-12-31', 'salary', 777.77, 'sber'), ...Y12.flatMap(k => [inc(k + '-01', 'salary', 1000.1, 'sber'), out(k + '-28', 'taxi', 333.37, 'sber'), tr(k + '-10', 500, 'sber', 'tbank')])]),
+    { sums: [12001.2, 4000.44, 8000.76], top: 'Такси 4000.44', months: Y12.map(k => +k.slice(5) + ': 666.73').join(', '), add: 8000.76, prev: true, tm: ['moi-rashody-2026-11.csv', 3], ty: ['moi-rashody-2026.csv', 36], ta: ['moi-rashody-vse.csv', 37] }, YTABLES],
+  ['год без записей между двумя годами с записями', YS([inc('2024-03-05', 'salary', 500, 'sber'), out('2026-11-05', 'taxi', 100, 'sber')]),
+    { line: 'Весь 2025 год ›', y: '2025', sums: [], months: '', text: 'За 2025 год записей нет.', prev: true, next: true, tm: 'За ноябрь 2025 записей нет', ty: 'За 2025 год записей нет', ta: ['moi-rashody-vse.csv', 2] }, `state.y=2025;render();` + YTABLES],
+  ['записей нет совсем: строки «Весь год» нет, таблицы пустыми не сохраняются', YS([]), { line: '', tm: 'За ноябрь 2026 записей нет', ty: 'За 2026 год записей нет', ta: 'Записей пока нет' }, YTABLES],
+  // 100 − 250 = −150: месяц и год в минусе
+  ['год в минусе', YS([inc('2026-02-05', 'salary', 100, 'sber'), out('2026-02-06', 'taxi', 250, 'sber')]), { sums: [100, 250, -150], months: '2: -150', add: -150 }],
+  // 12 000 записей по 0,07 ₽, по 1 000 в месяц: 70 ₽ в месяц, 840 ₽ за год
+  ['двенадцать тысяч записей', YS(Array.from({ length: 12000 }, (_, i) => out(Y12[i % 12] + '-15', 'taxi', 0.07, 'sber'))), { sums: [0, 840, -840], months: Y12.map(k => +k.slice(5) + ': -70').join(', '), add: -840, ty: ['moi-rashody-2026.csv', 12000], ta: ['moi-rashody-vse.csv', 12000] }, YTABLES],
+  ['нажал на октябрь в окне года — октябрь открыт на «Итогах» с теми же суммами', SEED, { shut: true, title: 'октябрь 2026', income: 100000, bal: 97654.33 }, `setTab('stats');openYear();await w(400);document.querySelector('[data-ym="2026-10"]').click();await w(500);r.shut=$('yearSheet').hidden;`]
+];
+const YEARACT = a => `const w=t=>new Promise(f=>setTimeout(f,t)), nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '), r=window.__r={}, heads=new Set();let file=null;saveFile=async(n,d)=>{file=[n,d];return true};${a}return 1`;
+const YEARGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '), num=s=>+nb(s).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.'), val=id=>num($(id)._full??$(id).textContent), q=s=>[...$('yearBox').querySelectorAll(s)];
+  const o={title:nb($('sTitle').textContent),income:val('incomeTotal'),bal:val('balance'),line:$('yearOpen').hidden?'':nb($('yearOpen').textContent)};openYear();
+  const ms=q('[data-ym]').map(b=>[+b.dataset.ym.slice(5),num(b.querySelector('b').textContent)]);
+  return {...o,...(window.__r||{}),y:$('yTitle').textContent,sums:q(':scope>.ycard b').map(b=>num(b.textContent)),top:q('section .ycard>div').map(d=>nb(d.firstChild.textContent)+' '+num(d.lastChild.textContent)).join(', '),
+    months:ms.map(m=>m.join(': ')).join(', '),add:Math.round(ms.reduce((s,m)=>s+Math.round(m[1]*100),0))/100,text:nb($('yearBox').textContent),prev:!$('yPrev').disabled,next:!$('yNext').disabled}`;
+
 // Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
 const KEYS = [
   ['сумма: 0, потом 5 → 5', '#amount', ['0', '5'], '5'],
@@ -413,6 +443,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Первый запуск', FIRST, FIRSTGOT, SECTACT);
   await block('Лимит по месяцам', LIMITS, LIMGOT, LIMACT);
   await block('Копия перед обновлением', UPDS, UPDGOT, LIMACT);
+  await block('Итоги за год и таблицы', YEARS, YEARGOT, YEARACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -431,10 +462,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + YEARS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, года и таблиц: ${YEARS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
