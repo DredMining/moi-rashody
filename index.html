@@ -643,6 +643,24 @@ input.num::placeholder{font-family:var(--f-body)}
 /* trip money of the day in the trip colour, like the «командировка» tag on its rows */
 .recs .dayhead .num>.trip{color:var(--on-fill);background:var(--trip);border-color:var(--trip)}
 .recs .empty{background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:16px}
+/* поиск по записям: пока он открыт, на месте месяца, фильтров и списка — строка поиска и найденное */
+#viewHistory .monthbar .title{flex:1;min-width:0;text-align:center;white-space:nowrap}
+/* на узком телефоне с лупой «СЕНТЯБРЬ 2026» остаётся в одну строку */
+@media(max-width:379px){#viewHistory .monthbar{gap:4px}:root #viewHistory .monthbar .title{font-size:15px;letter-spacing:.02em}}
+#findOpen svg,.find-field>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.findbar{display:none;align-items:center;gap:var(--sp-3)}
+.find-field{flex:1;min-width:0;position:relative;display:flex;align-items:center}
+.find-field>svg{position:absolute;left:12px;pointer-events:none;stroke:var(--muted)}
+.find-field input{padding-left:40px;padding-right:40px;-webkit-appearance:none;appearance:none}
+.find-field input::-webkit-search-cancel-button,.find-field input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.find-clear{position:absolute;right:0;top:0;bottom:0;width:40px;border:0;padding:0;background:none;color:var(--muted)}
+#findClose{flex:none}
+#findBox,#viewHistory.finding>:is(.monthbar,#scopeFilter,#accFilter,.recs:not(#findBox)){display:none!important}
+#viewHistory.finding>.findbar{display:flex}
+#viewHistory.finding>#findBox{display:flex!important}
+#findList{display:flex;flex-direction:column;gap:var(--gap-stack)}
+.find-count{margin:0;padding:0 4px;font-size:var(--fs-xs);color:var(--muted)}
+#findMore{margin:0;text-align:center}
 /* the sum keeps its line while there is room; on a very narrow screen it breaks rather than push the row off the screen */
 .item{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);gap:10px;align-items:center;padding-block:6px;border-bottom:1px solid var(--line);font-size:var(--fs-base)}
 .item:last-child{border-bottom:0}
@@ -2124,16 +2142,19 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
 
   <div id="viewHistory" role="tabpanel" aria-labelledby="tabHistory" hidden>
     <h2 class="sr">Записи за месяц</h2>
+    <div class="findbar" id="findBar" role="search"><label class="find-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input id="findQ" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="40" placeholder="Название, комментарий, сумма" aria-label="Поиск по всем записям"><button type="button" class="find-clear" id="findClear" aria-label="Стереть" hidden>✕</button></label><button type="button" class="linkbtn" id="findClose">Отмена</button></div>
     <div class="monthbar">
       <button class="iconbtn" id="hPrev" aria-label="Предыдущий месяц">‹</button>
       <div class="title" id="hTitle" tabindex="-1">—</div>
       <button class="iconbtn" id="hNext" aria-label="Следующий месяц">›</button>
+      <button type="button" class="iconbtn" id="findOpen" aria-label="Поиск по записям"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button>
     </div>
     <div class="seg seg3" id="scopeFilter" role="group" aria-label="Чьи деньги"></div>
     <div class="chips" id="accFilter" role="group" aria-label="Фильтр по счёту"></div>
     <section class="recs" aria-label="Записи за месяц">
       <div id="listViewport"><div id="listTrack"><div id="list"></div></div></div>
     </section>
+    <section class="recs" id="findBox" aria-label="Найденные записи"><div id="findList"></div></section>
   </div>
 
   <div id="viewDebts" role="tabpanel" aria-labelledby="tabDebts" hidden>
@@ -2535,7 +2556,7 @@ const isoOk=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(isoToDate
 const TRIP_ALLOWANCE=28500, tripAllow=()=>{const v=+state.settings.tripAllow;return v>0&&v<=MAX_ENTRY?v:TRIP_ALLOWANCE};
 
 let now=new Date();
-const state={retAcc:{},editItem:null,recon:null,xfer:{from:'tbank',to:'broker'},items:[],debts:[],settings:{},y:now.getFullYear(),m:now.getMonth(),
+const state={find:null,findN:100,retAcc:{},editItem:null,recon:null,xfer:{from:'tbank',to:'broker'},items:[],debts:[],settings:{},y:now.getFullYear(),m:now.getMonth(),
   type:'out',scope:'own',editing:null,tab:'ledger',ready:false};
 let store=null;
 
@@ -5115,11 +5136,11 @@ const rowDelta=(i,af)=>{const a=+i.amount||0, t=typeOf(i);if(af) return walletDe
    ttl: a debt row inside a return of several debts (rgRow) — [its name, its comment or ''] (HTML, made safe already): the day of its debt on
    the first line, the debt's comment («командировка: Такси») always on a line of its own under it (owner, 12.11.2026); the account is said above */
 function itemRow(i,showDate,af,own,ttl){
-  const t=typeOf(i), inc=t==='in', id=esc(i.id), open=state.actItem===i.id, dd=showDate&&typeof i.date==='string'&&i.date!==iso(now)?esc(relDay(i.date)):'', sj=(...a)=>a.filter(Boolean).join(' · '), sp=dd?'<span class="dd">':'<span>';
+  const t=typeOf(i), inc=t==='in', id=esc(i.id), open=state.actItem===i.id, dd=showDate&&typeof i.date==='string'&&(i.date!==iso(now)||showDate==='find')?esc(i.date===iso(now)?'сегодня':relDay(i.date)):'', sj=(...a)=>a.filter(Boolean).join(' · '), sp=dd?'<span class="dd">':'<span>';
   let what, amt, cls='', acls='', titleText='';
   /* a record at 0 ₽ (a sum that didn't read, set to 0 on the way in — to be fixed here) has no sign: «0 ₽», not «−0 ₽» */
   const sg=s=>Math.abs(+i.amount||0)<0.005?'':s;
-  if(t==='debt'){cls='tr';titleText=String(ttl?ttl[0]:labelOf(i)||'Долг');what=ttl?`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`:`<b>${esc(labelOf(i)||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>`;amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
+  if(t==='debt'){cls='tr';titleText=String(ttl?ttl[0]:labelOf(i)||'Долг');what=ttl?`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`:`<b>${esc(labelOf(i)||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>${i._dn?`<span>${esc(i._dn)}</span>`:''}`;amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
   else if(t==='tr'){cls='tr';titleText='Перевод';what=`<b>Перевод</b>${sp}${sj(dd,`${accTag(i.from)||'?'} → ${accTag(i.to)||'?'}`)}</span>${i.note?`<span>${esc(i.note)}</span>`:''}`;amt=money(+i.amount||0)}
   else{cls=inc?'in':'';acls=inc?'pos':'spend';const pl=i._pt, nn=pl?String(i.note||'').replace(/(^| · )за напарника .*$/,''):i.note, nt=own&&!i.label&&nn;titleText=String(own?(i.label||nn||nameOf(i)):nameOf(i));
     const sub=sj(dd,af&&i.acc!==af?`${accTag(i.acc)} → ${accTag(af)}`:accTag(i.acc),nn&&!nt?esc(nn):'',pl?esc(i._ptn)+' должен '+money(+pl.amount||0):'');
@@ -5194,7 +5215,7 @@ function rgRow(g,showDate,af){
   let amt=(pos?'+':'−')+money(r2(g.reduce((s,i)=>s+(+i.amount||0),0))), acls=pos?'pos':'spend';
   const dv=af?r2(g.reduce((s,i)=>s+walletDelta(i,af),0)):0;if(dv){amt=(dv>0?'+':'−')+money(Math.abs(dv));acls=dv>0?'pos':'spend'}
   const shut=g.filter(i=>{const d=recDebt(i);return d&&debtLeft(d)<0.005}).length, nd=`${n} ${plural(n,'долг','долга','долгов')}`;
-  const dd=showDate&&typeof i0.date==='string'&&i0.date!==iso(now)?esc(relDay(i0.date)):'';
+  const dd=showDate&&typeof i0.date==='string'&&(i0.date!==iso(now)||showDate==='find')?esc(i0.date===iso(now)?'сегодня':relDay(i0.date)):'';
   const sub=[dd,accTag(i0.acc)||'—',nd+(shut===n?' закрыто':'')].filter(Boolean).join(' · ');
   const kids=g.map(i=>{const d=recDebt(i);return itemRow(i,false,af,false,[d&&d.date?'Долг от '+esc(dayText(d.date)):'Долг',d&&d.note?esc(d.note):''])}).join('');
   return `<div class="item tr rgrp" data-rg="${esc(k)}"><span class="ic" aria-hidden="true">🤝</span><div class="what"><b>${esc(i0.label||'Долг')}</b><span${dd?' class="dd"':''}>${sub}</span></div>
@@ -5240,6 +5261,48 @@ function listHtml(shown,af){
     return `<div class="day"><div class="dayhead"><h3>${dayName.format(isoToDate(d))}</h3><span class="num"${afT}>${chips.map(chip).join('')}</span></div><div class="dayitems">${rgRuns(arr).map(x=>Array.isArray(x)?rgRow(x,false,af):itemRow(x,false,af)).join('')}</div></div>`;
   }).join('');
 }
+/* Поиск по записям — по всем месяцам сразу. state.find: что набрано (null — поиск закрыт). Ищется строка так, как она стоит на «Записях»
+   (возврат нескольких долгов и «Заплатил и за напарника» — одной строкой): название, категория, комментарий, сумма. Ничего не считает и не пишет */
+const findNorm=s=>String(s??'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').replace(/(\d) (?=\d{3}(?!\d))/g,'$1').trim();
+/* слово-сумма: рубли — точно, набранные копейки сужают: «350» находит 350 и 350,50, «350,5» — только 350,50; иначе null */
+function findSum(w){const m=w.match(/^(\d+)(?:[.,](\d{0,2}))?₽?$/);return m&&(v=>{const [r,k]=Math.abs(+v||0).toFixed(2).split('.');return r===String(+m[1])&&k.startsWith(m[2]||'')})}
+const findText=i=>{const t=typeOf(i);
+  return t==='debt'?[labelOf(i)||'Долг',i.note,recDebt(i)?.note]:t==='tr'?['Перевод',i.note,...({broker:[CAT.broker.name,wName(i.to),ACC_SHORT[i.to]],piggy:[CAT.invest.name,wName(i.to),ACC_SHORT[i.to]]}[i.to]||[])]:[nameOf(i),catOf(i.cat).name,i.note,isTrip(i)?'командировка':'',i._ptn]};
+function findRows(q){
+  const words=findNorm(q).split(' ').filter(w=>w&&w!=='₽');if(!words.length) return null;
+  const tests=words.map(w=>[w,findSum(w)]), days={};
+  for(const i of state.items) if(typeof i.date==='string'&&!zeroEnd(i)) (days[i.date]??=[]).push(i);
+  return Object.keys(days).sort().reverse().flatMap(d=>rgRuns(days[d].sort(byNewest)).filter(row=>{
+    const recs=Array.isArray(row)?row:[row], hay=findNorm(recs.flatMap(findText).filter(Boolean).join(' · '));
+    /* сумма строки и каждой записи в ней */
+    const sums=[...recs.map(i=>+i.amount||0),...(recs.length>1?[r2(sum(recs))]:[]),...recs.filter(i=>i._pt).map(i=>r2((+i.amount||0)+(+i._pt.amount||0)))];
+    return tests.every(([w,f])=>hay.includes(w)||!!f&&sums.some(f))}));
+}
+/* найденное: по месяцам, в каждой строке — дата. Сумм по дням нет: это не все записи дня */
+function drawFind(){
+  const q=state.find||'', box=$('findList'), say=t=>{box.innerHTML=`<div class="empty" tabindex="-1"><p>${t}</p></div>`};
+  $('findClear').hidden=!q;
+  if(!state.ready) return say('Загружаю записи…');
+  const rows=findRows(q);
+  if(!rows) return say('Ищет по всем месяцам: название, категория, комментарий, сумма.');
+  if(!rows.length) return say('Ничего не найдено.');
+  const months=new Map();
+  for(const r of rows.slice(0,state.findN)){const k=(Array.isArray(r)?r[0]:r).date.slice(0,7);if(!months.has(k))months.set(k,[]);months.get(k).push(r)}
+  const line=x=>Array.isArray(x)?rgRow(x,'find'):itemRow(typeOf(x)==='debt'?{...x,_dn:recDebt(x)?.note||''}:x,'find');
+  box.innerHTML=`<p class="find-count" tabindex="-1">Найдено: ${rows.length}</p>`
+    +[...months].map(([k,a])=>`<div class="day"><div class="dayhead"><h3>${esc(monthLbl(+k.slice(0,4),+k.slice(5,7)-1))}</h3></div><div class="dayitems">${a.map(line).join('')}</div></div>`).join('')
+    +(rows.length>state.findN?'<button type="button" class="linkbtn" id="findMore">Показать ещё</button>':'');
+  bindEdits(box);rgBind(box);armDeletes(box,delItem,'Запись удалена',delAsk);
+  if($('findMore')) $('findMore').onclick=()=>{fresh();state.findN+=100;drawFind()};
+}
+let findY=0;
+function findOpen(){if(state.find!==null)return;fresh();findY=$('scroller').scrollTop;state.find='';state.findN=100;state.actItem=null;$('findQ').value='';toTop=true;render();$('scroller').scrollTop=0}
+function findOff(){if(state.find===null)return false;state.find=null;state.actItem=null;$('findQ').value='';return true}
+$('findOpen').onclick=()=>{findOpen();$('findQ').focus({preventScroll:true})};
+$('findClose').onclick=()=>{fresh();findOff();$('findQ').blur();render();$('scroller').scrollTop=findY;held=findY};
+$('findClear').onclick=()=>{$('findQ').value='';state.find='';state.findN=100;state.actItem=null;drawFind();$('findQ').focus({preventScroll:true})};
+$('findQ').addEventListener('input',e=>{if(state.find===null||state.find===e.target.value)return;state.find=e.target.value;state.findN=100;state.actItem=null;drawFind()});
+$('findQ').addEventListener('keydown',e=>{if(e.key==='Escape')$('findClose').onclick()});
 /* the month's records the list was last drawn from: the one beside it (histPeek) is drawn from them too */
 let histItems=[];
 function renderList(items){
@@ -5254,6 +5317,8 @@ function renderList(items){
   sfx.querySelectorAll('[data-sf]').forEach(b=>{b.setAttribute('aria-pressed',String((histTo??sf)===b.dataset.sf));b.onclick=()=>histGo(SF.findIndex(([v])=>v===b.dataset.sf))});segCap(sfx);
   $('accFilter').innerHTML=[['','Все счета'],...ALL_ACCS.filter(w=>w.id===af||!accHidden(w.id)).map(w=>[w.id,w.short])].map(([id,n])=>`<button type="button" class="chip" data-af="${id}" aria-pressed="${(af||'')===id}">${esc(n)}</button>`).join('');
   $('accFilter').querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{state.accFilter=b.dataset.af||null;render()});
+  $('viewHistory').classList.toggle('finding',state.find!==null);
+  if(state.find!==null){list.innerHTML='';drawFind();return}
   const shown=listShown(items,sf,af);
   if(!state.ready){list.innerHTML='<div class="empty"><p>Загружаю записи…</p></div>';return}
   if(!shown.length){list.innerHTML=listEmpty(af,sf);return}
@@ -5499,7 +5564,7 @@ segDrag($('statSeg'),b=>setStatView(b.dataset.svb));
 segDrag($('scopeFilter'),b=>histGo(SF.findIndex(([v])=>v===b.dataset.sf)));
 /* «Новая запись»: the button let go on does what its tap does (its own onclick — not a click, the one after a move is eaten) */
 segDrag($('tOut').parentElement,b=>b.onclick?.());segDrag($('sOwn').parentElement,b=>b.onclick?.());
-bindSwipe({on:()=>state.tab==='history'&&state.ready,skip:'#accFilter,#scopeFilter',get n(){return tripsOn()?SF.length:1},at:histAt,width:()=>$('viewHistory').clientWidth||$('scroller').clientWidth,
+bindSwipe({on:()=>state.tab==='history'&&state.ready&&state.find===null,skip:'#accFilter,#scopeFilter',get n(){return tripsOn()?SF.length:1},at:histAt,width:()=>$('viewHistory').clientWidth||$('scroller').clientWidth,
   start:()=>{histEnd?.();histFull=$('scroller').scrollHeight;$('listTrack').classList.add('is-dragging');$('listViewport').classList.add('is-moving')},
   drag:(d,dx)=>{histPeek(histAt()+(dx<0?1:-1));$('listTrack').style.transform=`translate3d(${d}px,0,0)`},
   go:histGo,cancel:histBack});
@@ -5555,7 +5620,7 @@ function armDeletes(root,fn,done,ask){
      not to the page's start; set before the toast, so «Отменить» from the keyboard brings it back there too (a debt's window: dlgSync) */
   const near=id=>{const a=onScreen(`[data-act="${CSS.escape(id)}"]`), v=a?.closest('[role="tabpanel"],#sheet');if(!v)return null;
     const l=[...v.querySelectorAll('[data-act]')], n=l.indexOf(a), o=(l[n+1]||l[n-1])?.dataset.act;
-    return ()=>{if(document.activeElement===document.body)(o&&onScreen(`[data-act="${CSS.escape(o)}"]`)||v.querySelector('[tabindex="-1"]'))?.focus({preventScroll:true})}};
+    return ()=>{if(document.activeElement===document.body)(o&&onScreen(`[data-act="${CSS.escape(o)}"]`)||(state.find!==null?$('findList').querySelector('[tabindex="-1"]'):v.querySelector('[tabindex="-1"]')))?.focus({preventScroll:true})}};
   const go=async(f,id,bs)=>{const nx=near(id);bs.forEach(x=>x.disabled=true);
     try{const u=await f(id), [un,msg]=Array.isArray(u)?u:[u,done];nx?.();toast(msg,typeof un==='function'?un:null)}catch(e){bs.forEach(x=>x.disabled=false);toast(e?.code==='quota_exceeded'?saveErr(e):'Не получилось удалить. Попробуйте ещё раз.')}};
   root.querySelectorAll('.del').forEach(b=>{let x=null;b.onclick=async()=>{
@@ -6621,7 +6686,7 @@ $('scroller').addEventListener('touchstart',()=>{tabTouch=true},{passive:true});
 const viewGone=()=>{clearTimeout(viewTimer);const o=viewOut;viewOut=null;if(!o)return;o.classList.remove('view-out');for(const k of ['top','left','width','clip-path'])o.style.removeProperty(k);if(o.hidden)o.style.display='none'};
 /* a tab's button: the tab opens where it was left; pressed again on the open tab, the page rolls up to its top (at the top already — the tab is opened anew, as before) */
 const tabTap=t=>{const sc=$('scroller');if(t===state.tab&&sc.scrollTop>1){held=0;sc.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}setTab(t,true)};
-function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}if(t!==state.tab)state.tripI=null;state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
+function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=state.find!==null&&from==='history'?findY:sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}if(t!==state.tab)state.tripI=null;findOff();state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
   $('debtAddModal').hidden=true;$('oweAddModal').hidden=true;if(!$('bkModal').hidden){$('bkModal').hidden=true;wipeReset();restoreReset();prevReset();updReset(true)}
   /* the transfer and the check of a sum are windows of «Деньги» (oPay opens the transfer and then goes there) */
   if(t!=='money'){state.xferOpen=false;state.recon=null}
