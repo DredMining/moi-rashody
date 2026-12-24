@@ -5307,7 +5307,7 @@ const byNewest=(a,b)=>b.date.localeCompare(a.date)||(b.created||0)-(a.created||0
    «Изменить / Удалить». Only the showing changes: the records stay as they are. The day's sums count them as before.
    rgRuns: the records in the order shown, such runs of two and more put together into an array */
 const RG=new Set();
-/* «Заплатил и за напарника» (owner, 03.12.2026): the expense and the partner's loan shown as one row — the whole sum paid, «Адам должен …»
+/* «Заплатил и за напарника» (owner, 03.12.2026): the expense and the partner's loan shown as one row — the whole sum paid, «Напарник должен …»
    under it; a tap acts on the expense (deleting it takes the loan along, ptDebt). Only the showing: the day's sums count both as before */
 function ptJoin(arr){const gone=new Set();
   const out=arr.map(i=>{const pd=ptDebt(i), L=pd&&loanRec(pd);if(!L||!arr.includes(L)||L.date!==i.date||L.acc!==i.acc)return i;gone.add(L);return {...i,_pt:L,_ptn:pd.name}});
