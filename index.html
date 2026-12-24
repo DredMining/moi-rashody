@@ -645,6 +645,24 @@ input.num::placeholder{font-family:var(--f-body)}
 /* trip money of the day in the trip colour, like the «командировка» tag on its rows */
 .recs .dayhead .num>.trip{color:var(--on-fill);background:var(--trip);border-color:var(--trip)}
 .recs .empty{background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:16px}
+/* поиск по записям: пока он открыт, на месте месяца, фильтров и списка — строка поиска и найденное */
+#viewHistory .monthbar .title{flex:1;min-width:0;text-align:center;white-space:nowrap}
+/* на узком телефоне с лупой «СЕНТЯБРЬ 2026» остаётся в одну строку */
+@media(max-width:379px){#viewHistory .monthbar{gap:4px}:root #viewHistory .monthbar .title{font-size:15px;letter-spacing:.02em}}
+#findOpen svg,.find-field>svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.findbar{display:none;align-items:center;gap:var(--sp-3)}
+.find-field{flex:1;min-width:0;position:relative;display:flex;align-items:center}
+.find-field>svg{position:absolute;left:12px;pointer-events:none;stroke:var(--muted)}
+.find-field input{padding-left:40px;padding-right:40px;-webkit-appearance:none;appearance:none}
+.find-field input::-webkit-search-cancel-button,.find-field input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.find-clear{position:absolute;right:0;top:0;bottom:0;width:40px;border:0;padding:0;background:none;color:var(--muted)}
+#findClose{flex:none}
+#findBox,#viewHistory.finding>:is(.monthbar,#scopeFilter,#accFilter,.recs:not(#findBox)){display:none!important}
+#viewHistory.finding>.findbar{display:flex}
+#viewHistory.finding>#findBox{display:flex!important}
+#findList{display:flex;flex-direction:column;gap:var(--gap-stack)}
+.find-count{margin:0;padding:0 4px;font-size:var(--fs-xs);color:var(--muted)}
+#findMore{margin:0;text-align:center}
 /* the sum keeps its line while there is room; on a very narrow screen it breaks rather than push the row off the screen */
 .item{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);gap:10px;align-items:center;padding-block:6px;border-bottom:1px solid var(--line);font-size:var(--fs-base)}
 .item:last-child{border-bottom:0}
@@ -1449,6 +1467,24 @@ details.more{background:var(--surface);border:1px solid var(--card-line);border-
 .dedit .full{grid-column:1/-1}
 .dedit .row{display:flex;gap:var(--sp-3);align-items:center}
 .dedit .err{margin:0}
+/* «Вернуть до»: how long is left, in the list, in the person's window and on a debt of its own — grey, yellow on the last day, red once it is over */
+.due{color:var(--muted)} .due[data-due="today"]{color:var(--warn-ink)} .due[data-due="late"]{color:var(--bad)}
+.dgroup small.due[data-due="today"],.dp-t small.due[data-due="today"]{color:var(--warn-ink);font-weight:600}
+.dgroup small.due[data-due="late"],.dp-t small.due[data-due="late"]{color:var(--bad);font-weight:600}
+#debtList .dgroup:has(.due),#oweList .dgroup:has(.due){padding-block:6px}
+.debt .due{font-size:var(--fs-xs);font-weight:500;line-height:1.3}
+.dperson .dinner .dtap>.due{grid-column:1/-1;grid-row:3}
+/* an empty date field shows nothing on an iPhone: «Без срока» stands in it, and ✕ takes a day set before away */
+.duef{position:relative;display:block;min-width:0}
+.duef input{width:100%}
+.duef .duef-no{position:absolute;inset:1px;display:flex;align-items:center;padding-inline:12px;border-radius:inherit;font-size:var(--fs-field);color:var(--muted);pointer-events:none}
+.duef .duef-x{position:absolute;right:0;top:0;width:40px;height:100%;padding:0;border:0;background:none;color:var(--muted);font-size:14px;cursor:pointer}
+.duef:not(.set) .duef-x,.duef.set .duef-no{display:none}
+.duef:not(.set) input::-webkit-datetime-edit{opacity:0}
+/* a computer: the day may be typed too, so the field shows its own «дд.мм.гггг» while the cursor is in it */
+@media (hover:hover){.duef:not(.set) input:focus::-webkit-datetime-edit{opacity:1}.duef:has(input:focus) .duef-no{display:none}}
+.duef.set input{padding-right:40px}
+.duef.set input::-webkit-calendar-picker-indicator{display:none}
 .dedit .linkbtn{font-size:14px}
 @media (max-width:374px){.dedit{grid-template-columns:minmax(0,1fr)}}
 #oweTotal{font-family:var(--f-num);font-weight:500;font-size:var(--fs-md);color:var(--bad)}
@@ -2119,16 +2155,19 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
 
   <div id="viewHistory" role="tabpanel" aria-labelledby="tabHistory" hidden>
     <h2 class="sr">Записи за месяц</h2>
+    <div class="findbar" id="findBar" role="search"><label class="find-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><input id="findQ" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="40" placeholder="Название, комментарий, сумма" aria-label="Поиск по всем записям"><button type="button" class="find-clear" id="findClear" aria-label="Стереть" hidden>✕</button></label><button type="button" class="linkbtn" id="findClose">Отмена</button></div>
     <div class="monthbar">
       <button class="iconbtn" id="hPrev" aria-label="Предыдущий месяц">‹</button>
       <div class="title" id="hTitle" tabindex="-1">—</div>
       <button class="iconbtn" id="hNext" aria-label="Следующий месяц">›</button>
+      <button type="button" class="iconbtn" id="findOpen" aria-label="Поиск по записям"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button>
     </div>
     <div class="seg seg3" id="scopeFilter" role="group" aria-label="Чьи деньги"></div>
     <div class="chips" id="accFilter" role="group" aria-label="Фильтр по счёту"></div>
     <section class="recs" aria-label="Записи за месяц">
       <div id="listViewport"><div id="listTrack"><div id="list"></div></div></div>
     </section>
+    <section class="recs" id="findBox" aria-label="Найденные записи"><div id="findList"></div></section>
   </div>
 
   <div id="viewDebts" role="tabpanel" aria-labelledby="tabDebts" hidden>
@@ -2152,7 +2191,8 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
           <label class="debt-field"><span>Кто взял</span><input id="dName" placeholder="Имя" maxlength="60" aria-label="Кто взял" autocomplete="off"></label>
           <label class="debt-field"><span>Сумма долга</span><input id="dAmount" class="num" inputmode="decimal" placeholder="Сумма, ₽" aria-label="Сумма долга" autocomplete="off"></label>
           <label class="debt-field"><span>Когда дали</span><input id="dDate" type="date" aria-label="Когда дали"></label>
-          <label class="debt-field debt-account"><span>С какого счёта дали</span><select id="dAcc"></select></label>
+          <label class="debt-field"><span>Вернуть до</span><span class="duef"><input id="dDue" type="date" aria-label="Вернуть до, необязательно"><span class="duef-no" aria-hidden="true">Без срока</span><button type="button" class="duef-x" aria-label="Убрать срок">✕</button></span></label>
+          <label class="debt-field debt-account debt-field-wide"><span>С какого счёта дали</span><select id="dAcc"></select></label>
           <label class="debt-field debt-field-wide"><span>Комментарий</span><input id="dNote" placeholder="Необязательно" maxlength="80" aria-label="Комментарий"></label>
           <p class="err" role="alert" id="debtErr" hidden></p>
           <button class="submit" type="submit">Записать долг</button>
@@ -2177,7 +2217,8 @@ body:has(#fr:not(.bye)) .toast{top:calc(max(env(safe-area-inset-top,0px),var(--s
           <label class="debt-field"><span>У кого взяли</span><input id="oName" placeholder="Имя" maxlength="60" aria-label="У кого взяли" autocomplete="off"></label>
           <label class="debt-field"><span>Сумма долга</span><input id="oAmount" class="num" inputmode="decimal" placeholder="Сумма, ₽" aria-label="Сумма долга" autocomplete="off"></label>
           <label class="debt-field"><span>Когда взяли</span><input id="oDate" type="date" aria-label="Когда взяли"></label>
-          <label class="debt-field"><span>На какой счёт пришли</span><select id="oAcc"></select></label>
+          <label class="debt-field"><span>Вернуть до</span><span class="duef"><input id="oDue" type="date" aria-label="Вернуть до, необязательно"><span class="duef-no" aria-hidden="true">Без срока</span><button type="button" class="duef-x" aria-label="Убрать срок">✕</button></span></label>
+          <label class="debt-field debt-field-wide"><span>На какой счёт пришли</span><select id="oAcc"></select></label>
           <label class="debt-field debt-field-wide"><span>Комментарий</span><input id="oNote" placeholder="Необязательно" maxlength="80" aria-label="Комментарий"></label>
           <p class="err" role="alert" id="oweErr" hidden></p>
           <button class="submit" type="submit">Записать долг</button>
@@ -2539,7 +2580,7 @@ const tripLeftTo=()=>{const v=state.settings.tripLeft;return v==='own'||v==='bac
 const isBack=i=>catOf(i.cat).id==='t_back';
 
 let now=new Date();
-const state={retAcc:{},editItem:null,recon:null,xfer:{from:'tbank',to:'broker'},items:[],debts:[],settings:{},y:now.getFullYear(),m:now.getMonth(),
+const state={find:null,findN:100,retAcc:{},editItem:null,recon:null,xfer:{from:'tbank',to:'broker'},items:[],debts:[],settings:{},y:now.getFullYear(),m:now.getMonth(),
   type:'out',scope:'own',editing:null,tab:'ledger',ready:false};
 let store=null;
 
@@ -2571,7 +2612,7 @@ function localStore(){
     const num=v=>{const n=typeof v==='number'?v:typeof v==='string'?parseNum(v,9):NaN;return Number.isFinite(n)&&n>=0?n:null};
     healed=0;healedSum=0;o.items=o.items.filter(obj).map(i=>{const a=num(i.amount);if(a===null){healedSum++;const v=typeof i.amount==='string'||typeof i.amount==='number'?String(i.amount).trim().slice(0,24):'';if(v&&(i.note==null||typeof i.note==='string'))i={...i,note:(i.note?i.note+' · ':'')+`сумма была «${v}»`}}if(a!==i.amount||a===null)i={...i,amount:a??0};
       if(isoOk(i.date))return i;healed++;const c=+i.created;return {...i,date:iso(c>0?new Date(c):new Date())}});
-    o.debts=o.debts.filter(obj).map(x=>{const y=x.date==null||isoOk(x.date)?{...x}:(({date,...r})=>r)(x);if(typeof y.name!=='string'||!y.name.trim())y.name='Без имени';return y});
+    o.debts=o.debts.filter(obj).map(x=>{const y=x.date==null||isoOk(x.date)?{...x}:(({date,...r})=>r)(x);if(typeof y.name!=='string'||!y.name.trim())y.name='Без имени';if('due' in y&&!isoOk(y.due))delete y.due;return y});
     /* the zakat: a date or price that doesn't read goes; a year without its date goes whole (it can't be placed); a debt's zakat gets today */
     healedZ=0;const z=o.settings.zakat;
     if(obj(z)){const y={...z}, bad=()=>(healedZ++,false);
@@ -5157,11 +5198,11 @@ const rowDelta=(i,af)=>{const a=+i.amount||0, t=typeOf(i);if(af) return walletDe
    ttl: a debt row inside a return of several debts (rgRow) — [its name, its comment or ''] (HTML, made safe already): the day of its debt on
    the first line, the debt's comment («командировка: Такси») always on a line of its own under it (owner, 12.11.2026); the account is said above */
 function itemRow(i,showDate,af,own,ttl){
-  const t=typeOf(i), inc=t==='in', id=esc(i.id), open=state.actItem===i.id, dd=showDate&&typeof i.date==='string'&&i.date!==iso(now)?esc(relDay(i.date)):'', sj=(...a)=>a.filter(Boolean).join(' · '), sp=dd?'<span class="dd">':'<span>';
+  const t=typeOf(i), inc=t==='in', id=esc(i.id), open=state.actItem===i.id, dd=showDate&&typeof i.date==='string'&&(i.date!==iso(now)||showDate==='find')?esc(i.date===iso(now)?'сегодня':relDay(i.date)):'', sj=(...a)=>a.filter(Boolean).join(' · '), sp=dd?'<span class="dd">':'<span>';
   let what, amt, cls='', acls='', titleText='';
   /* a record at 0 ₽ (a sum that didn't read, set to 0 on the way in — to be fixed here) has no sign: «0 ₽», not «−0 ₽» */
   const sg=s=>Math.abs(+i.amount||0)<0.005?'':s;
-  if(t==='debt'){cls='tr';titleText=String(ttl?ttl[0]:labelOf(i)||'Долг');what=ttl?`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`:`<b>${esc(labelOf(i)||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>`;amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
+  if(t==='debt'){cls='tr';titleText=String(ttl?ttl[0]:labelOf(i)||'Долг');what=ttl?`<b>${ttl[0]}</b>${ttl[1]?`<span>${ttl[1]}</span>`:''}`:`<b>${esc(labelOf(i)||'Долг')}</b>${sp}${sj(dd,accTag(i.acc)||'—')}</span>${i._dn?`<span>${esc(i._dn)}</span>`:''}`;amt=sg(i.dir==='back'||i.dir==='in'?'+':'−')+money(+i.amount||0);acls=i.dir==='back'||i.dir==='in'?'pos':'spend'}
   else if(t==='tr'){cls='tr';titleText='Перевод';what=`<b>Перевод</b>${sp}${sj(dd,`${accTag(i.from)||'?'} → ${accTag(i.to)||'?'}`)}</span>${i.note?`<span>${esc(i.note)}</span>`:''}`;amt=money(+i.amount||0)}
   else{cls=inc?'in':'';acls=inc?'pos':'spend';const pl=i._pt, nn=pl?String(i.note||'').replace(/(^| · )за напарника .*$/,''):i.note, nt=own&&!i.label&&nn;titleText=String(own?(i.label||nn||nameOf(i)):nameOf(i));
     const sub=sj(dd,af&&i.acc!==af?`${accTag(i.acc)} → ${accTag(af)}`:accTag(i.acc),nn&&!nt?esc(nn):'',pl?esc(i._ptn)+' должен '+money(+pl.amount||0):'');
@@ -5236,7 +5277,7 @@ function rgRow(g,showDate,af){
   let amt=(pos?'+':'−')+money(r2(g.reduce((s,i)=>s+(+i.amount||0),0))), acls=pos?'pos':'spend';
   const dv=af?r2(g.reduce((s,i)=>s+walletDelta(i,af),0)):0;if(dv){amt=(dv>0?'+':'−')+money(Math.abs(dv));acls=dv>0?'pos':'spend'}
   const shut=g.filter(i=>{const d=recDebt(i);return d&&debtLeft(d)<0.005}).length, nd=`${n} ${plural(n,'долг','долга','долгов')}`;
-  const dd=showDate&&typeof i0.date==='string'&&i0.date!==iso(now)?esc(relDay(i0.date)):'';
+  const dd=showDate&&typeof i0.date==='string'&&(i0.date!==iso(now)||showDate==='find')?esc(i0.date===iso(now)?'сегодня':relDay(i0.date)):'';
   const sub=[dd,accTag(i0.acc)||'—',nd+(shut===n?' закрыто':'')].filter(Boolean).join(' · ');
   const kids=g.map(i=>{const d=recDebt(i);return itemRow(i,false,af,false,[d&&d.date?'Долг от '+esc(dayText(d.date)):'Долг',d&&d.note?esc(d.note):''])}).join('');
   return `<div class="item tr rgrp" data-rg="${esc(k)}"><span class="ic" aria-hidden="true">🤝</span><div class="what"><b>${esc(i0.label||'Долг')}</b><span${dd?' class="dd"':''}>${sub}</span></div>
@@ -5282,6 +5323,48 @@ function listHtml(shown,af){
     return `<div class="day"><div class="dayhead"><h3>${dayName.format(isoToDate(d))}</h3><span class="num"${afT}>${chips.map(chip).join('')}</span></div><div class="dayitems">${rgRuns(arr).map(x=>Array.isArray(x)?rgRow(x,false,af):itemRow(x,false,af)).join('')}</div></div>`;
   }).join('');
 }
+/* Поиск по записям — по всем месяцам сразу. state.find: что набрано (null — поиск закрыт). Ищется строка так, как она стоит на «Записях»
+   (возврат нескольких долгов и «Заплатил и за напарника» — одной строкой): название, категория, комментарий, сумма. Ничего не считает и не пишет */
+const findNorm=s=>String(s??'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').replace(/(\d) (?=\d{3}(?!\d))/g,'$1').trim();
+/* слово-сумма: рубли — точно, набранные копейки сужают: «350» находит 350 и 350,50, «350,5» — только 350,50; иначе null */
+function findSum(w){const m=w.match(/^(\d+)(?:[.,](\d{0,2}))?₽?$/);return m&&(v=>{const [r,k]=Math.abs(+v||0).toFixed(2).split('.');return r===String(+m[1])&&k.startsWith(m[2]||'')})}
+const findText=i=>{const t=typeOf(i);
+  return t==='debt'?[labelOf(i)||'Долг',i.note,recDebt(i)?.note]:t==='tr'?['Перевод',i.note,...({broker:[CAT.broker.name,wName(i.to),ACC_SHORT[i.to]],piggy:[CAT.invest.name,wName(i.to),ACC_SHORT[i.to]]}[i.to]||[])]:[nameOf(i),catOf(i.cat).name,i.note,isTrip(i)?'командировка':'',i._ptn]};
+function findRows(q){
+  const words=findNorm(q).split(' ').filter(w=>w&&w!=='₽');if(!words.length) return null;
+  const tests=words.map(w=>[w,findSum(w)]), days={};
+  for(const i of state.items) if(typeof i.date==='string'&&!zeroEnd(i)) (days[i.date]??=[]).push(i);
+  return Object.keys(days).sort().reverse().flatMap(d=>rgRuns(days[d].sort(byNewest)).filter(row=>{
+    const recs=Array.isArray(row)?row:[row], hay=findNorm(recs.flatMap(findText).filter(Boolean).join(' · '));
+    /* сумма строки и каждой записи в ней */
+    const sums=[...recs.map(i=>+i.amount||0),...(recs.length>1?[r2(sum(recs))]:[]),...recs.filter(i=>i._pt).map(i=>r2((+i.amount||0)+(+i._pt.amount||0)))];
+    return tests.every(([w,f])=>hay.includes(w)||!!f&&sums.some(f))}));
+}
+/* найденное: по месяцам, в каждой строке — дата. Сумм по дням нет: это не все записи дня */
+function drawFind(){
+  const q=state.find||'', box=$('findList'), say=t=>{box.innerHTML=`<div class="empty" tabindex="-1"><p>${t}</p></div>`};
+  $('findClear').hidden=!q;
+  if(!state.ready) return say('Загружаю записи…');
+  const rows=findRows(q);
+  if(!rows) return say('Ищет по всем месяцам: название, категория, комментарий, сумма.');
+  if(!rows.length) return say('Ничего не найдено.');
+  const months=new Map();
+  for(const r of rows.slice(0,state.findN)){const k=(Array.isArray(r)?r[0]:r).date.slice(0,7);if(!months.has(k))months.set(k,[]);months.get(k).push(r)}
+  const line=x=>Array.isArray(x)?rgRow(x,'find'):itemRow(typeOf(x)==='debt'?{...x,_dn:recDebt(x)?.note||''}:x,'find');
+  box.innerHTML=`<p class="find-count" tabindex="-1">Найдено: ${rows.length}</p>`
+    +[...months].map(([k,a])=>`<div class="day"><div class="dayhead"><h3>${esc(monthLbl(+k.slice(0,4),+k.slice(5,7)-1))}</h3></div><div class="dayitems">${a.map(line).join('')}</div></div>`).join('')
+    +(rows.length>state.findN?'<button type="button" class="linkbtn" id="findMore">Показать ещё</button>':'');
+  bindEdits(box);rgBind(box);armDeletes(box,delItem,'Запись удалена',delAsk);
+  if($('findMore')) $('findMore').onclick=()=>{fresh();state.findN+=100;drawFind()};
+}
+let findY=0;
+function findOpen(){if(state.find!==null)return;fresh();findY=$('scroller').scrollTop;state.find='';state.findN=100;state.actItem=null;$('findQ').value='';toTop=true;render();$('scroller').scrollTop=0}
+function findOff(){if(state.find===null)return false;state.find=null;state.actItem=null;$('findQ').value='';return true}
+$('findOpen').onclick=()=>{findOpen();$('findQ').focus({preventScroll:true})};
+$('findClose').onclick=()=>{fresh();findOff();$('findQ').blur();render();$('scroller').scrollTop=findY;held=findY};
+$('findClear').onclick=()=>{$('findQ').value='';state.find='';state.findN=100;state.actItem=null;drawFind();$('findQ').focus({preventScroll:true})};
+$('findQ').addEventListener('input',e=>{if(state.find===null||state.find===e.target.value)return;state.find=e.target.value;state.findN=100;state.actItem=null;drawFind()});
+$('findQ').addEventListener('keydown',e=>{if(e.key==='Escape')$('findClose').onclick()});
 /* the month's records the list was last drawn from: the one beside it (histPeek) is drawn from them too */
 let histItems=[];
 function renderList(items){
@@ -5296,6 +5379,8 @@ function renderList(items){
   sfx.querySelectorAll('[data-sf]').forEach(b=>{b.setAttribute('aria-pressed',String((histTo??sf)===b.dataset.sf));b.onclick=()=>histGo(SF.findIndex(([v])=>v===b.dataset.sf))});segCap(sfx);
   $('accFilter').innerHTML=[['','Все счета'],...ALL_ACCS.filter(w=>w.id===af||!accHidden(w.id)).map(w=>[w.id,w.short])].map(([id,n])=>`<button type="button" class="chip" data-af="${id}" aria-pressed="${(af||'')===id}">${esc(n)}</button>`).join('');
   $('accFilter').querySelectorAll('[data-af]').forEach(b=>b.onclick=()=>{state.accFilter=b.dataset.af||null;render()});
+  $('viewHistory').classList.toggle('finding',state.find!==null);
+  if(state.find!==null){list.innerHTML='';drawFind();return}
   const shown=listShown(items,sf,af);
   if(!state.ready){list.innerHTML='<div class="empty"><p>Загружаю записи…</p></div>';return}
   if(!shown.length){list.innerHTML=listEmpty(af,sf);return}
@@ -5541,7 +5626,7 @@ segDrag($('statSeg'),b=>setStatView(b.dataset.svb));
 segDrag($('scopeFilter'),b=>histGo(SF.findIndex(([v])=>v===b.dataset.sf)));
 /* «Новая запись»: the button let go on does what its tap does (its own onclick — not a click, the one after a move is eaten) */
 segDrag($('tOut').parentElement,b=>b.onclick?.());segDrag($('sOwn').parentElement,b=>b.onclick?.());
-bindSwipe({on:()=>state.tab==='history'&&state.ready,skip:'#accFilter,#scopeFilter',get n(){return tripsOn()?SF.length:1},at:histAt,width:()=>$('viewHistory').clientWidth||$('scroller').clientWidth,
+bindSwipe({on:()=>state.tab==='history'&&state.ready&&state.find===null,skip:'#accFilter,#scopeFilter',get n(){return tripsOn()?SF.length:1},at:histAt,width:()=>$('viewHistory').clientWidth||$('scroller').clientWidth,
   start:()=>{histEnd?.();histFull=$('scroller').scrollHeight;$('listTrack').classList.add('is-dragging');$('listViewport').classList.add('is-moving')},
   drag:(d,dx)=>{histPeek(histAt()+(dx<0?1:-1));$('listTrack').style.transform=`translate3d(${d}px,0,0)`},
   go:histGo,cancel:histBack});
@@ -5597,7 +5682,7 @@ function armDeletes(root,fn,done,ask){
      not to the page's start; set before the toast, so «Отменить» from the keyboard brings it back there too (a debt's window: dlgSync) */
   const near=id=>{const a=onScreen(`[data-act="${CSS.escape(id)}"]`), v=a?.closest('[role="tabpanel"],#sheet');if(!v)return null;
     const l=[...v.querySelectorAll('[data-act]')], n=l.indexOf(a), o=(l[n+1]||l[n-1])?.dataset.act;
-    return ()=>{if(document.activeElement===document.body)(o&&onScreen(`[data-act="${CSS.escape(o)}"]`)||v.querySelector('[tabindex="-1"]'))?.focus({preventScroll:true})}};
+    return ()=>{if(document.activeElement===document.body)(o&&onScreen(`[data-act="${CSS.escape(o)}"]`)||(state.find!==null?$('findList').querySelector('[tabindex="-1"]'):v.querySelector('[tabindex="-1"]')))?.focus({preventScroll:true})}};
   const go=async(f,id,bs)=>{const nx=near(id);bs.forEach(x=>x.disabled=true);
     try{const u=await f(id), [un,msg]=Array.isArray(u)?u:[u,done];nx?.();toast(msg,typeof un==='function'?un:null)}catch(e){bs.forEach(x=>x.disabled=false);toast(e?.code==='quota_exceeded'?saveErr(e):'Не получилось удалить. Попробуйте ещё раз.')}};
   root.querySelectorAll('.del').forEach(b=>{let x=null;b.onclick=async()=>{
@@ -5684,6 +5769,26 @@ const accSel=(attr,id,sel,lbl)=>`<label class="dacc"><span>${lbl}</span><select 
 const closedBox=(key,list,one)=>`<details data-cbox="${key}"${state[key]||list.some(d=>state.editing==='de-'+d.id)?' open':''}><summary>Закрытые (${list.length} ${plural(list.length,'долг','долга','долгов')})</summary>${list.map(d=>one(d,false)).join('')}</details>`;
 const bindClosedBox=list=>list.querySelectorAll('[data-cbox]').forEach(x=>x.ontoggle=()=>state[x.dataset.cbox]=x.open);
 const debtPeople=list=>new Set(list.map(d=>nk(d.name))).size;
+/* «Вернуть до»: d.due, a local day ('YYYY-MM-DD'); a debt without one has no such field. It is only shown — no sum, balance, zakat or
+   order goes by it. Days are counted by the calendar (UTC of both days' numbers: no hour of a clock change gets in), the day itself is
+   still in time, the next one is late; a closed debt has none left to show */
+const dueOf=d=>isoOk(d.due)&&debtLeft(d)>0?d.due:'';
+const dueIn=s=>{const n=t=>{const [y,m,d]=t.split('-').map(Number);return Date.UTC(y,m-1,d)};return Math.round((n(s)-n(iso(now)))/864e5)};
+const dueDays=n=>`${n} ${plural(n,'день','дня','дней')}`;
+const dueKind=n=>n<0?'late':n?'ok':'today';
+const dueText=s=>{const n=dueIn(s);return n<0?`просрочен на ${dueDays(-n)} · срок был ${dayText(s)}`:n?`вернуть до ${dayText(s)} · ${plural(n,'остался','осталось','осталось')} ${dueDays(n)}`:'вернуть сегодня — последний день'};
+const dueTag=(d,tag='span')=>{const s=dueOf(d);return s?`<${tag} class="due" data-due="${dueKind(dueIn(s))}">${dueText(s)}</${tag}>`:''};
+/* a person's loans in one line: how many are late; none late — the nearest day */
+const dueGroup=list=>{const w=list.filter(dueOf).sort((a,b)=>a.due.localeCompare(b.due)), late=w.filter(d=>dueIn(d.due)<0), n=late.length;
+  if(!w.length) return '';if(list.length===1) return dueTag(w[0],'small');
+  return n?`<small class="due" data-due="late">${plural(n,'просрочен','просрочены','просрочено')} ${n} ${plural(n,'долг','долга','долгов')} из ${list.length}${n===1?' · на '+dueDays(-dueIn(late[0].due)):''}</small>`
+    :`<small class="due" data-due="${dueKind(dueIn(w[0].due))}">ближайший срок: ${dueIn(w[0].due)?dayText(w[0].due)+' · '+plural(dueIn(w[0].due),'остался','осталось','осталось')+' '+dueDays(dueIn(w[0].due)):'сегодня'}</small>`};
+/* its field: ✕ empties it; «Без срока» while it is empty. dueBad: why this day can't be taken ('' — it can) */
+const dueField=v=>`<span class="duef${v?' set':''}"><input name="due" type="date" value="${esc(v)}" aria-label="Вернуть до, необязательно"><span class="duef-no" aria-hidden="true">Без срока</span><button type="button" class="duef-x" aria-label="Убрать срок">✕</button></span>`;
+const dueSync=x=>x.closest('.duef').classList.toggle('set',!!x.value);
+const dueWatch=(x,er)=>{const f=x.closest('.duef');['input','change'].forEach(t=>x.addEventListener(t,()=>{dueSync(x);if(DUE_ERRS.includes(er.textContent))er.hidden=true}));
+  f.querySelector('.duef-x').onclick=e=>{e.preventDefault();x.value='';x.dispatchEvent(new Event('input',{bubbles:true}))}};
+const DUE_ERRS=['Срок возврата раньше, чем день долга.','Проверьте год в сроке возврата.'], dueBad=(due,date)=>!due?'':!isoOk(due)||early(due)?DUE_ERRS[1]:due<date?DUE_ERRS[0]:'';
 /* «Отменить» of one return, payment or forgiving (as gBack's for a person's loans): its record (rid; «Мне простили» has none)
    and the zakat it brought go, the debt is as it was before (d) */
 const debtUndo=(d,rid)=>{const was={returned:+d.returned||0,forgiven:+d.forgiven||0,closedAt:d.closedAt||0};
@@ -5719,7 +5824,7 @@ function renderDebts(){
     /* in a person's one-line row «вернули 5 000 ₽» only: «из 20 000 ₽» is in the card, and with it the note is no longer cut off (owner, 13.11.2026) */
     const meta=[inGroup?'':when,how,ret>0&&isOpen?`вернули ${money(ret)}${fold?'':` из ${money(+d.amount||0)}`}`:'',d.note?esc(d.note):''].filter(Boolean).join(' · ');
     const top=`<span class="head"><b>${esc(inGroup?(when||'Без даты'):d.name)}${d.doubtful&&isOpen&&zakOn()?'<span class="tag">сомнительный</span>':''}</b><span class="left">${isOpen?money(left):inGroup?money(+d.amount||0):(+d.forgiven>0?'прощён':'возвращён')}</span></span>
-      ${meta?`<span class="meta">${meta}</span>`:''}`;
+      ${meta?`<span class="meta">${meta}</span>`:''}${isOpen&&!solo?dueTag(d):''}`;
     /* in a person's list a loan stays one row (the picked one marked); its buttons are in its card under the list (cardOf) */
     return `<div class="debt ${isOpen?'':'closed'}">
       ${fold?`<button type="button" class="dtap${two?' two':''}" data-di="${esc(d.id)}" aria-expanded="${showActs(d)}">${top}</button>`:top}
@@ -5732,7 +5837,7 @@ function renderDebts(){
     const t=d.date?'Долг от '+dayText(d.date):'Долг без даты', ret=+d.returned||0;
     const meta=[isOpen?(ret>0?`вернули ${money(ret)} из ${money(+d.amount||0)}`:''):closedHow(d),d.note?esc(d.note):''].filter(Boolean).join(' · ');
     return `<div class="dcard-wrap"><div class="dcard-bg" data-di="${esc(d.id)}" aria-expanded="true" aria-hidden="true"></div><div class="debt dcard ${isOpen?'':'closed'}"><div class="dcard-head"><div class="dcard-t"><span>${esc(t)}${d.doubtful&&isOpen&&zakOn()?'<span class="tag">сомнительный</span>':''}</span><b class="dcard-sum">${money(isOpen?debtLeft(d):+d.amount||0)}</b></div><button type="button" class="dp-x" data-di="${esc(d.id)}" aria-expanded="true" aria-label="Закрыть: ${esc(t)}">✕</button></div>
-      ${meta?`<span class="meta">${meta}</span>`:''}${actsOf(d,isOpen,false)}</div></div>`};
+      ${meta?`<span class="meta">${meta}</span>`:''}${isOpen?dueTag(d):''}${actsOf(d,isOpen,false)}</div></div>`};
   const list=$('debtList');
   if(!state.ready){list.innerHTML='<div class="empty"><p>Загружаю…</p></div>';return}
   /* one line per person, named as the newest loan spells it (from a capital letter); tap — a window with each loan and its buttons */
@@ -5745,11 +5850,11 @@ function renderDebts(){
      «сомнительный» seen in the list too, not only in his window (check 10.12.2026) */
   const gSub=g=>{const n=g.list.length, first=g.list[0].date;
     return [`${n} ${plural(n,'долг','долга','долгов')}`,first?(n>1?'с ':'')+dayText(first):'',g.list.every(d=>d.trip)?'за командировку':'',zakOn()&&g.list.some(d=>d.doubtful)?'сомнительный':''].filter(Boolean).join(' · ')};
-  const groupHtml=g=>`<button type="button" class="dgroup" data-dg="${esc(g.k)}" aria-haspopup="dialog"><b>${esc(gName(g))}</b><span class="sumv">${money(gSum(g))}</span><small>${gSub(g)}</small></button>`;
+  const groupHtml=g=>`<button type="button" class="dgroup" data-dg="${esc(g.k)}" aria-haspopup="dialog"><b>${esc(gName(g))}</b><span class="sumv">${money(gSum(g))}</span><small>${gSub(g)}</small>${dueGroup(g.list)}</button>`;
   /* the person's window: «Вернули всё / часть» for all of them at once, then each loan with its own buttons */
   const gModal=g=>{const sumL=gSum(g), n=g.list.length, nm=esc(gName(g)), k=esc(g.k), sel=accSel('data-racc','g:'+g.k,gAcc(g),'Куда вернули');
     return `<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="dpT"><div class="sheet-bg" data-dpclose></div><div class="dg dperson">
-      <div class="dp-head"><div class="dp-t"><b id="dpT" tabindex="-1">${nm}</b><small>${gSub(g)}</small></div><button type="button" class="dp-x" data-dpclose aria-label="Закрыть">✕</button></div>
+      <div class="dp-head"><div class="dp-t"><b id="dpT" tabindex="-1">${nm}</b><small>${gSub(g)}</small>${dueGroup(g.list)}</div><button type="button" class="dp-x" data-dpclose aria-label="Закрыть">✕</button></div>
       <div class="dp-sum"><span>Должен</span><b>${moneyW(sumL)}</b></div>
       <div class="dp-repay"><div class="dp-section-title">Общий возврат</div><div class="acts">${state.editing==='g-'+g.k?`<form class="inline-edit" data-gpart="${k}">${sel}<input class="num" inputmode="decimal" placeholder="Сумма, ₽" aria-label="Сколько вернули: ${nm}"><button class="primary" type="submit">Записать</button><button class="linkbtn" type="button" data-gcancel>Отмена</button></form>`
         :`${sel}<button class="primary" data-gfull="${k}" aria-label="${nm}: вернули всё — ${money(sumL)}">Вернули всё</button><button class="ghost" data-gpartbtn="${k}" aria-label="${nm}: вернули часть">Вернули часть</button>`}</div></div>
@@ -5868,10 +5973,10 @@ function renderOwe(){
      A closed one opens as «x:id», with only «Изменить» and «Удалить» */
   const oSub=(d,isOpen)=>{const ret=+d.returned||0;
     return [d.date?dayText(d.date):'',isOpen&&ret>0?`отдано ${money(ret)} из ${money(+d.amount||0)}`:'',isOpen?'':closedHow(d),d.note?esc(d.note):''].filter(Boolean).join(' · ')};
-  const row=(d,isOpen)=>`<button type="button" class="dgroup${isOpen?'':' closed'}" data-od="${isOpen?'':'x:'}${esc(d.id)}" aria-haspopup="dialog"><b>${esc(d.name)}</b><span class="sumv">${money(isOpen?debtLeft(d):+d.amount||0)}</span><small>${oSub(d,isOpen)}</small></button>`;
+  const row=(d,isOpen)=>`<button type="button" class="dgroup${isOpen?'':' closed'}" data-od="${isOpen?'':'x:'}${esc(d.id)}" aria-haspopup="dialog"><b>${esc(d.name)}</b><span class="sumv">${money(isOpen?debtLeft(d):+d.amount||0)}</span><small>${oSub(d,isOpen)}</small>${isOpen?dueTag(d,'small'):''}</button>`;
   const oModal=(d,isOpen)=>{const id=esc(d.id), sel=accSel('data-oacc',d.id,payAccOf(d),'С какого счёта');
     return `<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="opT"><div class="sheet-bg" data-opclose></div><div class="dg dperson">
-      <div class="dp-head"><div class="dp-t"><b id="opT" tabindex="-1">${esc(d.name)}</b><small>${oSub(d,isOpen)}</small></div><button type="button" class="dp-x" data-opclose aria-label="Закрыть">✕</button></div>
+      <div class="dp-head"><div class="dp-t"><b id="opT" tabindex="-1">${esc(d.name)}</b><small>${oSub(d,isOpen)}</small>${isOpen?dueTag(d,'small'):''}</div><button type="button" class="dp-x" data-opclose aria-label="Закрыть">✕</button></div>
       <div class="dp-sum"><span>${isOpen?'Осталось отдать':'Сумма долга'}</span><b>${moneyW(isOpen?debtLeft(d):+d.amount||0)}</b></div>
       ${isOpen?`<div class="dp-repay"><div class="dp-section-title">Отдать долг</div><div class="acts">${state.editing==='o-'+d.id
         ?`<form class="inline-edit" data-opart="${id}">${sel}<input class="num" inputmode="decimal" placeholder="Сумма, ₽" aria-label="Сколько отдано"><button class="primary" type="submit">Записать</button><button class="linkbtn" type="button" data-ocancel>Отмена</button></form>`
@@ -5918,6 +6023,7 @@ function debtEditForm(d){
     <label class="full">${d.mine?'У кого взяли':'Имя'}<input name="who" maxlength="60" value="${esc(d.name)}" autocomplete="off"></label>
     <label>Сумма, ₽<input name="amount" class="num" inputmode="decimal" value="${vIn(+d.amount||0)}" autocomplete="off"></label>
     <label>Дата<input name="date" type="date" max="${esc((d.date||'')>iso(now)?d.date:iso(now))}" value="${esc(d.date||'')}"></label>
+    <label class="full">Вернуть до${dueField(isoOk(d.due)?d.due:'')}</label>
     <label class="full">Комментарий<input name="note" maxlength="80" value="${esc(d.note||'')}"></label>
     <p class="err full" role="alert" hidden></p>
     <div class="row full"><button class="primary" type="submit">Сохранить</button><button class="linkbtn" type="button" data-decancel>Отмена</button></div></form>`;
@@ -5939,10 +6045,10 @@ function bindDebtEdit(list){
   list.querySelectorAll('form[data-deform]').forEach(f=>{
     /* the form goes and the debt's «Вернули всё» / «Отдать всё» comes up under the finger (fresh) */
     f.querySelector('[data-decancel]').onclick=()=>{fresh();state.editing=null;render()};
-    overWatch(f,f.querySelector('button[type=submit]'),f.querySelector('.err'));futWatch(f,f.elements.date,f.querySelector('.err'));
+    overWatch(f,f.querySelector('button[type=submit]'),f.querySelector('.err'));futWatch(f,f.elements.date,f.querySelector('.err'));dueWatch(f.elements.due,f.querySelector('.err'));
     f.onsubmit=async e=>{e.preventDefault();
       const d=state.debts.find(x=>x.id===f.dataset.deform), err=f.querySelector('.err'), bad=t=>{err.textContent=t;err.hidden=false;const e=f.elements, x=!e.who.value.trim()?e.who:!(parseNum(e.amount.value)>0)?e.amount:null;if(x)fieldErr(x,err)};
-      const name=f.elements.who.value.trim(), amount=Math.round(parseNum(f.elements.amount.value)*100)/100, date=f.elements.date.value||d.date, note=f.elements.note.value.trim();
+      const name=f.elements.who.value.trim(), amount=Math.round(parseNum(f.elements.amount.value)*100)/100, date=f.elements.date.value||d.date, note=f.elements.note.value.trim(), due=f.elements.due.value, due0=isoOk(d.due)?d.due:'';
       const back=(+d.returned||0)+(+d.forgiven||0);
       if(!name) return bad('Впишите имя.');
       if(!(amount>0)) return bad(f.elements.amount.value.trim()&&isNaN(amount)?NUM_ERR+'.':'Введите сумму больше нуля.');
@@ -5951,7 +6057,9 @@ function bindDebtEdit(list){
       if(date>iso(now)&&date!==d.date) return bad(FUTURE_ERR);
       if(early(date)&&date!==d.date) return bad(EARLY_ERR);
       if(amount<back-0.005) return bad(backWhy(d));
-      const patch={name,amount,date,note,closedAt:amount-back>0.005?0:(d.closedAt||Date.now())};
+      /* a day kept as it was doesn't stop another change (its record's date may have been moved in «Записи») */
+      {const w=due!==due0||date!==d.date?dueBad(due,date||''):'';if(w){bad(w);fieldErr(f.elements.due,err);return}}
+      const patch={name,amount,date,note,...(due!==due0?{due}:{}),closedAt:amount-back>0.005?0:(d.closedAt||Date.now())};
       const pre=d.mine?'Взял в долг: ':'Дал в долг: ', rec=loanRec(d);
       /* its record takes an account below zero (more lent, less borrowed): said first, a second «Сохранить» keeps it */
       if(rec&&overStop(f,overdraw({...rec,amount,date},rec),bad,f.querySelector('button[type=submit]'),'сохранить')) return;
@@ -5970,8 +6078,8 @@ function bindDebtEdit(list){
           if(name!==d.name&&z?.extra?.some(zl)) o.patchSettings({zakat:{...z,extra:z.extra.map(x=>zl(x)?{...x,label:`Закят с долга: ${name} — `+zxLabel(x).slice(zp.length)}:x)}})});
         /* a new date may take its record into a typed balance or out of it: said, with what the account shows now */
         toast(`${name}: ${money(amount)}`+(Math.abs(amount-(+d.amount||0))>0.005?` (было ${money(+d.amount||0)})`:'')+(rec?heldNote({...rec,amount,date},rec):''));
-      }catch(x){const v=Object.fromEntries(['who','amount','date','note'].map(k=>[k,f.elements[k].value]));reopen('de-'+d.id,'form[data-deform] input[name=amount]');
-        const g=document.querySelector('form[data-deform]');if(g)for(const k in v)g.elements[k].value=v[k];toast(saveErr(x))}
+      }catch(x){const v=Object.fromEntries(['who','amount','date','note','due'].map(k=>[k,f.elements[k].value]));reopen('de-'+d.id,'form[data-deform] input[name=amount]');
+        const g=document.querySelector('form[data-deform]');if(g){for(const k in v)g.elements[k].value=v[k];dueSync(g.elements.due)}toast(saveErr(x))}
     };
   });
 }
@@ -5983,15 +6091,16 @@ $('oweForm').onsubmit=async e=>{
   if(!(amount>0)){err.textContent=$('oAmount').value.trim()&&isNaN(amount)?NUM_ERR+'.':'Введите сумму больше нуля.';err.hidden=false;fieldErr($('oAmount'),err);$('oAmount').focus({preventScroll:true});return}
   if(amount>MAX_ENTRY){err.textContent=BIG_ERR();err.hidden=false;fieldErr($('oAmount'),err);$('oAmount').focus({preventScroll:true});return}
   if($('oDate').value>iso(now)||early($('oDate').value)){err.textContent=early($('oDate').value)?EARLY_ERR:FUTURE_ERR;err.hidden=false;$('oDate').focus({preventScroll:true});return}
+  {const w=dueBad($('oDue').value,$('oDate').value||iso(now)), er=$('oweErr');if(w){er.textContent=w;er.hidden=false;fieldErr($('oDue'),er);$('oDue').focus({preventScroll:true});return}}
   err.hidden=true;
   try{
     const amt=Math.round(amount*100)/100, date=$('oDate').value||iso(now), acc=$('oAcc').value;
     const rec={type:'debt',dir:'in',amount:amt,acc,date,label:'Взял в долг: '+name,created:Date.now()};
     /* the debt and its record — one write: a failed save leaves neither, so a second try doesn't make two debts */
     /* «Отменить» in the message: the debt and its record go in one write, as with a partner's debt */
-    let did,rid;await store.batch(o=>{did=o.addDebt({name,amount:amt,returned:0,date,note:$('oNote').value.trim(),mine:true,created:rec.created});if(acc)rid=o.add({...rec,debt:did})});
+    let did,rid;await store.batch(o=>{did=o.addDebt({name,amount:amt,returned:0,date,note:$('oNote').value.trim(),...($('oDue').value?{due:$('oDue').value}:{}),mine:true,created:rec.created});if(acc)rid=o.add({...rec,debt:did})});
     /* the next debt starts from today and the usual account again */
-    $('oName').value='';$('oAmount').value='';$('oNote').value='';$('oDate').value=iso(now);$('oAcc').value='tbank';closeOweAddModal();toast(`Взято в долг: ${name} — ${money(amt)}`+(acc?' '+toAcc(acc)+heldNote(rec):''),()=>store.batch(o=>o.removeDebt(did,rid?[rid]:[])));
+    $('oName').value='';$('oAmount').value='';$('oNote').value='';$('oDue').value='';dueSync($('oDue'));$('oDate').value=iso(now);$('oAcc').value='tbank';closeOweAddModal();toast(`Взято в долг: ${name} — ${money(amt)}`+(acc?' '+toAcc(acc)+heldNote(rec):''),()=>store.batch(o=>o.removeDebt(did,rid?[rid]:[])));
   }catch(x){err.textContent=saveErr(x);err.hidden=false}
 };
 $('dDate').value=iso(now);$('dDate').max=iso(now);
@@ -6027,18 +6136,19 @@ $('debtForm').onsubmit=async e=>{
   if(!(amount>0)){err.textContent=$('dAmount').value.trim()&&isNaN(amount)?NUM_ERR+'.':'Введите сумму больше нуля.';err.hidden=false;fieldErr($('dAmount'),err);$('dAmount').focus({preventScroll:true});return}
   if(amount>MAX_ENTRY){err.textContent=BIG_ERR();err.hidden=false;fieldErr($('dAmount'),err);$('dAmount').focus({preventScroll:true});return}
   if($('dDate').value>iso(now)||early($('dDate').value)){err.textContent=early($('dDate').value)?EARLY_ERR:FUTURE_ERR;err.hidden=false;$('dDate').focus({preventScroll:true});return}
+  {const w=dueBad($('dDue').value,$('dDate').value||iso(now)), er=$('debtErr');if(w){er.textContent=w;er.hidden=false;fieldErr($('dDue'),er);$('dDue').focus({preventScroll:true});return}}
   const amt=Math.round(amount*100)/100, date=$('dDate').value||iso(now), acc=$('dAcc').value, btn=$('debtForm').querySelector('.submit');
   const rec={type:'debt',dir:'out',amount:amt,acc,date,label:'Дал в долг: '+name,created:Date.now()};
   /* more than the account holds: said first, a second «Записать долг» goes ahead */
   if(acc&&overStop($('debtForm'),overdraw(rec),m=>{err.textContent=m;err.hidden=false},btn,'записать долг')) return;
   err.hidden=true;
   try{
-    let did,rid;await store.batch(o=>{did=o.addDebt({name,amount:amt,returned:0,date,note:$('dNote').value.trim(),created:rec.created});if(acc)rid=o.add({...rec,debt:did})});
+    let did,rid;await store.batch(o=>{did=o.addDebt({name,amount:amt,returned:0,date,note:$('dNote').value.trim(),...($('dDue').value?{due:$('dDue').value}:{}),created:rec.created});if(acc)rid=o.add({...rec,debt:did})});
     overOff($('debtForm'),btn);
-    $('dName').value='';$('dAmount').value='';$('dNote').value='';$('dDate').value=iso(now);$('dAcc').value='cash';closeDebtAddModal();toast(`Дано в долг: ${name} — ${money(amt)}`+(acc?' '+fromAcc(acc)+heldNote(rec):''),()=>store.batch(o=>o.removeDebt(did,rid?[rid]:[])));
+    $('dName').value='';$('dAmount').value='';$('dNote').value='';$('dDue').value='';dueSync($('dDue'));$('dDate').value=iso(now);$('dAcc').value='cash';closeDebtAddModal();toast(`Дано в долг: ${name} — ${money(amt)}`+(acc?' '+fromAcc(acc)+heldNote(rec):''),()=>store.batch(o=>o.removeDebt(did,rid?[rid]:[])));
   }catch(x){err.textContent=saveErr(x);err.hidden=false}
 };
-overWatch($('debtForm'),$('debtForm').querySelector('.submit'),$('debtErr'));futWatch($('debtForm'),$('dDate'),$('debtErr'));futWatch($('oweForm'),$('oDate'),$('oweErr'));
+overWatch($('debtForm'),$('debtForm').querySelector('.submit'),$('debtErr'));futWatch($('debtForm'),$('dDate'),$('debtErr'));futWatch($('oweForm'),$('oDate'),$('oweErr'));dueWatch($('dDue'),$('debtErr'));dueWatch($('oDue'),$('oweErr'));
 /* typing a name or a sum takes the old message away (a later date still in the field says its own again — futWatch) */
 ['oName','oAmount'].forEach(k=>$(k).addEventListener('input',()=>$('oweErr').hidden=true));['dName','dAmount'].forEach(k=>$(k).addEventListener('input',()=>$('debtErr').hidden=true));
 
@@ -6638,7 +6748,7 @@ $('scroller').addEventListener('touchstart',()=>{tabTouch=true},{passive:true});
 const viewGone=()=>{clearTimeout(viewTimer);const o=viewOut;viewOut=null;if(!o)return;o.classList.remove('view-out');for(const k of ['top','left','width','clip-path'])o.style.removeProperty(k);if(o.hidden)o.style.display='none'};
 /* a tab's button: the tab opens where it was left; pressed again on the open tab, the page rolls up to its top (at the top already — the tab is opened anew, as before) */
 const tabTap=t=>{const sc=$('scroller');if(t===state.tab&&sc.scrollTop>1){held=0;sc.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}setTab(t,true)};
-function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}if(t!==state.tab)state.tripI=null;state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
+function setTab(t,keep){const sc=$('scroller'),from=state.tab,ov=from!==t?$(TABS.find(x=>x[0]===from)?.[2]):null,r0=ov&&ov.getBoundingClientRect();tabY[from]=state.find!==null&&from==='history'?findY:sc.scrollTop;viewGone();if(t!==state.tab&&$('toast').querySelector('[data-u]'))toastOff();if(!$('sheet').hidden)closeSheet();if(!$('zakatSheet').hidden)closeZakat();if(t==='ledger'){state.y=now.getFullYear();state.m=now.getMonth()}if(t!==state.tab)state.tripI=null;findOff();state.tab=t;state.editing=null;state.editItem=null;state.accSet=null;state.accEd=null;toTop=true;
   $('debtAddModal').hidden=true;$('oweAddModal').hidden=true;if(!$('bkModal').hidden){$('bkModal').hidden=true;wipeReset();restoreReset();prevReset();updReset(true)}
   /* the transfer and the check of a sum are windows of «Деньги» (oPay opens the transfer and then goes there) */
   if(t!=='money'){state.xferOpen=false;state.recon=null}
@@ -6865,7 +6975,7 @@ function normBackup(d){
   const debts=(d.debts==null?[]:list(d.debts,'списка долгов')).map((x,n)=>{const w=`долга № ${n+1}`, o={...obj(x,w)};
     if(typeof o.name!=='string'||!o.name.trim()) no(w,'нет имени');o.name=cut(o.name);
     o.amount=amt(o.amount,w);set(o,'returned',v=>amt(v,w));set(o,'forgiven',v=>amt(v,w));
-    if(o.date==='') delete o.date;set(o,'date',v=>day(v,w));if(o.date>soon)no(w,'дата в будущем',o.date);T(o,['note','id'],w);tm(o,['created','closedAt'],w);return o});
+    if(o.date==='') delete o.date;set(o,'date',v=>day(v,w));if(o.date>soon)no(w,'дата в будущем',o.date);if(o.due==='')delete o.due;set(o,'due',v=>day(v,w));T(o,['note','id'],w);tm(o,['created','closedAt'],w);return o});
   const sw='настроек', st={...(d.settings==null?{}:obj(d.settings,sw))};
   set(st,'budget',v=>big(N(v,sw,'неверный лимит'),sw,v));set(st,'brokerPct',v=>N(v,sw,'неверный процент на брокер'));tm(st,['tripEnd'],sw);
   set(st,'budgetHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};if(!MON_RE.test(h.upTo))no(sw,'неверный месяц лимита',h.upTo);h.v=big(N(h.v,sw,'неверный лимит'),sw,h.v);return h}));
