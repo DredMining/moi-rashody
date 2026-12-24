@@ -1,7 +1,8 @@
 // Проверка расчёта денег: лимит, итоги месяца, долг себе на брокер, командировка, остатки счетов, долг;
 // затем закят и долги — 8 случаев, счета с переводами — 7, отчёт командировки через кнопку «Закончилась» — 3,
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получено» командировочные — 2,
-// выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3, итоги за год и таблицы за месяц, год и всё время — 7, каждый на своём наборе записей;
+// выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3,
+// срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 7, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -341,6 +342,36 @@ const UPDS = [
 const UPDGOT = `const u=store.updInfo();return {...(window.__r||{}),copies:u.map(p=>p.items).join(),text:u[0]&&localStorage.getItem(u[0].k),items:state.items.length,prev:!$('prevBtn').hidden,
   left:+String($('total')._full??$('total').textContent).replace(/[^\\d,−-]/g,'').replace('−','-').replace(',','.')}`;
 
+// Срок возврата долга (24.12.2026): поле due у долга, только показ. На часах 20.11.2026. Со Сбера (50 000) дано в долг 5 000 — остаётся 45 000 при любом сроке.
+// [что проверяем, набор, что ждём, что нажать или null]
+const DS = (due, o) => ({ items: [rec('2026-11-02', { type: 'debt', dir: 'out', amount: 5000, acc: 'sber', label: 'Дал в долг: Тест', debt: 'd1' })],
+  debts: [{ id: 'd1', name: 'Тест', amount: 5000, returned: 0, date: '2026-11-02', note: '', created: at('2026-11-02'), ...(due ? { due } : {}), ...o }],
+  settings: { budget: 30000, limitSet: true, lastBackup: NOW, wallets: { sber: { amount: 50000, at: at('2026-11-01', 8) } } } });
+const DUEGO = `const put=(x,v)=>{x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}))}, d1=()=>state.debts.find(d=>d.id==='d1'), see=()=>nb([...document.querySelectorAll('#debtList .dgroup .due')].map(x=>x.textContent).join('|'));
+  const edit=async f=>{state.editing='de-d1';render();const F=document.querySelector('form[data-deform]');f(F.elements,F);F.requestSubmit();await w(700)};setTab('debts');await w(700);`;
+const DUES = [
+  ['без срока: строки нет, поля нет и после правки', DS(), { lines: [], has: false, note: 'правка', sber: 45000, left: 5000, rel: 5000 }, DUEGO + `await edit(e=>put(e.note,'правка'));`],
+  ['до 30 ноября — осталось 10 дней; остаток, долг и закят те же, что без срока', DS('2026-11-30'), { lines: ['ok вернуть до 30 ноября · осталось 10 дней'], sber: 45000, left: 5000, rel: 5000 }],
+  ['срок 17 ноября — просрочен на 3 дня; остаток, долг и закят те же', DS('2026-11-17'), { lines: ['late просрочен на 3 дня · срок был 17 ноября'], sber: 45000, left: 5000, rel: 5000 }],
+  ['полночь: 20 ноября 23:59:59 — последний день, 21 ноября 00:00:00 — просрочен', DS('2026-11-20'), { a: 'вернуть сегодня — последний день', b: 'просрочен на 1 день · срок был 20 ноября' },
+    DUEGO + `const D=Date, clock=t=>{window.Date=class extends D{constructor(...a){a.length?super(...a):super(t)}static now(){return t}};refreshToday()};
+    clock(+new D(2026,10,20,23,59,59));r.a=see();clock(+new D(2026,10,21,0,0,0));r.b=see();`],
+  ['«+ Дать в долг»: срок раньше дня долга не принят, верный сохранён', DS(), { err: 'Срок возврата раньше, чем день долга.', n: 1, due2: '2026-11-25', sber: 44000 },
+    DUEGO + `$('debtAddOpen').click();await w(400);put($('dName'),'Новый');put($('dAmount'),'1000');$('dAcc').value='sber';put($('dDue'),'2026-11-19');$('debtForm').requestSubmit();await w(100);
+    r.err=$('debtErr').hidden?'':$('debtErr').textContent;r.n=state.debts.length;put($('dDue'),'2026-11-25');$('debtForm').requestSubmit();await w(700);r.due2=state.debts.find(d=>d.name==='Новый')?.due;`],
+  ['«Изменить»: срок поставлен, потом убран крестиком', DS(), { set: '2026-12-01', see: 'вернуть до 1 декабря · осталось 11 дней', lines: [], sber: 45000 },
+    DUEGO + `await edit(e=>put(e.due,'2026-12-01'));r.set=d1().due;r.see=see();await edit((e,F)=>F.querySelector('.duef-x').click());`],
+  ['вернули часть — срок остался; вернули всё — строки нет; «Отменить» — снова есть', DS('2026-11-30'), { part: 'вернуть до 30 ноября · осталось 10 дней', full: '', lines: ['ok вернуть до 30 ноября · осталось 10 дней'], sber: 46000, left: 4000 },
+    DUEGO + `const open=async()=>{document.querySelector('#debtList [data-dg="тест"]').click();await w(700)};await open();document.querySelector('[data-gpartbtn]').click();await w(700);
+    const F=document.querySelector('form[data-gpart]');F.querySelector('input').value='1000';F.requestSubmit();await w(700);r.part=see();document.querySelector('[data-gfull]').click();await w(700);r.full=see();document.querySelector('#toast button').click();await w(300);`],
+  ['у «Я должен» срок тоже виден', DS('2026-11-21', { mine: true }), { owe: 'вернуть до 21 ноября · остался 1 день' }, DUEGO + `r.owe=nb(document.querySelector('#oweList .due').textContent);`],
+  ['копия: срок на месте; старая без срока — как была; с неверным сроком — отказ', DS('2026-11-30'), { copy: '2026-11-30', old: false, bad: 'у долга № 1 неверная дата «2026-13-40»' },
+    `const c=due=>normBackup({app:'moi-rashody',version:1,items:JSON.parse(JSON.stringify(state.items)),settings:{},debts:state.debts.map(({due:_,...d})=>({...d,...(due?{due}:{})}))}).debts[0];
+    r.copy=c(state.debts[0].due).due;r.old='due' in c();try{c('2026-13-40')}catch(e){r.bad=nb(e)}`]
+];
+const DUEGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '), d=state.debts.find(d=>d.id==='d1');setTab('debts');
+  return {...(window.__r||{}),lines:[...document.querySelectorAll('#debtList .dgroup .due')].map(x=>x.dataset.due+' '+nb(x.textContent)),has:'due' in d,note:d.note,sber:walletValue('sber'),left:debtLeft(d),rel:zModel().debtsAt('2026-11-20').rel}`;
+
 // Итоги за год и таблицы (24.12.2026): год — сумма своих месяцев до копейки, по правилам месяца. [что проверяем, набор, что ждём, что нажать или null]
 // Из окна «Весь год»: y — год, sums — доходы, расходы, разница; top — три самые большие траты; months — разница месяцев с записями; add — сложенные 12 месяцев.
 // Таблицы: [имя файла, строк без заголовка] за месяц, за год и за всё время; cols — столбцы у всех трёх одни
@@ -443,6 +474,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Первый запуск', FIRST, FIRSTGOT, SECTACT);
   await block('Лимит по месяцам', LIMITS, LIMGOT, LIMACT);
   await block('Копия перед обновлением', UPDS, UPDGOT, LIMACT);
+  await block('Срок возврата долга', DUES, DUEGOT, LIMACT);
   await block('Итоги за год и таблицы', YEARS, YEARGOT, YEARACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
@@ -462,10 +494,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + YEARS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + DUES.length + YEARS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, года и таблиц: ${YEARS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, срока возврата долга: ${DUES.length}, года и таблиц: ${YEARS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
