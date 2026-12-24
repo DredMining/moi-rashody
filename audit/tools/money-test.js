@@ -3,7 +3,7 @@
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получено» командировочные — 2,
 // выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3,
 // файл со старого адреса — 2,
-// срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 8, каждый на своём наборе записей;
+// срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 8, с каких доходов откладывать — 12, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
 // часы остановлены на 20.11.2026 12:00 по Москве. Реальные данные не затрагиваются.
@@ -523,6 +523,42 @@ const YEARGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '), num=s=>
   return {...o,...(window.__r||{}),y:$('yTitle').textContent,sums:q(':scope>.ycard b').map(b=>num(b.textContent)),top:q('section .ycard>div').map(d=>nb(d.firstChild.textContent)+' '+num(d.lastChild.textContent)).join(', '),
     months:ms.map(m=>m.join(': ')).join(', '),add:Math.round(ms.reduce((s,m)=>s+Math.round(m[1]*100),0))/100,text:nb($('yearBox').textContent),prev:!$('yPrev').disabled,next:!$('yNext').disabled}`;
 
+// «С каких доходов» откладывать (settings.brokerSkip [{off:[категории], from}], 25.12.2026): доход считается по выбору той минуты, когда внесён. На часах 20.11.2026, на брокер 10 %.
+// Зарплата 100 000 (5 ноября) и подарок 20 000 (10 ноября) внесены до выбора: 10 000 + 2 000 = 12 000. [что проверяем, набор, что ждём, что нажать или null]
+const FOLD = [{ ...inc('2026-11-05', 'salary', 100000, 'sber'), id: 's1' }, { ...inc('2026-11-10', 'gift', 20000, 'sber'), id: 'g1' }];
+const FNEW = [{ ...inc('2026-11-15', 'gift', 5000, 'sber'), id: 'g2' }, { ...inc('2026-11-16', 'salary', 1000.55, 'sber'), id: 's2' }];
+const FSKIP = [{ off: ['gift'], from: at('2026-11-12') }];
+const FS = (items, o) => ({ items, debts: [], settings: { budget: 30000, limitSet: true, lastBackup: NOW, brokerPct: 10, brokerPctHist: [{ pct: 10, from: 0 }], brokerOwed: { amount: 0, at: OCT1 }, wallets: { sber: { amount: 50000, at: OCT1 } }, ...o } });
+const FGO = `const tap=async(...a)=>{for(const k of a){document.querySelector('[data-bf="'+k+'"]').click();await w(150)}}, list=async()=>{setTab('money');$('bkOpen').click();await w(300);$('bfBtn').click();await w(200)},
+  add=async p=>{await store.add({note:'',date:iso(new Date()),created:Date.now(),type:'in',acc:'sber',...p});await w(200)}, put=(x,v)=>{x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}))},
+  edit=async(id,f)=>{state.editItem=id;render();await w(400);const F=document.querySelector('form[data-edit]');f(F.elements);F.requestSubmit();await w(700)}, r2b=()=>brokerOwed();`;
+const FROMS = [
+  ['ничего не выбирали: 10 % со всех, как раньше', FS([...FOLD, FNEW[0]]), { owed: 12500, due: 12500, now: 'Со всех', skip: null, note: '' }],
+  // 10 000 + 2 000 + 0 + 100,055 = 12 100,055 → 12 100,06
+  ['подарок не отмечен с 12 ноября: старый подарок считается, новый нет', FS([...FOLD, ...FNEW], { brokerSkip: FSKIP }), { owed: 12100.06, due: 12100.06, now: '6 из 7', note: 'не считается: Подарок' }],
+  // после выбора: подарок 5 000 — 0, зарплата 1 000 — 100
+  ['сняли галочку в настройках: прежнее то же, новый подарок мимо, новая зарплата +100; одна запись о выборе', FS(FOLD), { was: 12000, gift: 12000, owed: 12100, now: '6 из 7', skip: ['gift'] },
+    FGO + `await list();await tap('gift','side','side');r.was=r2b();await add({cat:'gift',amount:5000});r.gift=r2b();await add({cat:'salary',amount:1000});`],
+  ['сняли и вернули: снова все, лишнего в настройках нет', FS(FOLD), { owed: 12500, now: 'Со всех', skip: [] }, FGO + `await list();await tap('gift','gift');await add({cat:'gift',amount:5000});`],
+  // старый подарок 20 000 → 30 000: +1 000; новый 5 000 → 9 000: 0
+  ['правка суммы: старый подарок +1 000 к откладыванию, новый — ничего', FS([...FOLD, FNEW[0]], { brokerSkip: FSKIP }), { old: 13000, owed: 13000 }, FGO + `await edit('g1',e=>put(e.amount,'30000'));r.old=r2b();await edit('g2',e=>put(e.amount,'9000'));`],
+  // 12 000 + 10 % от 5 000
+  ['новый подарок исправлен на «Зарплата»: 500 посчитаны; обратно — нет', FS([...FOLD, FNEW[0]], { brokerSkip: FSKIP }), { sal: 12500, owed: 12000 }, FGO + `await edit('g2',e=>{e.cat.value='salary';e.cat.dispatchEvent(new Event('change',{bubbles:true}))});r.sal=r2b();await edit('g2',e=>{e.cat.value='gift';e.cat.dispatchEvent(new Event('change',{bubbles:true}))});`],
+  ['удаление: новый подарок — 0, старый — минус 2 000; «Отменить» возвращает', FS([...FOLD, FNEW[0]], { brokerSkip: FSKIP }), { del2: 12000, del1: 10000, owed: 12000 }, FGO + `await delItem('g2');r.del2=r2b();const [back]=await delItem('g1');r.del1=r2b();await back();render();`],
+  // «Сверить» 18 ноября: 1 000. Старый подарок 20 000 → 15 000: −500; новый (внесён до сверки, не считается) удалён: 0
+  ['после «Сверить»: правка старого подарка −500, удаление нового — ничего', FS([...FOLD, FNEW[0]], { brokerSkip: FSKIP, brokerOwed: { amount: 1000, at: at('2026-11-18') } }), { ed: 500, owed: 500 }, FGO + `await edit('g1',e=>put(e.amount,'15000'));r.ed=r2b();await delItem('g2');`],
+  // остаток командировки 1 000 — 100; дивиденды на брокерский и командировочные — 0
+  ['сняты все галочки: с остатка командировки 10 % берутся, с дивидендов на брокерский и командировочных — нет', FS([]), { now: 'Ни с каких', owed: 100 },
+    FGO + `await list();await tap(...[...document.querySelectorAll('[data-bf]')].map(b=>b.dataset.bf));await add({cat:'salary',amount:7000});await add({cat:'trip_left',amount:1000});await add({cat:'dividends',amount:3000,acc:'broker'});await add({cat:'t_allow',amount:28500,scope:'trip'});`],
+  ['копия: выбор на месте; старая копия без него — все доходы; испорченный выбор — отказ', FS([...FOLD, FNEW[0]], { brokerSkip: FSKIP }), { copy: [['gift'], 12000], bad: true, old: 'Со всех', owed: 12500, skip: null },
+    `const mk=f=>{const d=JSON.parse(JSON.stringify({app:'moi-rashody',version:1,items:state.items,debts:[],settings:state.settings}));f(d.settings);return d};const o=normBackup(mk(s=>{delete s.brokerSkip}));await applyRestore(normBackup(mk(()=>{})));await w(400);r.copy=[state.settings.brokerSkip[0].off,brokerOwed()];
+    try{normBackup(mk(s=>{s.brokerSkip=[{off:5}]}));r.bad=false}catch(e){r.bad=typeof e==='string'}await applyRestore(o);await w(400);r.old=$('bfNow').textContent;`],
+  ['«Откладывать %» выключен: строки «С каких доходов» нет; включён — выбор тот же', FS(FOLD, { brokerSkip: FSKIP }), { hid: true, now: '6 из 7', skip: ['gift'] }, BK + SW('swBroker') + `r.hid=$('bfBtn').hidden&&$('bfList').hidden;` + SW('swBroker')],
+  ['«Очистить всё» оставляет выбор, как и процент', FS(FOLD, { brokerSkip: FSKIP }), { owed: 0, now: '6 из 7', skip: ['gift'] }, BK + `$('wipeBtn').click();await w(700);$('wipeBtn').click();await w(900);`]
+];
+const FROMGOT = `const nb=s=>String(s).replace(/[\\u00a0\\u202f]/g,' '), row=[...$('brokerBox').querySelectorAll('.zrow')].find(x=>x.querySelector('span')?.textContent==='Нужно отложить за месяц');const k=state.settings.brokerSkip;
+  return {owed:brokerOwed(),due:row?+nb(row.querySelector('b').textContent).replace(/[^\\d,]/g,'').replace(',','.'):null,now:$('bfNow').textContent,note:nb($('brokerBox').querySelector('.zhd small')?.textContent||''),skip:k?(k.length>1?k:k.flatMap(x=>x.off)):null,...(window.__r||{})}`;
+
 // Свои клавиатуры (на телефоне вместо системной): [что проверяем, поле, клавиши — буква или [клавиша, сколько держать мс], что должно стать в поле]
 const KEYS = [
   ['сумма: 0, потом 5 → 5', '#amount', ['0', '5'], '5'],
@@ -601,6 +637,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Повторяющиеся платежи', EVERY, EVGOT, LIMACT);
   await block('Итоги за год и таблицы', YEARS, YEARGOT, YEARACT);
   await block('Скрытая сумма и что входит в лимит', VEILS, VEILGOT, VEILACT);
+  await block('С каких доходов откладывать', FROMS, FROMGOT, LIMACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
   await send('Emulation.setDeviceMetricsOverride', { width: 440, height: 956, deviceScaleFactor: 3, mobile: true });
@@ -619,10 +656,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const done = await ev(`const p=$('numpad'), b=p.querySelector('[data-k="go"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerType:'touch'}));
     window.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch'}));await new Promise(f=>setTimeout(f,300));return !p.classList.contains('on')`);
   say(done, '«Готово» убирает клавиатуру', done, true);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + EVERY.length + YEARS.length + VEILS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + EVERY.length + YEARS.length + VEILS.length + FROMS.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, повторяющихся платежей: ${EVERY.length}, года и таблиц: ${YEARS.length}, скрытых сумм и выбора лимита: ${VEILS.length}, проверок клавиатур: ${KEYS.length + 2})`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, повторяющихся платежей: ${EVERY.length}, года и таблиц: ${YEARS.length}, скрытых сумм и выбора лимита: ${VEILS.length}, с каких доходов откладывать: ${FROMS.length}, проверок клавиатур: ${KEYS.length + 2})`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
