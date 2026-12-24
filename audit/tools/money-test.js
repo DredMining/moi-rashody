@@ -3,7 +3,7 @@
 // оплата и «Пересчитать» закята с кнопками провала ниже нисаба — 10, «+ Получено» командировочные — 2,
 // выключатели разделов и сумма командировочных — 18, первый запуск (шаги нового человека) — 3, лимит по месяцам — 8, копия перед обновлением — 3,
 // файл со старого адреса — 2,
-// срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 8, свой лимит у категории — 14, с каких доходов откладывать — 12,
+// срок возврата долга — 9, итоги за год и таблицы за месяц, год и всё время — 8, свой лимит у категории — 14, с каких доходов откладывать — 12, код на вход и пароль на копию — 8,
 // один счёт уже выбран и своя плитка из «Другого» — 13, каждый на своём наборе записей;
 // в конце свои клавиатуры — нажатия в режиме телефона (12 проверок) — и двойное нажатие на новой записи (6 проверок).
 // Chrome без окна, временный пустой профиль, свой сервер на случайном порту, свои небольшие наборы записей,
@@ -657,6 +657,32 @@ const PRESS = keys => `const pad=document.getElementById('numpad'), pw=t=>new Pr
     if(!b)throw new Error('нет клавиши «'+k+'»');const r=b.getBoundingClientRect(), o={bubbles:true,cancelable:true,pointerType:'touch',isPrimary:true,clientX:r.left+r.width/2,clientY:r.top+r.height/2};
     b.dispatchEvent(new PointerEvent('pointerdown',o));await pw(hold);window.dispatchEvent(new PointerEvent('pointerup',o));await pw(30)}`;
 
+// Код на вход и пароль на копию (25.12.2026): ни код, ни пароль не меняют записи и суммы. Код набирается кнопками, свёрнутое приложение и часы — подменой.
+// [что проверяем, набор, что ждём, что нажать]
+const CODE = c => `for(const c of '${c}'){const b=document.querySelector('#lkPad [data-d="'+c+'"]');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch'}));await w(20)}for(let i=0;i<60&&$('lkDots').querySelectorAll('.on').length===4;i++)await w(50);await w(100);`;
+const LOCKED = `(document.documentElement.classList.contains('locked')&&[...document.querySelectorAll('body>*:not(#lk),body>*:not(#lk) *')].every(x=>getComputedStyle(x).visibility==='hidden'))`;
+const CODEON = `$('swCode').click();await w(100);` + CODE('2580') + CODE('2580') + `r.on=Guard.on;`;
+// away for ms: put away, the clock goes on, back
+const AWAY = ms => `{const set=h=>{Object.defineProperty(document,'hidden',{get:()=>h,configurable:true});document.dispatchEvent(new Event('visibilitychange'))};set(true);const d=Date.now;Date.now=()=>d()+${ms};set(false)}`;
+const PASSON = `await Guard.setPass('Проба 2026 мир');const F=[];URL.createObjectURL=b=>{b.text().then(x=>F.push(x));return 'blob:x'};HTMLAnchorElement.prototype.click=function(){};`, SAVE = `await $('backupBtn').onclick();await w(200);`;
+const PWIN = t => `$('pwIn').value='${t}';$('pwForm').requestSubmit();for(let i=0;i<60&&$('pwGo').disabled;i++)await w(50);await w(400);`;
+const SAFE = { items: UPN, left: 24848.75 };
+const GUARD = [
+  ['код включён: открытым он не хранится, записи и остаток лимита те же', SEED, { ...SAFE, on: true, plain: false }, CODEON + `r.plain=JSON.stringify({...localStorage}).includes('2580"');`],
+  ['полминуты паузы — не спрашивает, минута — спрашивает, сумм не видно; неверный код не пускает, верный открывает', SEED, { ...SAFE, on: true, half: false, min: true, wrong: true, right: false },
+    CODEON + AWAY(30000) + `r.half=${LOCKED};` + AWAY(61000) + `r.min=${LOCKED};` + CODE('1111') + `r.wrong=${LOCKED};` + CODE('2580') + `r.right=${LOCKED};`],
+  ['пять промахов — и верный код минуту не принимается', SEED, { ...SAFE, on: true, wait: true, after: false },
+    CODEON + AWAY(61000) + [1, 2, 3, 4, 5].map(() => CODE('1111')).join('') + CODE('2580') + `r.wait=${LOCKED};{const d=Date.now;Date.now=()=>d()+61000}await w(700);` + CODE('2580') + `r.after=${LOCKED};`],
+  ['забытый код: через сутки снят, записи целы', SEED, { ...SAFE, on: true, day: true, gone: false, off: true },
+    CODEON + AWAY(61000) + `$('lkAlt').click();$('lkGo').click();{const d=Date.now;Date.now=()=>d()+864e5-6e4}await w(700);r.day=${LOCKED};{const d=Date.now;Date.now=()=>d()+7e4}await w(700);r.gone=${LOCKED};r.off=!Guard.on;`],
+  ['копия с паролем: в файле нет записей и сумм; испорченное загрузкой с паролем возвращается целиком', SEED, { ...SAFE, open: false, bad: 2, ask: true, same: true },
+    `const wal=JSON.stringify(state.settings.wallets);` + PASSON + SAVE + `r.open=/grocery|salary|3450|wallets|Проба/.test(F[0])||JSON.parse(F[0]).items.length>0;` + UPBAD + PICK('F[0]') + `r.ask=!$('pwModal').hidden;` + PWIN('Проба 2026 мир') + `await w(900);$('restoreBtn').click();await w(500);r.same=JSON.stringify(state.settings.wallets)===wal;`],
+  ['неверный пароль: окно остаётся, данные не тронуты', SEED, { ...SAFE, win: true, err: 'Пароль не подошёл' }, PASSON + SAVE + PICK('F[0]') + PWIN('Проба 2026 мор') + `r.win=!$('pwModal').hidden;r.err=$('pwErr').textContent.slice(0,17);`],
+  ['пароль выключен: копия обычная и загружается без вопроса', SEED, { ...SAFE, ver: 1, n: UPN, ask: false }, PASSON + `$('swPass').click();` + SAVE + `{const d=JSON.parse(F[0]);r.ver=d.version;r.n=d.items.length}` + PICK('F[0]') + `r.ask=!$('pwModal').hidden;`],
+  ['«Очистить всё» убирает код и пароль, об этом сказано в вопросе', SEED, { items: 0, on: true, said: true, off: true },
+    CODEON + `await Guard.setPass('Проба 2026 мир');$('wipeBtn').click();r.said=/код на вход, пароль на копию/.test($('wipeBtn').textContent);await w(650);$('wipeBtn').click();await w(500);r.off=!Guard.on&&!Guard.pass&&!Object.keys(localStorage).some(k=>/-(lock|pass)$/.test(k));`]
+];
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'moi-rashody-money-test-'));
 const srv = http.createServer((q, s) => { if (q.url === '/') { s.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); s.end(PAGE); } else { s.writeHead(404); s.end(); } }).listen(0, '127.0.0.1');
@@ -718,6 +744,7 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   await block('Скрытая сумма и что входит в лимит', VEILS, VEILGOT, VEILACT);
   await block('Свой лимит у категории', CATMAX, CMGOT, LIMACT);
   await block('С каких доходов откладывать', FROMS, FROMGOT, LIMACT);
+  await block('Код на вход и пароль на копию', GUARD, UPDGOT, LIMACT);
   await block('Один счёт и своя плитка', QUICK, QGOT, LIMACT);
   // the keyboards come only under a finger: the page opens again as on a phone
   console.log('\nКлавиатуры:');
@@ -758,10 +785,10 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
     ${PRESS(['к', 'о', 'т'])};const v=x.value, on=p.classList.contains('on');x.blur();await new Promise(f=>setTimeout(f,600));return {value:v,open:on}`);
   say(typed.value === 'Кот' && typed.open, 'название плитки набирается своей клавиатурой', typed, { value: 'Кот', open: true });
   await tap('«Добавить» дважды: плитка одна', '#tileForm .submit', ['', 3, 1]);
-  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + EVERY.length + YEARS.length + VEILS.length + CATMAX.length + FROMS.length + QUICK.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2 + 6;
+  const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + EVERY.length + YEARS.length + VEILS.length + CATMAX.length + FROMS.length + GUARD.length + QUICK.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2 + 6;
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
-    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, повторяющихся платежей: ${EVERY.length}, года и таблиц: ${YEARS.length}, скрытых сумм и выбора лимита: ${VEILS.length}, своего лимита у категории: ${CATMAX.length}, с каких доходов откладывать: ${FROMS.length}, проверок клавиатур: ${KEYS.length + 2}, одного счёта и своей плитки: ${QUICK.length}, двойных нажатий на новой записи: 6)`);
+    : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, повторяющихся платежей: ${EVERY.length}, года и таблиц: ${YEARS.length}, скрытых сумм и выбора лимита: ${VEILS.length}, кода и пароля: ${GUARD.length}, своего лимита у категории: ${CATMAX.length}, с каких доходов откладывать: ${FROMS.length}, проверок клавиатур: ${KEYS.length + 2}, одного счёта и своей плитки: ${QUICK.length}, двойных нажатий на новой записи: 6)`);
   if (bad.length || errs.length) process.exitCode = 1;
   ws.close();
 })().catch(e => { console.error('ОШИБКА: ' + e.message); process.exitCode = 1; }).finally(async () => {
