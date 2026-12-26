@@ -50,6 +50,7 @@ async function review(){
         const over=await ev('document.getElementById("scroller").scrollWidth-innerWidth');
         assert.ok(over<3,tab+' '+width+' overflow '+over);
         if((width===390||width===1440)&&['Ledger','Stats'].includes(tab)){
+          await page.waitForTimeout(360);
           const jpg=await page.screenshot({type:'jpeg',quality:68});
           fs.mkdirSync('shots',{recursive:true});fs.writeFileSync('shots/'+tab+width+'.jpg',jpg);
           if(process.env.CI)console.log('DEMO_'+tab+width+' '+jpg.toString('base64'));
@@ -62,10 +63,12 @@ async function review(){
       assert.deepEqual(await ev('[spendingWindow("month").total,spendingWindow("month").avg,monthStats("2026-11").inc,monthStats("2026-11").broker,walletValue("piggy"),walletValue("broker"),walletValue("pocket"),debtLeft(state.debts[0])]'),[5003.5,166.78,80125.25,8000,5000,8125.25,1500,1500]);
       await click('#tabLedger');await click('#themeToggle');await click('#themeToggle');await click('#themeToggle');
       const count=await ev('state.items.length');await click('#repeatBuy');assert.equal(await ev('state.items.length'),count);
-      await click('#accGo');await page.waitForFunction(n=>state.items.length===n+1,count);
+      await page.waitForTimeout(520); // pass the deliberate tap guard on an overlapping confirmation
+      await click('#accGo');await page.waitForTimeout(350);
+      assert.equal(await ev('state.items.length'),count+1,'confirm repeat '+width+': '+await ev('document.querySelector(".accwarn")?.textContent'));
       await page.reload();await page.waitForFunction(()=>state.ready);assert.equal(await ev('state.items.length'),count+1);
-      await click('#quickTransfer');await click('#xSwap');await click('#xCancel');
-      await click('#financePlan summary');await click('#goalEdit');
+      await click('#quickTransfer');await page.waitForTimeout(520);await click('#xSwap');await click('#xCancel');
+      await page.waitForTimeout(450);await click('#financePlan summary');await click('#goalEdit');
       await page.fill('#goalName','Поездка');await page.fill('#goalAmount','20000');await page.fill('#goalDate','2027-03-31');
       await click('#goalForm button[type=submit]');await page.waitForFunction(()=>state.settings.savingsGoal?.target===20000);
       assert.equal(await ev('walletValue("piggy")'),5000);
@@ -77,7 +80,7 @@ async function review(){
       assert.equal(await ev('overdraw({type:"out",amount:1500.01,acc:"pocket",date:iso(now),created:Date.now()}).after'),-.01);
       assert.equal(await page.evaluate(()=>[{from:'sber'},{from:'sber',to:'sber'},{type:'unknown'},{from:'sber',to:'pocket',amount:.001}].every(r=>{
         try{normBackup({app:'moi-rashody',version:1,items:[{date:'2026-01-01',type:'transfer',amount:5,...r}]});return false}catch{return true}})),true);
-      await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));await ctx.setOffline(true);
+      await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);await ctx.setOffline(true);
       await page.reload();await page.waitForFunction(()=>state.ready);
       assert.equal(await ev('state.items.length'),count+1);assert.equal(await ev('state.settings.savingsGoal.target'),20000);
       await ctx.close();console.log('OK layout, financial checks, reload, offline',width);

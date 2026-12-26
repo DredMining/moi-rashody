@@ -49,90 +49,6 @@ img{max-width:100%}
 @font-face{font-family:'Golos Text';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/GolosText-rub600-48126017.woff2) format('woff2');unicode-range:U+20BD}
 @font-face{font-family:'Unbounded';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/Unbounded-rub500-fd96e1a7.woff2) format('woff2');unicode-range:U+20BD}
 @font-face{font-family:'Unbounded';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/Unbounded-rub700-56dd8e8b.woff2) format('woff2');unicode-range:U+20BD}
-/* Daylight is distinct from the original midnight-blue theme ("light" in older installs). */
-:root[data-theme="day"]{
-  color-scheme:light;--bg:#F1F4F8;--surface:#fff;--ink:#17243C;--muted:#52647A;--line:#D9E1EB;--card-line:#E0E7EE;
-  --accent:#175AA7;--accent-btn:#175AA7;--accent-soft:#E0EDFF;--own:#175AA7;--good:#087352;--good-ink:#087352;
-  --bad:#B42D40;--spend:#A93245;--warn:#BA7616;--warn-ink:#845008;--in:#087352;--out:#A93245;
-  --burgundy:#96394B;--burgundy-light:#A93245;--inset:#EFF3F8;--field-line:#8A9BAD;--track:#DBE4ED;
-  --raised:#fff;--seg-ring:#738BA9;--seg-id-ring:inset 0 0 0 1px var(--seg-ring);--seg-ink:var(--ink);
-  --glass:rgb(255 255 255/.94);--glass-solid:#fff;--glass-rim:#D8E1EB;--cap-tint:#DFEBFC;--ico-on:#174D91;--tab-ico:#52647A;
-  --toast-bg:#17243C;--toast-ink:white;--toast-link:#C7E4FF;--toast-ring:none;--scrim:rgb(17 33 55/.46);--sbar:#17243C;
-  --shadow-modal:0 12px 40px rgb(22 43 70/.16);--pocket:#637892;--sber:#097644;--tbank:#876300;--vtb:#255CB6;--pillow:#6945A6;
-  --p1:#285EB9;--p2:#B64620;--p3:#077051;--p4:#6546B4;--p5:#A33077;--p6:#116684;--p7:#8B6100;--p8:#52647A;--p9:#546913
-}
-:root[data-theme="day"] .tabs{box-shadow:0 8px 26px #17314c24}
-:root[data-theme="day"] .sumcard{--st-ink:var(--ink)}
-:root[data-theme="day"] .acct{color:var(--muted)!important}
-:root[data-theme="day"] .lk-pad{--key:#E1E9F1}
-:root[data-theme="dark"]{--muted:#B5A9B0;--burgundy-light:#E57E97}
-:root[data-theme="light"]{--muted:#A8B5CB}
-:root{--gap-stack:14px;--pad-card:18px}
-:root #themeToggle{width:44px;height:44px;top:8px;right:9px;color:var(--ink);display:grid;place-items:center}
-#themeToggle svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round}
-:root #sumCard{padding:20px;gap:12px}
-:root #sumCard :is(.lfoot,#limitOf,#limitMsg,#limitLine){font-size:13px;text-transform:none;letter-spacing:0}
-:root #sumCard #total{letter-spacing:-.03em}
-:root #sumCard .meter.lim{height:6px;border-radius:8px}
-:root #sumCard #sumLabel{padding-right:44px}
-:root #addBox h2,:root #recentBox h2,.insight h2,.planbox h2{color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.015em;text-transform:none}
-.quickHead,.infoLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.quickHead .linkbtn{font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-block:-7px}
-.quickHead svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
-#repeatBuy{display:flex;align-items:center;gap:8px;text-align:left;background:var(--inset);padding:10px 12px;min-height:44px;width:100%;border-radius:13px;color:var(--ink);font-size:14px}
-#repeatBuy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-#repeatBuy b{font-weight:500;overflow-wrap:anywhere}
-#repeatBuy svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.8}
-.insight,.planbox{min-width:0;background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:var(--pad-card);overflow-wrap:anywhere}
-.insight p,.planbox p,.mnote{margin:0;color:var(--muted);font-size:14px;line-height:1.46}
-.insight,.planbody{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
-.periods{display:grid;grid-template-columns:repeat(4,1fr);background:var(--inset);padding:3px;border-radius:14px}
-.periods button{font-size:14px;font-weight:500;min-width:0;min-height:44px;padding:0 2px;color:var(--muted);background:none;border-radius:11px}
-.periods button[aria-pressed=true]{color:var(--ink);background:var(--raised);box-shadow:var(--shadow-seg)}
-.insight .figure{font-size:26px;font-weight:600;letter-spacing:-.03em}
-.spark{display:flex;align-items:stretch;gap:3px;height:112px}
-.spark button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;flex:1;min-width:0;border-radius:7px;padding:3px 0;background:none;color:var(--muted);font-size:11px}
-.spark button:is(:hover,[aria-pressed=true]){background:var(--accent-soft);color:var(--ink)}
-.spark i{width:72%;max-width:38px;border-radius:5px 5px 3px 3px;background:var(--accent);opacity:.62}
-.spark button[aria-pressed=true] i{opacity:1}
-.insight .advice{background:var(--inset);color:var(--ink);border-radius:12px;padding:12px}
-.insight .readout{min-height:40px;font-size:14px;line-height:1.4}
-.planbox summary{cursor:pointer;min-height:44px;line-height:1.4;font-weight:600;padding:11px 0}
-.planbox{padding-block:6px}
-.planbody{padding:8px 0 14px}
-.planbody label{font-size:14px;color:var(--muted);display:grid;min-width:0;gap:6px}
-.planbody :is(select,input){width:100%;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:9px;color:var(--ink);background:var(--inset);border:1px solid var(--field-line);border-radius:12px;box-sizing:border-box}
-.planbody progress{width:100%;height:9px;accent-color:var(--accent)}
-.planbody .infoLine,.insight .infoLine{font-size:14px;line-height:1.4}
-.planbody .infoLine>*{min-width:0}
-.planbody h3{margin-top:5px}
-.planbody form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.planbody .primary,.planbody .ghost{min-height:44px}
-:root :is(.planbody,.insight,.quickHead,#recentBox) button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media(max-width:365px){
-  :root{--pad-card:13px}
-  .periods button{font-size:12px}
-  .spark{gap:1px}
-  :root #sumCard{padding:15px}
-  :root #recentBox h2{font-size:15px}
-}
-@media(min-width:950px){
-  .scroller>.wrap:has(:is(#viewLedger,#viewStats):not([hidden])){max-width:1100px;padding:30px 26px}
-  #viewLedger:not([hidden]),#viewStats:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start;gap:18px}
-  #viewLedger{grid-template-rows:auto auto auto 1fr}
-  #viewLedger>:is(#sumCard,#alerts,#addBox){grid-column:1;min-width:0}
-  #viewLedger>#recentBox{grid-column:2;grid-row:1/5;min-width:0}
-  #viewStats{grid-template-rows:auto auto auto auto 1fr}
-  #viewStats>.monthbar{grid-area:1/1/2/3}
-  #viewStats>.mcard{grid-area:2/1/3/3}
-  #insights{grid-area:3/1/6/2}
-  #statSeg{grid-area:3/2/4/3}
-  #statsViewport{grid-area:4/2/5/3;min-width:0}
-  #svEmpty{grid-area:4/2/5/3}
-  #yearOpen{grid-area:5/2/6/3}
-  :root{--pad-card:22px;--gap-stack:16px}
-  .tabs{max-width:620px}
-}
 </style>
 <style>
 /* Layout: one narrow column, dark-first pocket ledger — night-blue ground, bright blue accent; tabs (Учёт / Долги), month summary, money on hand, entry form, breakdown, day-by-day list */
@@ -2272,6 +2188,106 @@ html.veil:not(.locked,.asking) .lk-in{visibility:hidden}
 #pwForm .submit{width:100%;min-height:48px}
 #pwNote{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}
 #pwNote b{display:block;margin-top:6px;font-weight:500;color:var(--warn-ink)}
+/* Daylight is distinct from the original midnight-blue theme ("light" in older installs). */
+:root[data-theme="day"]{
+  color-scheme:light;--bg:#F1F4F8;--surface:#fff;--ink:#17243C;--muted:#52647A;--line:#D9E1EB;--card-line:#E0E7EE;
+  --accent:#175AA7;--accent-btn:#175AA7;--accent-soft:#E0EDFF;--own:#175AA7;--good:#087352;--good-ink:#087352;
+  --bad:#B42D40;--spend:#A93245;--warn:#BA7616;--warn-ink:#845008;--in:#087352;--out:#A93245;
+  --burgundy:#96394B;--burgundy-light:#A93245;--inset:#EFF3F8;--field-line:#8A9BAD;--track:#DBE4ED;
+  --raised:#fff;--seg-ring:#738BA9;--seg-id-ring:inset 0 0 0 1px var(--seg-ring);--seg-ink:var(--ink);
+  --glass:rgb(255 255 255/.94);--glass-solid:#fff;--glass-rim:#D8E1EB;--cap-tint:#DFEBFC;--ico-on:#174D91;--tab-ico:#52647A;
+  --toast-bg:#17243C;--toast-ink:white;--toast-link:#C7E4FF;--toast-ring:none;--scrim:rgb(17 33 55/.46);--sbar:#17243C;
+  --shadow-modal:0 12px 40px rgb(22 43 70/.16);--pocket:#637892;--sber:#097644;--tbank:#876300;--vtb:#255CB6;--pillow:#6945A6;
+  --p1:#285EB9;--p2:#B64620;--p3:#077051;--p4:#6546B4;--p5:#A33077;--p6:#116684;--p7:#8B6100;--p8:#52647A;--p9:#546913
+}
+:root[data-theme="day"] .tabs{box-shadow:0 8px 26px #17314c24}
+:root[data-theme="day"] .sumcard{--st-ink:var(--ink)}
+:root[data-theme="day"] .acct{color:var(--muted)!important}
+:root[data-theme="day"] .lk-pad{--key:#E1E9F1}
+:root[data-theme="dark"]{--muted:#B5A9B0;--burgundy-light:#E57E97}
+:root[data-theme="light"]{--muted:#A8B5CB}
+:root{--gap-stack:14px;--pad-card:18px}
+:root #themeToggle{width:44px;height:44px;top:8px;right:9px;color:var(--ink);display:grid;place-items:center}
+#themeToggle svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round}
+:root #sumCard{padding:20px;gap:12px}
+:root #sumCard :is(.lfoot,#limitOf,#limitMsg,#limitLine){font-size:13px;text-transform:none;letter-spacing:0}
+:root #sumCard #total{letter-spacing:-.03em}
+:root #sumCard .meter.lim{height:6px;border-radius:8px}
+:root #sumCard #sumLabel{padding-right:44px}
+:root #addBox h2,:root #recentBox h2,.insight h2,.planbox h2{color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.015em;text-transform:none}
+.quickHead,.infoLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.quickHead .linkbtn{font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-block:-7px}
+.quickHead svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#repeatBuy{display:flex;align-items:center;gap:8px;text-align:left;background:var(--inset);padding:10px 12px;min-height:44px;width:100%;border-radius:13px;color:var(--ink);font-size:14px}
+#repeatBuy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#repeatBuy b{font-weight:500;overflow-wrap:anywhere}
+#repeatBuy svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.8}
+.insight,.planbox{min-width:0;background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:var(--pad-card);overflow-wrap:anywhere}
+.insight p,.planbox p,.mnote{margin:0;color:var(--muted);font-size:14px;line-height:1.46}
+.insight,.planbody{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+.periods{display:grid;grid-template-columns:repeat(4,1fr);background:var(--inset);padding:3px;border-radius:14px}
+.periods button{font-size:14px;font-weight:500;min-width:0;min-height:44px;padding:0 2px;color:var(--muted);background:none;border-radius:11px}
+.periods button[aria-pressed=true]{color:var(--ink);background:var(--raised);box-shadow:var(--shadow-seg)}
+.insight .figure{font-size:26px;font-weight:600;letter-spacing:-.03em}
+.spark{display:flex;align-items:stretch;gap:3px;height:112px}
+.spark button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;flex:1;min-width:0;border-radius:7px;padding:3px 0;background:none;color:var(--muted);font-size:11px}
+.spark button:is(:hover,[aria-pressed=true]){background:var(--accent-soft);color:var(--ink)}
+.spark i{width:72%;max-width:38px;border-radius:5px 5px 3px 3px;background:var(--accent);opacity:.62}
+.spark button[aria-pressed=true] i{opacity:1}
+.insight .advice{background:var(--inset);color:var(--ink);border-radius:12px;padding:12px}
+.insight .readout{min-height:40px;font-size:14px;line-height:1.4}
+.planbox summary{cursor:pointer;min-height:44px;line-height:1.4;font-weight:600;padding:11px 0}
+.planbox{padding-block:6px}
+.planbody{padding:8px 0 14px}
+.planbody label{font-size:14px;color:var(--muted);display:grid;min-width:0;gap:6px}
+.planbody :is(select,input){width:100%;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:9px;color:var(--ink);background:var(--inset);border:1px solid var(--field-line);border-radius:12px;box-sizing:border-box}
+.planbody progress{width:100%;height:9px;accent-color:var(--accent)}
+.planbody .infoLine,.insight .infoLine{font-size:14px;line-height:1.4}
+.planbody .infoLine>*{min-width:0}
+.planbody h3{margin-top:5px}
+.planbody form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.planbody .primary,.planbody .ghost{min-height:44px}
+:root :is(.planbody,.insight,.quickHead,#recentBox) button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:365px){
+  :root{--pad-card:13px}
+  .periods button{font-size:12px}
+  .spark{gap:1px}
+  :root #sumCard{padding:15px}
+  :root #recentBox h2{font-size:15px}
+}
+@media(min-width:950px){
+  .scroller>.wrap:has(:is(#viewLedger,#viewStats):not([hidden])){max-width:1100px;padding:30px 26px}
+  #viewLedger:not([hidden]),#viewStats:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start;gap:18px}
+  #viewLedger{grid-template-rows:auto auto auto 1fr}
+  #viewLedger>:is(#sumCard,#alerts,#addBox){grid-column:1;min-width:0}
+  #viewLedger>#recentBox{grid-column:2;grid-row:1/5;min-width:0}
+  #viewStats{grid-template-rows:auto auto auto auto 1fr}
+  #viewStats>.monthbar{grid-area:1/1/2/3}
+  #viewStats>.mcard{grid-area:2/1/3/3}
+  #insights{grid-area:3/1/6/2}
+  #statSeg{grid-area:3/2/4/3}
+  #statsViewport{grid-area:4/2/5/3;min-width:0}
+  #svEmpty{grid-area:4/2/5/3}
+  #yearOpen{grid-area:5/2/6/3}
+  :root{--pad-card:22px;--gap-stack:16px}
+  .tabs{max-width:620px}
+}
+:root :is(.periods,.spark) button,#repeatBuy{border:0;box-shadow:none}
+:root .periods button[aria-pressed=true]{box-shadow:0 1px 5px #14233b1a}
+:root #addBox #addH,:root #recentBox #recentH,:root #insights h2{font-size:16px;line-height:1.35;color:var(--ink);letter-spacing:-.02em}
+:root[data-theme=day] :is(#addBox .seg,#statSeg,#scopeFilter){background:var(--inset);box-shadow:none;border:0}
+:root[data-theme=day] .tabs{box-shadow:0 4px 20px #17314c1a}
+:root[data-theme=day] #addBox .submit{background:var(--accent-btn)}
+:root[data-theme=day] #addBox .submit.in{background:var(--good)}
+:root[data-theme=day] .tabs .badge{color:white;background:#9C4B13}
+:root .insight .advice details{margin-top:7px;color:var(--muted);font-size:13px}
+.insight .advice summary{cursor:pointer;color:var(--accent);padding-block:5px}
+:root #viewLedger #repeatBuy{font-size:14px}
+@media(min-width:950px){
+  .scroller>.wrap{width:100%}
+  #viewLedger:not([hidden]){grid-template-rows:min-content min-content min-content 1fr}
+  :root #viewLedger #addBox .form{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
@@ -6145,7 +6161,7 @@ function renderInsights(){
     if(f.left&&!f.sparse){
       if(f.overshoot>0)advice+=' При таком темпе лимит будет превышен на '+money(f.overshoot)+'.';
       if(f.cash!==null)advice+='<br>К концу месяца на картах и наличными ≈ <strong>'+money(f.cash)+'</strong>.'+
-        '<br>По открытым суммам. Из текущего остатка вычтены средние траты без повторов за оставшиеся дни и платежи месяца, которые ещё не записаны. Без будущих поступлений.';
+        '<details><summary>Как рассчитан прогноз</summary>Из видимых остатков на картах и наличными вычтены средние траты без повторов за оставшиеся дни и ещё не записанные платежи месяца. Без будущих поступлений.</details>';
     }else if(f.left)advice+=' Для прогноза нужны записи с первых дней месяца.';
   }
   const cmp=!s.comparable?'Нет полной истории для сравнения':!s.delta?'Столько же, сколько за предыдущий период':
@@ -6159,7 +6175,7 @@ function renderInsights(){
       '<button type="button" data-point="'+i+'" aria-pressed="false" aria-label="'+esc(legend(g))+'"><i style="height:'+(g.value?Math.max(3,78*g.value/peak):1)+'px"></i>'+g.label+'</button>').join('')+
       '</div><div class="readout" aria-live="polite"></div>':'<p>За эти даты личных трат нет.</p>')+
     (s.days>1?'<div class="infoLine"><span>В среднем за день</span><strong>'+money(s.avg)+'</strong></div>':'')+
-    (advice?'<p class="advice">'+advice+'</p>':'');
+    (advice?'<div class="advice">'+advice+'</div>':'');
   root.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{rangeMode=b.dataset.range;renderInsights();root.querySelector('[aria-pressed=true]').focus({preventScroll:true})});
   const points=[...root.querySelectorAll('[data-point]')];
   const pick=b=>{points.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));root.querySelector('.readout').textContent=legend(s.groups[+b.dataset.point])};
