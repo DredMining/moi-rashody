@@ -24,7 +24,9 @@ module.exports=sample;
 async function review(){
   const {chromium,webkit}=require('playwright-core'),apple=process.env.ENGINE==='webkit';
   const root=path.resolve(__dirname,'../..');
+  let disconnected=false;
   const server=http.createServer((req,res)=>{
+    if(disconnected){req.socket.destroy();return}
     const f=req.url==='/'?'index.html':req.url.slice(1);
     if(!/^(?:index\.html|sw\.js|manifest\.webmanifest|[\w-]+\.png|fonts\/[\w-]+\.woff2)$/.test(f)||!fs.existsSync(path.join(root,f)))return res.writeHead(404).end();
     res.setHeader('content-type',({'html':'text/html;charset=utf-8','js':'application/javascript','png':'image/png','woff2':'font/woff2','webmanifest':'application/manifest+json'})[f.split('.').pop()]);
@@ -97,10 +99,15 @@ async function review(){
       const before=await ev('localStorage.getItem("expenses-v1")');
       assert.ok(await page.evaluate(()=>{const d=JSON.parse(localStorage.getItem('expenses-v1'));d.items.push(d.items[0]);try{normBackup(d);return false}catch{return true}}));
       assert.equal(await ev('localStorage.getItem("expenses-v1")'),before);
-      await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);await ctx.setOffline(true);
+      await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+      // WebKit's protocol-level offline mode may abort navigation before consulting
+      // the worker. Cut the HTTP connection at the test server for that engine.
+      assert.ok(await page.evaluate(async()=>!!await caches.match(location.href)));
+      disconnected=true;
+      if(!apple)await ctx.setOffline(true);
       await page.reload();await page.waitForFunction(()=>state.ready);
       assert.equal(await ev('state.items.length'),count+1);assert.equal(await ev('state.settings.savingsGoal.target'),20000);
-      await ctx.close();console.log('OK layout, financial checks, reload, offline',width);
+      await ctx.close();disconnected=false;console.log('OK layout, financial checks, reload, offline',width);
     }
     assert.deepEqual(errors,[]);
   }finally{await browser?.close();server.close()}
