@@ -28,6 +28,7 @@ async function review(){
   const server=http.createServer((req,res)=>{
     if(disconnected){req.socket.destroy();return}
     const f=req.url==='/'?'index.html':req.url.slice(1);
+    if(f==='favicon.ico')return res.writeHead(204).end();
     if(!/^(?:index\.html|sw\.js|manifest\.webmanifest|[\w-]+\.png|fonts\/[\w-]+\.woff2)$/.test(f)||!fs.existsSync(path.join(root,f)))return res.writeHead(404).end();
     res.setHeader('content-type',({'html':'text/html;charset=utf-8','js':'application/javascript','png':'image/png','woff2':'font/woff2','webmanifest':'application/manifest+json'})[f.split('.').pop()]);
     fs.createReadStream(path.join(root,f)).pipe(res)});
@@ -41,7 +42,15 @@ async function review(){
         timezoneId:'Europe/Moscow',colorScheme:width===440?'dark':'light',reducedMotion:'reduce'});
       const page=await ctx.newPage();page.setDefaultTimeout(6000);
       page.on('pageerror',e=>errors.push(String(e)));
-      page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('404'))errors.push(m.text().slice(0,200))});
+      page.on('console',m=>{
+        if(m.type()!=='error')return;
+        if(m.text().includes('404')&&m.location().url.endsWith('/favicon.ico'))return;
+        // A server-side disconnect is intentional here. WebKit logs the worker's
+        // background refresh failure even when it serves the cached response.
+        if(apple&&disconnected&&m.text()==='Failed to load resource: Connection terminated unexpectedly'){
+          console.log('Expected test-server disconnect',m.location().url);return}
+        errors.push(m.text().slice(0,200))
+      });
       await page.clock.setFixedTime(new Date('2026-12-23T12:00:00+03:00'));
       await page.addInitScript(seed=>{if(!localStorage.getItem('expenses-v1'))localStorage.setItem('expenses-v1',JSON.stringify(seed))},sample());
       await page.goto(url);await page.waitForFunction(()=>state.ready);
@@ -105,7 +114,9 @@ async function review(){
       assert.ok(await page.evaluate(async()=>!!await caches.match(location.href)));
       disconnected=true;
       if(!apple)await ctx.setOffline(true);
-      await page.reload();await page.waitForFunction(()=>state.ready);
+      const response=await page.reload();await page.waitForFunction(()=>state.ready);
+      assert.equal(response.status(),200);
+      assert.ok(await page.locator('#tabLedger').isVisible());
       assert.equal(await ev('state.items.length'),count+1);assert.equal(await ev('state.settings.savingsGoal.target'),20000);
       await ctx.close();disconnected=false;console.log('OK layout, financial checks, reload, offline',width);
     }
