@@ -22,7 +22,7 @@ function sample(){
 }
 module.exports=sample;
 async function review(){
-  const {chromium}=require('playwright-core');
+  const {chromium,webkit}=require('playwright-core'),apple=process.env.ENGINE==='webkit';
   const root=path.resolve(__dirname,'../..');
   const server=http.createServer((req,res)=>{
     const f=req.url==='/'?'index.html':req.url.slice(1);
@@ -32,7 +32,7 @@ async function review(){
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   let browser;
   try{
-    browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome'});
+    browser=apple?await webkit.launch():await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome'});
     const url='http://127.0.0.1:'+server.address().port,errors=[];
     for(const width of [390,1440,320,440]){
       const ctx=await browser.newContext({viewport:{width,height:width>500?900:844},isMobile:width<500,hasTouch:width<500,
@@ -49,11 +49,11 @@ async function review(){
         await click('#tab'+tab);await page.locator('#view'+tab).waitFor();
         const over=await ev('document.getElementById("scroller").scrollWidth-innerWidth');
         assert.ok(over<3,tab+' '+width+' overflow '+over);
-        if((width===390||width===1440)&&['Ledger','Stats'].includes(tab)){
+        if((width===390||width===1440||width===440)&&['Ledger','Stats'].includes(tab)){
           await page.waitForTimeout(360);
           const jpg=await page.screenshot({type:'jpeg',quality:68});
           fs.mkdirSync('shots',{recursive:true});fs.writeFileSync('shots/'+tab+width+'.jpg',jpg);
-          if(process.env.CI)console.log('DEMO_'+tab+width+' '+jpg.toString('base64'));
+          if(process.env.REVIEW_PRINT_SHOTS==='1')console.log('DEMO_'+tab+width+' '+jpg.toString('base64'));
         }
       }
       for(const mode of ['day','week','year','month']){

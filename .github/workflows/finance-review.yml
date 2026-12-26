@@ -1,11 +1,20 @@
 name: Finance review
 on:
   push:
+    paths:
+      - index.html
+      - sw.js
+      - 'audit/tools/*.js'
+      - '.github/workflows/finance-review.yml'
     branches: ['codex/finance-review-2026-12']
 permissions:
   contents: read
 jobs:
   screens:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -19,13 +28,18 @@ jobs:
         with:
           node-version: 22
       - name: Check ledger, layout and storage
+        env:
+          ENGINE: ${{ matrix.engine }}
         run: |
           npm install --prefix "$RUNNER_TEMP" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          if test "$ENGINE" = webkit; then
+            "$RUNNER_TEMP/node_modules/.bin/playwright-core" install --with-deps webkit
+          fi
           NODE_PATH="$RUNNER_TEMP/node_modules" node audit/tools/review.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Demo
+          name: Demo-${{ matrix.engine }}
           path: shots
           retention-days: 7
   chrome:
