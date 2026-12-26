@@ -1,0 +1,26 @@
+name: Finance review
+on:
+  push:
+    branches: ['codex/finance-review-2026-12']
+permissions:
+  contents: read
+jobs:
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Europe/Moscow
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check ledger, layout and storage
+        run: |
+          if test -f audit/tools/review.js; then node audit/tools/review.js; fi
+      - name: Original regression suite
+        if: always()
+        run: node audit/tools/money-test.js
