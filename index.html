@@ -2454,6 +2454,9 @@ const Guard=(()=>{
       <span class="big" id="moneyTotal">—</span>
       <span class="msub" id="moneyAsOf"></span>
     </section>
+    <details class="planbox" id="financePlan"><summary>Цель и ближайшие платежи</summary>
+      <div class="planbody" id="planBody"></div>
+    </details>
     <div class="wallets" id="wallets"></div>
     <button type="button" class="zline" id="zakatLine" hidden></button>
     <div class="mfoot"><button type="button" class="mrow" id="bkOpen" aria-haspopup="dialog" title="Настройки и копия"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="ml">Настройки<span id="bkLast"></span></span></button><div class="moneyacts" id="moneyActs"></div><button type="button" class="mrow" id="catSetOpen" aria-haspopup="dialog" aria-label="Категории: названия и значки"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="ml">Категории</span></button><button type="button" class="mrow" id="accSetOpen" aria-haspopup="dialog" aria-label="Настройки счетов"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="ml">Счета</span></button></div>
@@ -2586,6 +2589,7 @@ const Guard=(()=>{
       <div class="mcol mdiff" data-tone="neutral"><span>Разница</span><b id="balance">0 ₽</b></div>
       <div class="mcol mout"><span>Расходы</span><b class="neg" id="allOut">0 ₽</b></div>
     </section>
+    <section class="insight" id="insights" aria-label="Динамика личных расходов"></section>
     <div class="seg seg3" id="statSeg" role="group" aria-label="Что показать"></div>
     <p class="sv-empty" id="svEmpty" hidden></p>
     <div id="statsViewport" class="stats-viewport">
@@ -3570,6 +3574,7 @@ function renderLedger(){
   renderWallets();
   renderBreakdown(out,inc,tripShown().outs);
   renderList(items);
+  if(state.tab==="stats")renderInsights();
 }
 
 /* the three month sums share one line: the same font for all three — 16px, a bit smaller only while the text of one doesn't fit its column.
@@ -4482,7 +4487,63 @@ const brokerIn=list=>sum(list.filter(i=>typeOf(i)==='out'&&catOf(i.cat).id==='br
 /* money taken out of it: transfers to another account, spending paid from it — owed to the broker again */
 const brokerOutOf=list=>sum(list.filter(i=>(typeOf(i)==='tr'&&i.from==='broker')||(typeOf(i)==='out'&&i.acc==='broker'&&catOf(i.cat).id!=='broker')));
 const toBroker=list=>brokerIn(list)-brokerOutOf(list);
+// One goal mirrors one actual account. It never writes a transaction or reserves money twice.
+const validGoal=g=>!!g&&typeof g.name==='string'&&g.name.trim()&&g.name.length<=40&&
+  typeof g.acc==='string'&&/^[a-z0-9]{1,24}$/.test(g.acc)&&Number.isFinite(g.target)&&g.target>0&&g.target<1e10&&isoOk(g.due);
+function renderPlan(){
+  const p=$('planBody'),goal=state.settings.savingsGoal;
+  if($('goalForm'))return;
+  const accounts=openAccounts(),cash=accounts.reduce((v,w)=>v+cents(walletValue(w.id)),0);
+  const net=cash+state.debts.reduce((v,d)=>v+(d.mine?-1:1)*cents(debtLeft(d)),0);
+  const line=(t,v)=>'<div class="infoLine"><span>'+esc(t)+'</span><strong>'+esc(v)+'</strong></div>';
+  const list=evList().slice().sort((a,b)=>a.next.localeCompare(b.next));
+  const options=accounts.filter(w=>!accHidden(w.id));
+  const active=validGoal(goal),goalAcc=active&&options.find(w=>w.id===goal.acc);
+  let card='';
+  if(goalAcc){
+    const value=walletValue(goal.acc),missing=Math.max(0,cents(goal.target)-cents(value));
+    const d=isoToDate(goal.due),months=12*(d.getFullYear()-now.getFullYear())+d.getMonth()-now.getMonth()+1;
+    card=line(goal.name,money(value)+' из '+money(goal.target))+
+      '<progress aria-label="Накоплено" max="'+goal.target+'" value="'+Math.max(0,Math.min(value,goal.target))+'"></progress>'+
+      '<p>'+esc(goalAcc.name)+' · '+dayText(goal.due)+'<br>'+(!missing?'Цель достигнута':goal.due<iso(now)?'Срок прошёл. Осталось '+money(missing/100):
+      'Нужно по '+money(Math.ceil(missing/months)/100)+' в месяц, включая текущий.')+'</p>';
+  }else if(active)card='<p>Счёт цели недоступен или его сумма скрыта.</p>';
+  p.innerHTML='<h3>Накопления</h3>'+card+
+    (options.length?'<button type="button" class="ghost" id="goalEdit">'+(active?'Изменить цель':'Поставить цель')+'</button>':'<p>Для цели укажите остаток на счёте.</p>')+
+    '<h3>Ближайшие повторы</h3>'+(list.length?list.map(r=>line(dayText(r.next)+' · '+evShort(r),(r.type==='in'?'+':'−')+money(r.amount))).join('')+
+    '<p>Эти операции попадут в учёт после подтверждения.</p>':'<p>В изменении записи включите ежемесячный повтор.</p>')+
+    (accounts.length?'<h3>Оценка на сегодня</h3>'+line('С учётом долгов',money(net/100))+
+    '<p>Только открытые суммы плюс долги к получению минус ваши обязательства. Без рыночной переоценки. Включает остатки командировочных на счетах.</p>':'');
+  if(!$('goalEdit'))return;
+  $('goalEdit').onclick=()=>{
+    p.innerHTML='<form id="goalForm" novalidate><label>На что копите<input id="goalName" maxlength="40" placeholder="Например, поездка"></label>'+
+      '<label>Счёт<select id="goalAcc">'+options.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join('')+'</select></label>'+
+      '<p>Вся сумма этого счёта идёт в зачёт цели. Пополняйте его переводами.</p>'+
+      '<label>Цель, ₽<input id="goalAmount" inputmode="decimal" autocomplete="off"></label>'+
+      '<label>К какой дате<input type="date" id="goalDate"></label><p class="err" role="alert" id="goalError" hidden></p>'+
+      '<button class="primary" type="submit">Сохранить цель</button><button type="button" class="ghost" id="goalCancel">Отмена</button>'+
+      (active?'<button type="button" class="ghost danger" id="goalOff">Снять цель без изменения счёта</button>':'')+'</form>';
+    if(active){$('goalName').value=goal.name;$('goalAmount').value=vIn(goal.target);$('goalDate').value=goal.due}
+    $('goalAcc').value=active?goal.acc:(options.find(w=>w.id==='piggy')||options.find(w=>w.g==='save')||options[0]).id;
+    const close=()=>{p.innerHTML='';renderPlan();$('goalEdit')?.focus({preventScroll:true})};
+    $('goalCancel').onclick=close;
+    const warn=t=>{$('goalError').textContent=t;$('goalError').hidden=false};
+    const save=async g=>{
+      if(await saveSettings({savingsGoal:g},true)){close();toast(g?'Цель сохранена':'Цель снята',g?null:()=>saveSettings({savingsGoal:goal}))}
+      else warn(saveErr(saveSettings.err))};
+    if(active)$('goalOff').onclick=()=>save(null);
+    $('goalForm').onsubmit=e=>{
+      e.preventDefault();
+      const g={name:$('goalName').value.trim(),acc:$('goalAcc').value,target:parseNum($('goalAmount').value),due:$('goalDate').value};
+      if(!validGoal(g)||g.due<iso(now)||!openAccounts().some(w=>w.id===g.acc))return warn('Укажите название, доступный счёт, сумму больше нуля и дату не раньше сегодняшней.');
+      save(g)};
+    $('goalName').focus();
+  };
+}
+$('financePlan').addEventListener('toggle',()=>{if($('financePlan').open)renderPlan()});
+
 function renderWallets(){
+  if(state.tab==="money"&&$("financePlan").open)renderPlan();
   const box=$('wallets'), ws=state.settings.wallets||{};
   /* each balance once per drawing (the total, its group and its row read it — it was worked out three times) */
   /* a hidden account that has money again (a record of it deleted or changed — audit 03.12.2026) comes back with «скрыт»:
@@ -6028,6 +6089,84 @@ const mLabel=DF({month:'long',year:'numeric'});
 const mShort=DF({month:'short'});
 const keyDate=k=>{const [y,m]=String(k).split('-').map(Number);return new Date(y,m-1,1)};
 const prevKey=k=>{const d=keyDate(k);d.setMonth(d.getMonth()-1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
+// The selected month stays the anchor. Seven-day intervals can span two years.
+let rangeMode='month';
+function spendingWindow(mode){
+  const k=monthKey(),end=k===nowKey()?iso(now):iso(new Date(state.y,state.m+1,0));
+  const start=mode==='day'?end:mode==='week'?addDays(end,-6):mode==='year'?end.slice(0,4)+'-01-01':k+'-01';
+  const days=1+Math.round((Date.parse(end)-Date.parse(start))/864e5),previous=addDays(start,-days);
+  const all=state.items.filter(i=>typeOf(i)==='out'&&!isTrip(i)&&!zeroEnd(i));
+  for(const [month,[amount,date]] of Object.entries(tripOverBy()))all.push({cat:'trip_extra',amount,date,type:'out',tripOver:1});
+  const rows=all.filter(i=>i.date>=start&&i.date<=end),prior=all.filter(i=>i.date>=previous&&i.date<start);
+  const total=sum(rows),avg=r2(total/days),delta=r2(total-sum(prior));
+  const groups=new Map(),cats=new Map();
+  const add=(id,label,caption)=>groups.set(id,{label,caption,value:0,per:new Map()});
+  const update=(map,id,i)=>map.set(id,(map.get(id)||0)+cents(i.amount));
+  for(const i of rows)update(cats,catOf(i.cat).id,i);
+  const best=m=>[...m].sort((a,b)=>b[1]-a[1])[0];
+  const bucket=date=>mode==='year'?+date.slice(5,7):mode==='month'?Math.floor((+date.slice(-2)-1)/7):date;
+  if(mode==='day'){
+    for(const [id,n] of [...cats].sort((a,b)=>b[1]-a[1]).slice(0,6)){
+      add(id,String(groups.size+1),catOf(id).name);groups.get(id).value=n}
+    if(cats.size>6){add('rest','…','Остальные');groups.get('rest').value=cents(total)-[...groups.values()].reduce((a,b)=>a+b.value,0)}
+  }else{
+    for(let d=start;d<=end;d=addDays(d,1)){
+      const id=bucket(d);if(groups.has(id))continue;
+      const label=mode==='year'?String(id):mode==='week'?String(+d.slice(-2)):String(+d.slice(-2))+'–'+Math.min(+end.slice(-2),+d.slice(-2)+6);
+      add(id,label,mode==='year'?monthLbl(state.y,id-1):mode==='week'?dayText(d):label+' '+shortDate.format(isoToDate(d)).split(' ').slice(1).join(' '))}
+    for(const i of rows){const g=groups.get(bucket(i.date));g.value+=cents(i.amount);update(g.per,catOf(i.cat).id,i)}
+  }
+  const top=best(cats);
+  return {start,end,days,previous,total,avg,delta,comparable:all.some(i=>i.date<=previous),top,
+    groups:[...groups.values()].map(g=>({...g,top:best(g.per)}))};
+}
+function openAccounts(){
+  return ALL_ACCS.filter(w=>!veiled(w.id)&&walletValue(w.id)!==null&&(!accHidden(w.id)||walletValue(w.id)!==0));
+}
+function outlook(){
+  const k=nowKey(),day=now.getDate(),left=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-day;
+  const rows=state.items.filter(i=>i.date?.startsWith(k)&&i.date<=iso(now)&&typeOf(i)==='out'&&!isTrip(i));
+  const ov=tripOverRec(k);if(ov&&ov.date<=iso(now))rows.push(ov);
+  const planned=evList().filter(r=>r.type==='out'&&r.next.startsWith(k)&&!isTrip(r));
+  const regular=rows.filter(i=>!i.ev);
+  const project=a=>r2(sum(regular.filter(a))*left/day+sum(planned.filter(a)));
+  const overshoot=limitAt(k)?r2(sum(rows.filter(recInLim))+project(i=>inLim(catOf(i.cat).id,k))-limitAt(k)):null;
+  const cash=openAccounts().filter(w=>w.g!=='save');
+  return {cash:cash.length?r2(cash.reduce((n,w)=>n+cents(walletValue(w.id)),0)/100-project(()=>true)):null,overshoot,left,
+    sparse:day<3||!rows.length||!rows.some(i=>+i.date.slice(-2)<=3)};
+}
+function renderInsights(){
+  const root=$('insights'),s=spendingWindow(rangeMode), peak=Math.max(1,...s.groups.map(g=>g.value));
+  const dates=s.start===s.end?dayText(s.end):dayText(s.start)+' – '+dayText(s.end);
+  let advice='';
+  if(s.top)advice='Больше всего ушло на «'+esc(catOf(s.top[0]).name)+'» — '+money(s.top[1]/100)+'.';
+  if(rangeMode==='month'&&monthKey()===nowKey()){
+    const f=outlook();
+    if(f.left&&!f.sparse){
+      if(f.overshoot>0)advice+=' При таком темпе лимит будет превышен на '+money(f.overshoot)+'.';
+      if(f.cash!==null)advice+='<br>К концу месяца на картах и наличными ≈ <strong>'+money(f.cash)+'</strong>.'+
+        '<br>По открытым суммам. Из текущего остатка вычтены средние траты без повторов за оставшиеся дни и платежи месяца, которые ещё не записаны. Без будущих поступлений.';
+    }else if(f.left)advice+=' Для прогноза нужны записи с первых дней месяца.';
+  }
+  const cmp=!s.comparable?'Нет полной истории для сравнения':!s.delta?'Столько же, сколько за предыдущий период':
+    'На '+money(Math.abs(s.delta))+(s.delta>0?' больше':' меньше')+' за такой же срок';
+  const legend=g=>g.caption+' · '+money(g.value/100)+(g.top?' · '+catOf(g.top[0]).name+' '+money(g.top[1]/100):'');
+  root.innerHTML='<div class="infoLine"><h2>Личные расходы</h2><p>'+esc(dates)+'</p></div>'+
+    '<div class="periods" role="group" aria-label="Интервал графика">'+['day','week','month','year'].map((m,i)=>
+    '<button type="button" data-range="'+m+'" aria-pressed="'+(rangeMode===m)+'">'+['День','7 дней','Месяц','Год'][i]+'</button>').join('')+'</div>'+
+    '<div><div class="figure">'+money(s.total)+'</div><p>'+esc(cmp)+(s.comparable?' ('+dayText(s.previous)+' – '+dayText(addDays(s.start,-1))+')':'')+'</p></div>'+
+    (s.total?'<div class="spark" role="group" aria-label="Расходы по '+(rangeMode==='day'?'категориям':'периодам')+'">'+s.groups.map((g,i)=>
+      '<button type="button" data-point="'+i+'" aria-pressed="false" aria-label="'+esc(legend(g))+'"><i style="height:'+(g.value?Math.max(3,78*g.value/peak):1)+'px"></i>'+g.label+'</button>').join('')+
+      '</div><div class="readout" aria-live="polite"></div>':'<p>За эти даты личных трат нет.</p>')+
+    (s.days>1?'<div class="infoLine"><span>В среднем за день</span><strong>'+money(s.avg)+'</strong></div>':'')+
+    (advice?'<p class="advice">'+advice+'</p>':'');
+  root.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{rangeMode=b.dataset.range;renderInsights();root.querySelector('[aria-pressed=true]').focus({preventScroll:true})});
+  const points=[...root.querySelectorAll('[data-point]')];
+  const pick=b=>{points.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));root.querySelector('.readout').textContent=legend(s.groups[+b.dataset.point])};
+  points.forEach(b=>b.onclick=()=>pick(b));
+  if(points.length)pick(points[rangeMode==='day'?0:points.length-1]);
+}
+
 function monthStats(k){
   /* a trip result of 0 ₽ (zeroEnd) is not shown anywhere: a month with only it is an empty one */
   const it=state.items.filter(i=>typeof i.date==='string'&&i.date.startsWith(k)&&!zeroEnd(i));
@@ -7712,6 +7851,7 @@ function normBackup(d){
     set(a,'icons',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>(isB(k)||/^a[0-9a-z]{4,16}$/.test(k))&&ICONS.includes(x))));
     return a});
   /* names not to be offered as tiles: what doesn't read is left out */
+  if(st.savingsGoal!=null&&!validGoal(st.savingsGoal))no(sw,'неверная цель накоплений');
   set(st,'noTile',v=>list(v,sw).filter(x=>typeof x==='string'&&x).map(cut));
   /* the monthly payments: one that doesn't read is left out */
   set(st,'every',v=>list(v,sw).filter(evOk).map(r=>({id:r.id,type:r.type,cat:cut(r.cat),label:cut(String(r.label||'')),note:cut(String(r.note||'')),amount:amt(r.amount,sw),acc:cut(String(r.acc||'')),day:r.day,next:r.next})));

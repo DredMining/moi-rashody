@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  chrome:
+  screens:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -20,7 +20,27 @@ jobs:
           node-version: 22
       - name: Check ledger, layout and storage
         run: |
-          if test -f audit/tools/review.js; then node audit/tools/review.js; fi
+          npm install --prefix "$RUNNER_TEMP" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/node_modules" node audit/tools/review.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Demo
+          path: shots
+          retention-days: 7
+  chrome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Europe/Moscow
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Original regression suite
         if: always()
         run: node audit/tools/money-test.js
