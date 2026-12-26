@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <!-- nothing on this page may send data anywhere: only its own files, fonts included -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<script>try{var t=localStorage.getItem('rashody-theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}catch(e){}try{if(localStorage.getItem('expenses-v1-lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
+<script>try{var t=localStorage.getItem('rashody-theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light'||t==='day')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'day'))}catch(e){}try{if(localStorage.getItem('expenses-v1-lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Мои расходы</title>
 <meta name="description" content="Ведите учёт доходов и расходов, счетов, долгов, командировочных и закята. Записи хранятся только на вашем устройстве.">
 <!-- the colour of the browser's own bars follows the look: black for the phone's dark appearance, night-blue for the light one -->
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0D1320">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#17243C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -52,10 +52,7 @@ img{max-width:100%}
 </style>
 <style>
 /* Layout: one narrow column, dark-first pocket ledger — night-blue ground, bright blue accent; tabs (Учёт / Долги), month summary, money on hand, entry form, breakdown, day-by-day list */
-/* Two looks, both dark, picked by the phone's appearance (owner's choice, 10.11.2026):
-   dark appearance — «Чёрный и бордо»: true black ground, wine accent (the values right below);
-   light appearance — the app's first look, as it was: night-blue ground, blue accent (the @media block after :root).
-   The white theme is gone. Category and account colours are the same in both looks. */
+/* dark = black, light = the original night-blue palette, day = white. */
 :root{
   --bg:#000000; --surface:#161215; --ink:#F7F3F4; --muted:#A79DA2; --line:#383035;
   /* the app's wine: two shades of one burgundy and no other (owner, 12.11.2026). The main one fills the buttons (white text on it) and
@@ -115,7 +112,7 @@ img{max-width:100%}
   --tabbar-room:calc(var(--tabbar-h) + var(--tabbar-gap) + 6px);
   color-scheme:dark;
 }
-/* the phone's light appearance: the first look, colour for colour as it was before the two looks (still dark: color-scheme stays dark) */
+/* Keep the original blue theme and its stored key. */
 :root[data-theme="light"]{
   --bg:#0D1320; --surface:#151E30; --ink:#E6ECF7; --muted:#8E9AB3; --line:#2A3550;
   --accent:#5B8CFF; --accent-soft:#1B2A4A;
@@ -2188,6 +2185,28 @@ html.veil:not(.locked,.asking) .lk-in{visibility:hidden}
 #pwForm .submit{width:100%;min-height:48px}
 #pwNote{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}
 #pwNote b{display:block;margin-top:6px;font-weight:500;color:var(--warn-ink)}
+
+:root[data-theme="day"]{
+  color-scheme:light;--bg:#F1F4F8;--surface:#fff;--ink:#17243C;--muted:#52647A;--line:#D9E1EB;--card-line:#E0E7EE;
+  --accent:#175AA7;--accent-btn:#175AA7;--accent-soft:#E0EDFF;--own:#175AA7;--good:#087352;--good-ink:#087352;
+  --bad:#B42D40;--spend:#A93245;--warn:#BA7616;--warn-ink:#845008;--in:#087352;--out:#A93245;
+  --burgundy:#96394B;--burgundy-light:#A93245;--inset:#EFF3F8;--field-line:#8A9BAD;--track:#DBE4ED;
+  --raised:#fff;--seg-ring:#738BA9;--seg-id-ring:inset 0 0 0 1px var(--seg-ring);--seg-ink:var(--ink);
+  --glass:rgb(255 255 255/.94);--glass-solid:#fff;--glass-rim:#D8E1EB;--cap-tint:#DFEBFC;--ico-on:#174D91;--tab-ico:#52647A;
+  --toast-bg:#17243C;--toast-ink:white;--toast-link:#C7E4FF;--toast-ring:none;--scrim:rgb(17 33 55/.46);--sbar:#17243C;
+  --shadow-modal:0 12px 40px rgb(22 43 70/.16);--pocket:#637892;--sber:#097644;--tbank:#876300;--vtb:#255CB6;--pillow:#6945A6;
+  --p1:#285EB9;--p2:#B64620;--p3:#077051;--p4:#6546B4;--p5:#A33077;--p6:#116684;--p7:#8B6100;--p8:#52647A;--p9:#546913
+}
+:root[data-theme="day"] .sumcard{--st-ink:var(--ink)}
+:root[data-theme="day"] .acct{color:var(--muted)!important}
+:root[data-theme="day"] .lk-pad{--key:#E1E9F1}
+:root[data-theme=day] :is(#addBox .seg,#statSeg,#scopeFilter){background:var(--inset);box-shadow:none;border:0}
+:root[data-theme=day] .tabs{box-shadow:0 4px 20px #17314c1a}
+:root[data-theme=day] #addBox .submit{background:var(--accent-btn)}
+:root[data-theme=day] #addBox .submit.in{background:var(--good)}
+:root[data-theme=day] .tabs .badge{color:white;background:#9C4B13}
+:root[data-theme=day] :is(#statSeg,#scopeFilter,#addBox .seg) .sv-cap{background:white;box-shadow:0 1px 5px #14233b1a,inset 0 0 0 1px #dce5ef}
+:root[data-theme=day] .tabs .tab-cap{--cap-tint:#bddaff}
 </style>
 </head>
 <body>
@@ -7745,15 +7764,26 @@ $('exportAll').onclick=()=>saveTable('','всё время','vse');
 (function(){
   const KEY='rashody-theme';
   const mq=matchMedia('(prefers-color-scheme: dark)');
-  /* the button's name says which view is on and which one it turns on: a screen reader heard «Переключить вид: тёмный или светлый»
-     in both — and both views are dark (the black one and the dark blue one) */
-  const applyTheme=t=>{document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t==='dark'?'#000000':'#0D1320');const b=$('themeToggle');if(b){b.textContent=t==='dark'?'☀️':'🌙';b.setAttribute('aria-label',t==='dark'?'Вид: чёрный. Включить тёмно-синий':'Вид: тёмно-синий. Включить чёрный')}};
-  applyTheme(document.documentElement.getAttribute('data-theme')||(mq.matches?'dark':'light'));
-  mq.addEventListener('change',e=>{try{if(!localStorage.getItem(KEY))applyTheme(e.matches?'dark':'light')}catch(x){}});
+  const themes={
+    dark:{label:'чёрный',next:'day',icon:'☀️',bar:'#000000'},
+    day:{label:'белый',next:'light',icon:'🌓',bar:'#17243C'},
+    light:{label:'тёмно-синий',next:'dark',icon:'🌙',bar:'#0D1320'}
+  };
+  const system=()=>mq.matches?'dark':'day';
+  const applyTheme=t=>{
+    const theme=themes[t];
+    document.documentElement.setAttribute('data-theme',t);
+    document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=theme.bar);
+    const b=$('themeToggle');
+    b.textContent=theme.icon;
+    b.setAttribute('aria-label','Вид: '+theme.label+'. Включить '+themes[theme.next].label);
+  };
+  applyTheme(document.documentElement.getAttribute('data-theme')||system());
+  mq.addEventListener('change',()=>{try{if(!localStorage.getItem(KEY))applyTheme(system())}catch(x){}});
   /* the view picked is the one the phone's look gives: the choice is not kept, the app follows the phone again (owner's choice, 11.11.2026) —
      any press used to fix the view for good, with no way back to «как на телефоне». A different view is kept till he switches back */
-  $('themeToggle').onclick=()=>{const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
-    try{if(next===(mq.matches?'dark':'light'))localStorage.removeItem(KEY);else localStorage.setItem(KEY,next)}catch(e){}applyTheme(next)};
+  $('themeToggle').onclick=()=>{const next=themes[document.documentElement.getAttribute('data-theme')].next;
+    try{if(next===system())localStorage.removeItem(KEY);else localStorage.setItem(KEY,next)}catch(e){}applyTheme(next)};
 })();
 renderChips();
 render();
