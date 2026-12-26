@@ -59,7 +59,12 @@ async function review(){
       for(const mode of ['day','week','year','month']){
         await click('[data-range="'+mode+'"]');assert.equal(await ev('rangeMode'),mode);
         await click('[data-point="0"]');assert.ok(await ev('!!document.querySelector(".readout").textContent'))}
+      await click('[data-range="week"]');await page.fill('#rangeEnd','2026-12-03');
+      assert.equal(await ev('spendingWindow("week").start'),'2026-11-27');
+      await click('[data-range="month"]');
       await click('#sPrev');
+      assert.deepEqual(await ev('capitalHistory(openAccounts()).at(-2)'),{end:'2026-11-30',net:76051.75,saved:13125.25});
+      assert.equal(await ev('outlook().cash'),116744.07);
       assert.deepEqual(await ev('[spendingWindow("month").total,spendingWindow("month").avg,monthStats("2026-11").inc,monthStats("2026-11").broker,walletValue("piggy"),walletValue("broker"),walletValue("pocket"),debtLeft(state.debts[0])]'),[5003.5,166.78,80125.25,8000,5000,8125.25,1500,1500]);
       await click('#tabLedger');await click('#themeToggle');await click('#themeToggle');await click('#themeToggle');
       const count=await ev('state.items.length');await click('#repeatBuy');assert.equal(await ev('state.items.length'),count);
@@ -67,6 +72,15 @@ async function review(){
       await click('#accGo');await page.waitForTimeout(350);
       assert.equal(await ev('state.items.length'),count+1,'confirm repeat '+width+': '+await ev('document.querySelector(".accwarn")?.textContent'));
       await page.reload();await page.waitForFunction(()=>state.ready);assert.equal(await ev('state.items.length'),count+1);
+      if(width===1440){
+        await page.locator('#recent [data-act]').first().click();
+        await page.waitForTimeout(450);await click('#recent [data-open]');
+        await page.fill('#itemEditHost [name=note]','Контрольная запись');
+        await page.waitForTimeout(450);await click('#itemEditHost button[type=submit]');
+        await click('#tabHistory');await click('#findOpen');await page.fill('#findQ','Контрольная');
+        await page.waitForFunction(()=>document.querySelector('#findList').textContent.includes('Контрольная'));
+        await click('#findClose');await click('#tabLedger');
+      }
       await click('#quickTransfer');await page.waitForTimeout(520);await click('#xSwap');await click('#xCancel');
       await page.waitForTimeout(450);await click('#financePlan summary');await click('#goalEdit');
       await page.fill('#goalName','Поездка');await page.fill('#goalAmount','20000');await page.fill('#goalDate','2027-03-31');
@@ -80,6 +94,9 @@ async function review(){
       assert.equal(await ev('overdraw({type:"out",amount:1500.01,acc:"pocket",date:iso(now),created:Date.now()}).after'),-.01);
       assert.equal(await page.evaluate(()=>[{from:'sber'},{from:'sber',to:'sber'},{type:'unknown'},{from:'sber',to:'pocket',amount:.001}].every(r=>{
         try{normBackup({app:'moi-rashody',version:1,items:[{date:'2026-01-01',type:'transfer',amount:5,...r}]});return false}catch{return true}})),true);
+      const before=await ev('localStorage.getItem("expenses-v1")');
+      assert.ok(await page.evaluate(()=>{const d=JSON.parse(localStorage.getItem('expenses-v1'));d.items.push(d.items[0]);try{normBackup(d);return false}catch{return true}}));
+      assert.equal(await ev('localStorage.getItem("expenses-v1")'),before);
       await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);await ctx.setOffline(true);
       await page.reload();await page.waitForFunction(()=>state.ready);
       assert.equal(await ev('state.items.length'),count+1);assert.equal(await ev('state.settings.savingsGoal.target'),20000);

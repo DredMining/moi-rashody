@@ -29,6 +29,10 @@ jobs:
           path: shots
           retention-days: 7
   chrome:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -42,5 +46,7 @@ jobs:
         with:
           node-version: 22
       - name: Original regression suite
-        if: always()
+        env:
+          TEST_PARTS: 5
+          TEST_PART: ${{ matrix.part }}
         run: node audit/tools/money-test.js
