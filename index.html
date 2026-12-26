@@ -2846,7 +2846,9 @@ const pad=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sum=a=>a.reduce((s,i)=>s+(+i.amount||0),0);
+// Rubles in saved files, integer kopecks in totals. Round each posting once.
+const cents=v=>Math.round(r2(+v||0)*100);
+const sum=a=>a.reduce((s,i)=>s+cents(i.amount),0)/100;
 const isoToDate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
 /* a day written as the app writes it (YYYY-MM-DD) that is a real calendar day */
 const isoOk=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(isoToDate(s))===s;
@@ -3352,7 +3354,7 @@ const futWatch=(f,d,er)=>['input','change'].forEach(t=>f.addEventListener(t,()=>
 const SAME_ERR='Выберите два разных счёта.';
 const sameWatch=(a,b,er)=>[a,b].forEach(x=>x.addEventListener('change',()=>{if(a.value===b.value)return;if(er.textContent===SAME_ERR)er.hidden=true;
   if(b.getAttribute('aria-describedby')===er.id){b.removeAttribute('aria-invalid');b.removeAttribute('aria-describedby')}}));
-function parseNum(s,dec=2){const t=String(s).replace(/₽/g,'').replace(/\s+/g,' ').trim(), m=t.match(/^(\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d*))?$/);
+function parseNum(s,dec=2){const t=String(s).trim().replace(/₽$/,'').replace(/\s+/g,' ').trim(), m=t.match(/^(\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d*))?$/);
   if(!m||(m[2]||'').length>dec) return NaN;
   const v=+(m[1].replace(/ /g,'')+'.'+(m[2]||0));return v<1e10?r2(v):NaN}
 /* a sum put into a field to edit: with a comma, as it is typed; kopecks both digits — «26500,50», not «26500,5» (check 10.12.2026) */
@@ -4329,13 +4331,13 @@ function walletValue(id,upTo,base){
   const w=base||(state.settings.wallets||{})[id];
   if(!w||typeof w.amount!=='number') return null;
   /* the balance's day once, not a new Date for every record (12 500 records: about 4 times faster, audit 27.11.2026) */
-  let v=w.amount;const dy=anchorDay(w);
+  let v=cents(w.amount);const dy=anchorDay(w);
   for(const i of state.items){
     if(inAnchor(i,w,dy)) continue;
     if(upTo&&!(typeof i.date==='string'&&i.date<=upTo)) continue;
-    v+=walletDelta(i,id);
+    v+=cents(walletDelta(i,id));
   }
-  return r2(v);
+  return v/100;
 }
 /* a record about to be saved (nw; old — what it was before a change): the first account it takes below zero, or null.
    What a typed balance already holds (dated before the day it was typed) takes nothing; the old version gives its money back */
@@ -4408,7 +4410,7 @@ function renderWallets(){
   const rc=state.recon;
   /* broker account and piggy bank: the difference is a change in value — only the new amount, no income or spending record */
   /* another open copy of the app may have changed this account since the question came up: the difference is from what it holds now */
-  if(rc){rc.from=walletValue(rc.id);const d=r2(rc.to-rc.from), sv=SAVE_ACCS.includes(rc.id), ok=Math.abs(d)<1;
+  if(rc){rc.from=walletValue(rc.id);const d=r2(rc.to-rc.from), sv=SAVE_ACCS.includes(rc.id), ok=d===0;
     html=`<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="rcT"><div class="sheet-bg" data-wclose></div><div class="recon"><div class="dp-head"><div class="dp-t"><b>Проверка остатка</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div><p id="rcT" tabindex="-1"><b>${esc(WNAME[rc.id])}</b>: в приложении ${money(rc.from)}, ${sv?'сейчас':'на самом деле'} ${money(rc.to)}.</p>
       <p>${ok?'Разницы больше нет: сумма уже сходится с записями.':`${sv?'Изменение':'Разница'} <b class="${d<0?'neg':'pos'}">${d>0?'+':''}${money(d)}</b> — ${sv?'изменилась стоимость. Это не доход и не трата: в лимит и в процент на брокер не попадёт':d<0?'похоже, какую-то трату не записали':'похоже, какой-то доход не записали'}.`}</p>
       <div class="row">${sv||ok?`<button class="primary" id="rcFix">${ok?'Сохранить сумму':'Обновить сумму (изменилась стоимость)'}</button>`:`<button class="primary" id="rcAdd">${d<0?'Записать как неучтённую трату':'Записать как неучтённый доход'}</button><button class="ghost" id="rcFix">Просто исправить сумму</button>`}<button class="linkbtn" id="rcCancel">Отмена</button></div></div></div>`+html}
@@ -4453,9 +4455,9 @@ function renderWallets(){
       /* zeros left by «Очистить всё» in older versions were never typed: the first real amount just becomes the balance */
       /* records saved after those zeros don't make them typed: what the tile shows was never checked — no «неучтённый доход» out of it */
       const first=cur===null||!!w0?.reset;
-      /* a whole ruble off or more, in kopecks: 1.15−0.15 is 0.9999999999999999 in float */
-      if(!first&&Math.abs(r2(v-cur))>=1){state.recon={id:ed.id,from:cur,to:v};render();return}
-      /* kopecks off: a new typed balance, it holds every record saved up to now; the same sum: only checked (reAnchor) */
+      /* Reconcile even one kopeck instead of silently resetting the baseline. */
+      if(!first&&cents(v)!==cents(cur)){state.recon={id:ed.id,from:cur,to:v};render();return}
+      /* First known balance or an unchanged amount. */
       const same=!first&&r2(v)===cur;
       if(await saveSettings({wallets:{...ws,[ed.id]:reAnchor(ws[ed.id],v,ed.id)}},true)) toast(`${ed.name}: ${money(v)}${same?' — сумма та же, сверено':''}`);
       else{reopen('w-'+ed.id,'#wInput',raw);const er=$('wErr');if(er){er.textContent=saveErr(saveSettings.err);er.hidden=false}else toast(saveErr(saveSettings.err))}};
@@ -5922,12 +5924,12 @@ function monthStats(k){
   /* a trip result of 0 ₽ (zeroEnd) is not shown anywhere: a month with only it is an empty one */
   const it=state.items.filter(i=>typeof i.date==='string'&&i.date.startsWith(k)&&!zeroEnd(i));
   const own=it.filter(i=>!isTrip(i)), out=own.filter(i=>typeOf(i)==='out'), inc=own.filter(i=>typeOf(i)==='in'), lim=out.filter(recInLim);
-  const by=list=>{const m={};list.forEach(i=>{const c=catOf(i.cat).id;m[c]=(m[c]||0)+(+i.amount||0)});return m};
+  const by=list=>{const m={};list.forEach(i=>{const c=catOf(i.cat).id;m[c]=(cents(m[c])+cents(i.amount))/100});return m};
   /* the overspend of a trip not yet ended counts in the limit of the month of its spending, as on Учёт (renderLedger) — under «Добавлено на командировку», the record it becomes when the trip ends */
-  const ov=tripOverRec(k)?.amount||0, limBy=by(lim), sepBy=by(out.filter(i=>!recInLim(i)));if(ov)limBy.trip_extra=(limBy.trip_extra||0)+ov
+  const ov=tripOverRec(k)?.amount||0, limBy=by(lim), sepBy=by(out.filter(i=>!recInLim(i)));if(ov)limBy.trip_extra=(cents(limBy.trip_extra)+cents(ov))/100;
   /* any: a month with only trip, zakat or broker records is not an empty one.
      broker: what went in minus what came out — in kopecks, so 0,1 + 0,2 − 0,3 is 0 */
-  return {any:it.length>0,inc:sum(inc),incBy:by(inc),lim:sum(lim)+ov,limBy,sepBy,
+  return {any:it.length>0,inc:sum(inc),incBy:by(inc),lim:r2(sum(lim)+ov),limBy,sepBy,
     broker:r2(toBroker(own)),
     trip:sum(it.filter(i=>isTrip(i)&&typeOf(i)==='out'&&!isBack(i)))};
 }
@@ -7212,7 +7214,7 @@ function tileSheet(t){
 }
 /* keepForm: paying from a reminder (zakat) leaves whatever is typed in the entry form alone */
 async function saveEntry(acc,opt={}){
-  const p=state.pend;if(!p)return;
+  const p=state.pend;if(!p||p.saving)return;
   /* confirmed past midnight, before the minute timer ran: today moves first. The record keeps the day it was started on, and the
      message says «· вчера» at once (it was silent for up to a minute); the next record starts on the new day */
   refreshToday();
@@ -7235,6 +7237,7 @@ async function saveEntry(acc,opt={}){
   const tc=px&&tripClosed(rec), tc0=tc&&{...tc}, ed=px?dayText(anchorDay({at:+state.settings.tripEnd})):'', pst=px?.tripPrev?.tripStart;
   $('sheetBody').querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
+    p.saving=true;
     const [id,tn,did,rid]=await store.batch(o=>{const r=[o.add(rec),tc?tripCloseFix(o,tc,tripVal(rec)):''];
       /* the partner's part: a debt in «Мне должны» (trip:1 — paid on a trip) and its «Дал в долг» from the same account; his name is remembered */
       const did=pt?o.addDebt({name:pt.name,amount:pt.part,returned:0,date:p.date,note:'командировка: '+(label||CAT[cat].name),trip:1,created:rec.created}):null;
@@ -7260,7 +7263,7 @@ async function saveEntry(acc,opt={}){
     toast(`${what}${asTr?'':' · '+(WNAME[acc]||'')}`+(pt?` · ${pt.name} — долг ${money(pt.part)}`:'')+dn+zn+tq+heldNote(rec),
       id?()=>store.batch(o=>{o.remove(id);if(did){o.removeDebt(did,[rid]);o.patchSettings({partnerName:pn0})}if(tc0){closeBack(o,tc0);o.patchSettings({tripReports:rp0})}}):null,0,away?['Показать',()=>showMonth(p.date)]:null);
   /* not saved: the sheet stays, and says why right above «Записать» */
-  }catch(x){$('sheetBody').querySelectorAll('button').forEach(b=>b.disabled=false);const w=$('sheetBody').querySelector('.accwarn');if(w&&!$('sheet').hidden){w.textContent=saveErr(x);w.hidden=false}else toast(saveErr(x))}
+  }catch(x){p.saving=false;$('sheetBody').querySelectorAll('button').forEach(b=>b.disabled=false);const w=$('sheetBody').querySelector('.accwarn');if(w&&!$('sheet').hidden){w.textContent=saveErr(x);w.hidden=false}else toast(saveErr(x))}
 }
 $('form').onsubmit=e=>{
   e.preventDefault();
@@ -7424,7 +7427,7 @@ function renderDataBox(){
   /* three lines: where the records are, what to do once a week, when the last copy was */
   $('bkLast').textContent=lb?dShort.format(new Date(lb)).replace('.',''):'копии нет';$('bkLast').className=!lb||Date.now()-lb>7*864e5?'old':'';
   const mp=memPct();
-  $('storeNote').innerHTML=`<span>Записи хранятся только на этом телефоне.</span><span>${lb?'Последняя копия: '+esc(dayText(iso(new Date(lb)))):'Копию вы ещё не скачивали'}</span><span>Память для записей занята ${mp<1?'меньше чем на 1':'на '+mp} %</span>`;
+  $('storeNote').innerHTML=`<span>Данные только в этом браузере. Автосинхронизации нет.</span><span>Загрузка копии заменяет записи. Сначала сохраните текущую версию в Файлы.</span><span>${lb?'Последняя копия: '+esc(dayText(iso(new Date(lb)))):'Копию вы ещё не скачивали'}</span><span>Память для записей занята ${mp<1?'меньше чем на 1':'на '+mp} %</span>`;
   /* the reminder is one short line on «Учёт»: the way to keep the copy is spelled out in «Данные и копия» */
   return (mp>=60?`<div class="alert"><span>Память для записей занята на ${mp} % — когда она кончится, новые записи не сохранятся</span><button class="primary" id="memGo">Скачать копию</button></div>`:'')
     +(state.items.length>=10&&!(Date.now()-lb<7*864e5)?`<div class="alert"><span>${lb?'Резервной копии не было больше недели':'Резервной копии ещё нет'} — сохраните её в iCloud Drive</span><button class="primary" id="bkGo">Скачать</button></div>`:'');
@@ -7558,8 +7561,19 @@ function normBackup(d){
   const tm=(o,ks,w)=>ks.forEach(k=>set(o,k,v=>fut(N(v,w,'неверное время'),w)));
   const day=(v,w)=>isoOk(v)?v:no(w,'неверная дата',v);
   const amt=(v,w)=>r2(big(N(v,w,'неверная сумма'),w,v));
+  const uniqueIds=(rows,what)=>{const seen=new Set();for(const row of rows){
+    if(row?.id==null||row.id==='')continue;
+    const k=String(row.id);if(seen.has(k))no(what,'повторяется идентификатор. Проверьте копию');seen.add(k)}};
+  uniqueIds(d.items,'записей');if(Array.isArray(d.debts))uniqueIds(d.debts,'долгов');
   const items=d.items.map((x,n)=>{const w=`записи № ${n+1}`, i={...obj(x,w)};
-    i.date=day(i.date,w);if(i.date>soon)no(w,'дата в будущем',i.date);i.amount=amt(i.amount,w);T(i,['type','cat','acc','from','to','label','note','dir','scope','debt'],w);tm(i,['created'],w);if(i.ev!=null&&!(typeof i.ev==='string'&&EV_ID.test(i.ev)))delete i.ev;delete i.id;return i});
+    i.date=day(i.date,w);if(i.date>soon)no(w,'дата в будущем',i.date);i.amount=amt(i.amount,w);T(i,['type','cat','acc','from','to','label','note','dir','scope','debt'],w);tm(i,['created'],w);
+    // Missing type is an expense in the original file format.
+    if(i.type&&!['in','out','transfer','tr','debt'].includes(i.type))no(w,'неизвестный тип',i.type);
+    if(i.type==='transfer'||i.type==='tr'){
+      if(!i.from?.trim()||!i.to?.trim()||i.from.trim()===i.to.trim())no(w,'для перевода нужны два разных счёта');
+      if(!i.amount)no(w,'сумма перевода меньше копейки')}
+    if(i.type==='debt'&&!['in','out','back','pay'].includes(i.dir))no(w,'неверное направление долга');
+    if(i.ev!=null&&!(typeof i.ev==='string'&&EV_ID.test(i.ev)))delete i.ev;delete i.id;return i});
   const debts=(d.debts==null?[]:list(d.debts,'списка долгов')).map((x,n)=>{const w=`долга № ${n+1}`, o={...obj(x,w)};
     if(typeof o.name!=='string'||!o.name.trim()) no(w,'нет имени');o.name=cut(o.name);
     o.amount=amt(o.amount,w);set(o,'returned',v=>amt(v,w));set(o,'forgiven',v=>amt(v,w));
@@ -7714,7 +7728,7 @@ $('restoreFile').onchange=async e=>{
     /* his accounts and categories are lost with them too — one with nothing set is none */
     filled=o=>o&&Object.values(o).some(v=>v&&(typeof v!=='object'||Object.keys(v).length))?o:null;
   /* nothing to lose (a fresh start, or saved data that didn't read): no question. «Командировка началась» is data — «Очистить всё» takes it away */
-  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>s.brokerSkip?.length?s.brokerSkip:null)||own(s=>limHist(s).length?limHist(s):null)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))
+  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>s.brokerSkip?.length?s.brokerSkip:null)||own(s=>limHist(s).length?limHist(s):null)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))||own(s=>s.every?.length?s.every:null)||own(s=>s.savingsGoal||null)
     ||(st.budget!==undefined&&!st.limitDefault&&lim(st)!==lim(d.settings)))){applyRestore(d);return}
   /* picked from the banner: the question is asked in the window on «Деньги» — on a closed one it is neither seen nor answered */
   if($('bkModal').hidden){if(state.tab!=='money')setTab('money');$('bkModal').hidden=false;dlgSync()}
