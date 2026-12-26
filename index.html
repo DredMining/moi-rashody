@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- nothing on this page may send data anywhere: only its own files, fonts included -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-<script>try{var t=localStorage.getItem('rashody-theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))}catch(e){}try{if(localStorage.getItem('expenses-v1-lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
+<script>try{var t=localStorage.getItem('rashody-theme');document.documentElement.setAttribute('data-theme',(t==='dark'||t==='light'||t==='day')?t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'day'))}catch(e){}try{if(localStorage.getItem('expenses-v1-lock'))document.documentElement.classList.add('locked')}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Мои расходы</title>
 <meta name="description" content="Ведите учёт доходов и расходов, счетов, долгов, командировочных и закята. Записи хранятся только на вашем устройстве.">
@@ -49,13 +49,97 @@ img{max-width:100%}
 @font-face{font-family:'Golos Text';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/GolosText-rub600-48126017.woff2) format('woff2');unicode-range:U+20BD}
 @font-face{font-family:'Unbounded';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/Unbounded-rub500-fd96e1a7.woff2) format('woff2');unicode-range:U+20BD}
 @font-face{font-family:'Unbounded';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/Unbounded-rub700-56dd8e8b.woff2) format('woff2');unicode-range:U+20BD}
+/* Daylight is distinct from the original midnight-blue theme ("light" in older installs). */
+:root[data-theme="day"]{
+  color-scheme:light;--bg:#F1F4F8;--surface:#fff;--ink:#17243C;--muted:#52647A;--line:#D9E1EB;--card-line:#E0E7EE;
+  --accent:#175AA7;--accent-btn:#175AA7;--accent-soft:#E0EDFF;--own:#175AA7;--good:#087352;--good-ink:#087352;
+  --bad:#B42D40;--spend:#A93245;--warn:#BA7616;--warn-ink:#845008;--in:#087352;--out:#A93245;
+  --burgundy:#96394B;--burgundy-light:#A93245;--inset:#EFF3F8;--field-line:#8A9BAD;--track:#DBE4ED;
+  --raised:#fff;--seg-ring:#738BA9;--seg-id-ring:inset 0 0 0 1px var(--seg-ring);--seg-ink:var(--ink);
+  --glass:rgb(255 255 255/.94);--glass-solid:#fff;--glass-rim:#D8E1EB;--cap-tint:#DFEBFC;--ico-on:#174D91;--tab-ico:#52647A;
+  --toast-bg:#17243C;--toast-ink:white;--toast-link:#C7E4FF;--toast-ring:none;--scrim:rgb(17 33 55/.46);--sbar:#17243C;
+  --shadow-modal:0 12px 40px rgb(22 43 70/.16);--pocket:#637892;--sber:#097644;--tbank:#876300;--vtb:#255CB6;--pillow:#6945A6;
+  --p1:#285EB9;--p2:#B64620;--p3:#077051;--p4:#6546B4;--p5:#A33077;--p6:#116684;--p7:#8B6100;--p8:#52647A;--p9:#546913
+}
+:root[data-theme="day"] .tabs{box-shadow:0 8px 26px #17314c24}
+:root[data-theme="day"] .sumcard{--st-ink:var(--ink)}
+:root[data-theme="day"] .acct{color:var(--muted)!important}
+:root[data-theme="day"] .lk-pad{--key:#E1E9F1}
+:root[data-theme="dark"]{--muted:#B5A9B0;--burgundy-light:#E57E97}
+:root[data-theme="light"]{--muted:#A8B5CB}
+:root{--gap-stack:14px;--pad-card:18px}
+:root #themeToggle{width:44px;height:44px;top:8px;right:9px;color:var(--ink);display:grid;place-items:center}
+#themeToggle svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round}
+:root #sumCard{padding:20px;gap:12px}
+:root #sumCard :is(.lfoot,#limitOf,#limitMsg,#limitLine){font-size:13px;text-transform:none;letter-spacing:0}
+:root #sumCard #total{letter-spacing:-.03em}
+:root #sumCard .meter.lim{height:6px;border-radius:8px}
+:root #sumCard #sumLabel{padding-right:44px}
+:root #addBox h2,:root #recentBox h2,.insight h2,.planbox h2{color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.015em;text-transform:none}
+.quickHead,.infoLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.quickHead .linkbtn{font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-block:-7px}
+.quickHead svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#repeatBuy{display:flex;align-items:center;gap:8px;text-align:left;background:var(--inset);padding:10px 12px;min-height:44px;width:100%;border-radius:13px;color:var(--ink);font-size:14px}
+#repeatBuy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#repeatBuy b{font-weight:500;overflow-wrap:anywhere}
+#repeatBuy svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.8}
+.insight,.planbox{min-width:0;background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:var(--pad-card);overflow-wrap:anywhere}
+.insight p,.planbox p,.mnote{margin:0;color:var(--muted);font-size:14px;line-height:1.46}
+.insight,.planbody{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
+.periods{display:grid;grid-template-columns:repeat(4,1fr);background:var(--inset);padding:3px;border-radius:14px}
+.periods button{font-size:14px;font-weight:500;min-width:0;min-height:44px;padding:0 2px;color:var(--muted);background:none;border-radius:11px}
+.periods button[aria-pressed=true]{color:var(--ink);background:var(--raised);box-shadow:var(--shadow-seg)}
+.insight .figure{font-size:26px;font-weight:600;letter-spacing:-.03em}
+.spark{display:flex;align-items:stretch;gap:3px;height:112px}
+.spark button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;flex:1;min-width:0;border-radius:7px;padding:3px 0;background:none;color:var(--muted);font-size:11px}
+.spark button:is(:hover,[aria-pressed=true]){background:var(--accent-soft);color:var(--ink)}
+.spark i{width:72%;max-width:38px;border-radius:5px 5px 3px 3px;background:var(--accent);opacity:.62}
+.spark button[aria-pressed=true] i{opacity:1}
+.insight .advice{background:var(--inset);color:var(--ink);border-radius:12px;padding:12px}
+.insight .readout{min-height:40px;font-size:14px;line-height:1.4}
+.planbox summary{cursor:pointer;min-height:44px;line-height:1.4;font-weight:600;padding:11px 0}
+.planbox{padding-block:6px}
+.planbody{padding:8px 0 14px}
+.planbody label{font-size:14px;color:var(--muted);display:grid;min-width:0;gap:6px}
+.planbody :is(select,input){width:100%;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:9px;color:var(--ink);background:var(--inset);border:1px solid var(--field-line);border-radius:12px;box-sizing:border-box}
+.planbody progress{width:100%;height:9px;accent-color:var(--accent)}
+.planbody .infoLine,.insight .infoLine{font-size:14px;line-height:1.4}
+.planbody .infoLine>*{min-width:0}
+.planbody h3{margin-top:5px}
+.planbody form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.planbody .primary,.planbody .ghost{min-height:44px}
+:root :is(.planbody,.insight,.quickHead,#recentBox) button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:365px){
+  :root{--pad-card:13px}
+  .periods button{font-size:12px}
+  .spark{gap:1px}
+  :root #sumCard{padding:15px}
+  :root #recentBox h2{font-size:15px}
+}
+@media(min-width:950px){
+  .scroller>.wrap:has(:is(#viewLedger,#viewStats):not([hidden])){max-width:1100px;padding:30px 26px}
+  #viewLedger:not([hidden]),#viewStats:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start;gap:18px}
+  #viewLedger{grid-template-rows:auto auto auto 1fr}
+  #viewLedger>:is(#sumCard,#alerts,#addBox){grid-column:1;min-width:0}
+  #viewLedger>#recentBox{grid-column:2;grid-row:1/5;min-width:0}
+  #viewStats{grid-template-rows:auto auto auto auto 1fr}
+  #viewStats>.monthbar{grid-area:1/1/2/3}
+  #viewStats>.mcard{grid-area:2/1/3/3}
+  #insights{grid-area:3/1/6/2}
+  #statSeg{grid-area:3/2/4/3}
+  #statsViewport{grid-area:4/2/5/3;min-width:0}
+  #svEmpty{grid-area:4/2/5/3}
+  #yearOpen{grid-area:5/2/6/3}
+  :root{--pad-card:22px;--gap-stack:16px}
+  .tabs{max-width:620px}
+}
 </style>
 <style>
 /* Layout: one narrow column, dark-first pocket ledger — night-blue ground, bright blue accent; tabs (Учёт / Долги), month summary, money on hand, entry form, breakdown, day-by-day list */
 /* Two looks, both dark, picked by the phone's appearance (owner's choice, 10.11.2026):
    dark appearance — «Чёрный и бордо»: true black ground, wine accent (the values right below);
    light appearance — the app's first look, as it was: night-blue ground, blue accent (the @media block after :root).
-   The white theme is gone. Category and account colours are the same in both looks. */
+   Daylight overrides follow the component styles. Category and account colours are the same in both looks. */
 :root{
   --bg:#000000; --surface:#161215; --ink:#F7F3F4; --muted:#A79DA2; --line:#383035;
   /* the app's wine: two shades of one burgundy and no other (owner, 12.11.2026). The main one fills the buttons (white text on it) and
@@ -2334,7 +2418,7 @@ const Guard=(()=>{
   <div class="alerts" id="alerts"></div>
 
   <section class="panel" id="addBox" aria-labelledby="addH">
-    <h2 id="addH">Новая запись</h2>
+    <div class="quickHead"><h2 id="addH">Новая запись</h2><button class="linkbtn" type="button" id="quickTransfer" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-4-4M20 17H4l4 4"/></svg>Перевод</button></div>
     <div class="segs">
       <div class="seg" role="group" aria-label="Тип записи"><span class="sv-cap" aria-hidden="true"></span>
         <button type="button" id="tOut" aria-pressed="true">Расход</button>
@@ -2352,6 +2436,7 @@ const Guard=(()=>{
       <p class="err" role="alert" id="formErr" hidden></p>
       <button class="submit" id="submitBtn" type="submit">Добавить расход</button>
     </form>
+    <button id="repeatBuy" type="button" aria-haspopup="dialog" hidden></button>
   </section>
 
   <section class="panel" aria-labelledby="recentH" id="recentBox">
@@ -3359,6 +3444,28 @@ function parseNum(s,dec=2){const t=String(s).trim().replace(/₽$/,'').replace(/
   const v=+(m[1].replace(/ /g,'')+'.'+(m[2]||0));return v<1e10?r2(v):NaN}
 /* a sum put into a field to edit: with a comma, as it is typed; kopecks both digits — «26500,50», not «26500,5» (check 10.12.2026) */
 const vIn=n=>{const v=r2(n);return Number.isInteger(v)?String(v):v.toFixed(2).replace('.',',')};
+
+// Shortcuts open the same review and overdraft checks as manual entry.
+$('quickTransfer').onclick=()=>{setTab('money');$('xOpen')?.click()};
+function quickBuy(){
+  const b=$('repeatBuy');
+  const i=state.items.reduce((last,x)=>typeOf(x)==='out'&&!isTrip(x)&&x.amount>0&&x.amount<=MAX_ENTRY&&!x.debt&&!x.ev
+    &&CAT[x.cat]?.g==='daily'&&!CAT[x.cat].custom&&!catHidden(x.cat)&&!secOff(x.cat)
+    &&ACCS.some(([id])=>id===x.acc)&&(!last||x.created>last.created)?x:last,null);
+  b.hidden=!i||state.type!=='out'||state.scope==='trip'||!!$('amount').value.trim();
+  if(b.hidden)return;
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg><span>Повторить · '+esc(CAT[i.cat].name)+'</span><b>'+esc(money(i.amount))+'</b>';
+  b.onclick=()=>{
+    if($('amount').value.trim())return;
+    refreshToday();toastOff();
+    state.pend={type:'out',scope:'own',cat:i.cat,word:'',note:i.note||'',amount:i.amount,date:iso(now)};
+    stepAcc();
+    const tile=[...$('sheetBody').querySelectorAll('[data-acc]')].find(t=>t.dataset.acc===i.acc);
+    tile?.onclick();
+    $('sheetSub').textContent+=' · сегодня';
+  };
+}
+$('amount').addEventListener('input',quickBuy);
 
 /* ---------- render ---------- */
 /* the iPhone may throw the content area back to the top while what is in it is drawn anew (a record's «Изменить / Удалить», its form):
@@ -5750,6 +5857,7 @@ function rgBind(root){root.querySelectorAll('[data-rg]').forEach(r=>r.onclick=()
   render();inView(onScreen(`[data-rg="${CSS.escape(k)}"]`))})}
 /* last seven records under the entry form, to check and undo right away */
 function renderRecent(){
+  quickBuy();
   /* a return of several debts in one go takes one of the seven places (rgRuns) */
   const box=$('recent'), last=rgRuns(state.items.filter(i=>!zeroEnd(i)).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,300)).slice(0,7);
   if(!state.ready){box.innerHTML='<div class="empty"><p>Загружаю записи…</p></div>';return}
@@ -6697,6 +6805,7 @@ function guessHit(word,type,scope){
 }
 /* the form's switches: Расход/Доход and Личное/Командировка pressed, the button, the sum's placeholder and the hint follow them */
 function renderChips(){
+  quickBuy();
   /* «Личное / Командировка» only while a trip is marked as begun (owner's choice, 24.10.2026): else every record is his own */
   const on=!!tripOn();if(!on)state.scope='own';
   const t=state.type,s=state.scope;
@@ -7759,15 +7868,20 @@ $('exportAll').onclick=()=>saveTable('','всё время','vse');
 (function(){
   const KEY='rashody-theme';
   const mq=matchMedia('(prefers-color-scheme: dark)');
-  /* the button's name says which view is on and which one it turns on: a screen reader heard «Переключить вид: тёмный или светлый»
-     in both — and both views are dark (the black one and the dark blue one) */
-  const applyTheme=t=>{document.documentElement.setAttribute('data-theme',t);document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t==='dark'?'#000000':'#0D1320');const b=$('themeToggle');if(b){b.textContent=t==='dark'?'☀️':'🌙';b.setAttribute('aria-label',t==='dark'?'Вид: чёрный. Включить тёмно-синий':'Вид: тёмно-синий. Включить чёрный')}};
-  applyTheme(document.documentElement.getAttribute('data-theme')||(mq.matches?'dark':'light'));
-  mq.addEventListener('change',e=>{try{if(!localStorage.getItem(KEY))applyTheme(e.matches?'dark':'light')}catch(x){}});
-  /* the view picked is the one the phone's look gives: the choice is not kept, the app follows the phone again (owner's choice, 11.11.2026) —
-     any press used to fix the view for good, with no way back to «как на телефоне». A different view is kept till he switches back */
-  $('themeToggle').onclick=()=>{const next=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';
-    try{if(next===(mq.matches?'dark':'light'))localStorage.removeItem(KEY);else localStorage.setItem(KEY,next)}catch(e){}applyTheme(next)};
+  const themes={dark:['Чёрная','day'],day:['Светлая','light'],light:['Тёмно-синяя','dark']};
+  const system=()=>mq.matches?'dark':'day';
+  const applyTheme=t=>{
+    document.documentElement.dataset.theme=t;
+    document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t==='dark'?'#000000':t==='day'?'#17243C':'#0D1320');
+    const b=$('themeToggle'),[label,next]=themes[t];
+    b.title=label+' тема. Следующая — '+themes[next][0].toLowerCase();
+    b.setAttribute('aria-label',b.title);
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(t==='day'?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>':t==='dark'?'<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/>':'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>')+'</svg>';
+  };
+  applyTheme(document.documentElement.dataset.theme||system());
+  mq.addEventListener('change',()=>{try{if(!localStorage.getItem(KEY))applyTheme(system())}catch(e){}});
+  $('themeToggle').onclick=()=>{const next=themes[document.documentElement.dataset.theme][1];
+    try{if(next===system())localStorage.removeItem(KEY);else localStorage.setItem(KEY,next)}catch(e){}applyTheme(next)};
 })();
 renderChips();
 render();
