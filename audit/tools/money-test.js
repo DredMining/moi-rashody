@@ -745,14 +745,8 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   const bad = Object.keys(EXPECT).filter(k => got[k] !== EXPECT[k]);
   for (const k of Object.keys(EXPECT)) console.log(`${bad.includes(k) ? 'НЕ ТАК' : 'верно '}  ${k}: ${got[k]}${bad.includes(k) ? `, ждали ${EXPECT[k]}` : ''}`);
   // each case: its own records, the page opened on them, an action through the real screen if it has one, then the figures
-  // Optional parallel runs in CI. Each case opens a fresh fixture. Standalone runs still cover all cases.
-  const parts=Number(process.env.TEST_PARTS||1),part=Number(process.env.TEST_PART||0);
-  if(!Number.isInteger(parts)||!Number.isInteger(part)||part<0||part>=parts)throw Error('Invalid test partition');
-  let atCase=0,ran=0;
   const block = async (title, cases, got, act) => { console.log(`\n${title}:`);
     for (const [what, seed, exp, a] of cases) {
-      if(atCase++%parts!==part)continue;
-      ran++;
       await ev(`localStorage.clear();localStorage.setItem('expenses-v1',${JSON.stringify(JSON.stringify(seed))});return 1`);
       await open();
       if (a) { await ev(act(a)); await sleep(800); }
@@ -822,13 +816,6 @@ const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--
   say(typed.value === 'Кот' && typed.open, 'название плитки набирается своей клавиатурой', typed, { value: 'Кот', open: true });
   await tap('«Добавить» дважды: плитка одна', '#tileForm .submit', ['', 3, 1]);
   const cases = ZAKAT.length + ACCOUNTS.length + TRIPS.length + ZPAY.length + GETS.length + LEFTS.length + SETS.length + SECTS.length + FIRST.length + LIMITS.length + UPDS.length + MOVES.length + DUES.length + EVERY.length + YEARS.length + ZSOONS.length + VEILS.length + CATMAX.length + FROMS.length + GUARD.length + QUICK.length, total = Object.keys(EXPECT).length + cases + KEYS.length + 2 + 6;
-  if(parts>1){
-    console.log("Partition",part+1,"/",parts,"cases",ran,"of",atCase,"plus base and touch checks");
-    if(!ran||atCase!==cases)throw Error('Case count mismatch');
-    if(errs.length)console.error(errs);
-    if(bad.length||errs.length)process.exitCode=1;
-    ws.close();return;
-  }
   if (errs.length) console.log('Ошибки на странице:\n' + errs.join('\n'));
   console.log(bad.length ? `\nНе сошлось: ${bad.length} из ${total}` : errs.length ? '\nСуммы сошлись, но на странице ошибки'
     : `\nВсё сошлось (сумм: ${Object.keys(EXPECT).length}, случаев закята и долгов: ${ZAKAT.length}, счетов и переводов: ${ACCOUNTS.length}, отчётов командировки: ${TRIPS.length}, оплаты и пересчёта закята: ${ZPAY.length}, «+ Получено»: ${GETS.length}, остатка командировки: ${LEFTS.length}, настроек счетов: ${SETS.length}, разделов: ${SECTS.length}, первого запуска: ${FIRST.length}, лимита по месяцам: ${LIMITS.length}, копии перед обновлением: ${UPDS.length}, файла со старого адреса: ${MOVES.length}, срока возврата долга: ${DUES.length}, повторяющихся платежей: ${EVERY.length}, года и таблиц: ${YEARS.length}, срока закята заранее и «Не знаю дату»: ${ZSOONS.length}, скрытых сумм и выбора лимита: ${VEILS.length}, кода и пароля: ${GUARD.length}, своего лимита у категории: ${CATMAX.length}, с каких доходов откладывать: ${FROMS.length}, проверок клавиатур: ${KEYS.length + 2}, одного счёта и своей плитки: ${QUICK.length}, двойных нажатий на новой записи: 6)`);

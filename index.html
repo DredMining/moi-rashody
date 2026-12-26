@@ -10,7 +10,7 @@
 <meta name="description" content="Ведите учёт доходов и расходов, счетов, долгов, командировочных и закята. Записи хранятся только на вашем устройстве.">
 <!-- the colour of the browser's own bars follows the look: black for the phone's dark appearance, night-blue for the light one -->
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#0D1320">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#17243C">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -52,10 +52,7 @@ img{max-width:100%}
 </style>
 <style>
 /* Layout: one narrow column, dark-first pocket ledger — night-blue ground, bright blue accent; tabs (Учёт / Долги), month summary, money on hand, entry form, breakdown, day-by-day list */
-/* Two looks, both dark, picked by the phone's appearance (owner's choice, 10.11.2026):
-   dark appearance — «Чёрный и бордо»: true black ground, wine accent (the values right below);
-   light appearance — the app's first look, as it was: night-blue ground, blue accent (the @media block after :root).
-   Daylight overrides follow the component styles. Category and account colours are the same in both looks. */
+/* dark = black, light = the original night-blue palette, day = white. */
 :root{
   --bg:#000000; --surface:#161215; --ink:#F7F3F4; --muted:#A79DA2; --line:#383035;
   /* the app's wine: two shades of one burgundy and no other (owner, 12.11.2026). The main one fills the buttons (white text on it) and
@@ -115,7 +112,7 @@ img{max-width:100%}
   --tabbar-room:calc(var(--tabbar-h) + var(--tabbar-gap) + 6px);
   color-scheme:dark;
 }
-/* the phone's light appearance: the first look, colour for colour as it was before the two looks (still dark: color-scheme stays dark) */
+/* Keep the original blue theme and its stored key. */
 :root[data-theme="light"]{
   --bg:#0D1320; --surface:#151E30; --ink:#E6ECF7; --muted:#8E9AB3; --line:#2A3550;
   --accent:#5B8CFF; --accent-soft:#1B2A4A;
@@ -2188,7 +2185,7 @@ html.veil:not(.locked,.asking) .lk-in{visibility:hidden}
 #pwForm .submit{width:100%;min-height:48px}
 #pwNote{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}
 #pwNote b{display:block;margin-top:6px;font-weight:500;color:var(--warn-ink)}
-/* Daylight is distinct from the original midnight-blue theme ("light" in older installs). */
+
 :root[data-theme="day"]{
   color-scheme:light;--bg:#F1F4F8;--surface:#fff;--ink:#17243C;--muted:#52647A;--line:#D9E1EB;--card-line:#E0E7EE;
   --accent:#175AA7;--accent-btn:#175AA7;--accent-soft:#E0EDFF;--own:#175AA7;--good:#087352;--good-ink:#087352;
@@ -2200,105 +2197,16 @@ html.veil:not(.locked,.asking) .lk-in{visibility:hidden}
   --shadow-modal:0 12px 40px rgb(22 43 70/.16);--pocket:#637892;--sber:#097644;--tbank:#876300;--vtb:#255CB6;--pillow:#6945A6;
   --p1:#285EB9;--p2:#B64620;--p3:#077051;--p4:#6546B4;--p5:#A33077;--p6:#116684;--p7:#8B6100;--p8:#52647A;--p9:#546913
 }
-:root[data-theme="day"] .tabs{box-shadow:0 8px 26px #17314c24}
 :root[data-theme="day"] .sumcard{--st-ink:var(--ink)}
 :root[data-theme="day"] .acct{color:var(--muted)!important}
 :root[data-theme="day"] .lk-pad{--key:#E1E9F1}
-:root[data-theme="dark"]{--muted:#B5A9B0;--burgundy-light:#E57E97}
-:root[data-theme="light"]{--muted:#A8B5CB}
-:root{--gap-stack:14px;--pad-card:18px}
-:root #themeToggle{width:44px;height:44px;top:8px;right:9px;color:var(--ink);display:grid;place-items:center}
-#themeToggle svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round}
-:root #sumCard{padding:20px;gap:12px}
-:root #sumCard :is(.lfoot,#limitOf,#limitMsg,#limitLine){font-size:13px;text-transform:none;letter-spacing:0}
-:root #sumCard #total{letter-spacing:-.03em}
-:root #sumCard .meter.lim{height:6px;border-radius:8px}
-:root #sumCard #sumLabel{padding-right:44px}
-:root #addBox h2,:root #recentBox h2,.insight h2,.planbox h2{color:var(--ink);font-size:17px;font-weight:600;letter-spacing:-.015em;text-transform:none}
-.quickHead,.infoLine{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.quickHead .linkbtn{font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-block:-7px}
-.quickHead svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
-#repeatBuy{display:flex;align-items:center;gap:8px;text-align:left;background:var(--inset);padding:10px 12px;min-height:44px;width:100%;border-radius:13px;color:var(--ink);font-size:14px}
-#repeatBuy span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
-#repeatBuy b{font-weight:500;overflow-wrap:anywhere}
-#repeatBuy svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.8}
-.insight,.planbox{min-width:0;background:var(--surface);border:1px solid var(--card-line);border-radius:var(--r);padding:var(--pad-card);overflow-wrap:anywhere}
-.insight p,.planbox p,.mnote{margin:0;color:var(--muted);font-size:14px;line-height:1.46}
-.insight,.planbody{display:grid;gap:13px;grid-template-columns:minmax(0,1fr)}
-.periods{display:grid;grid-template-columns:repeat(4,1fr);background:var(--inset);padding:3px;border-radius:14px}
-.periods button{font-size:14px;font-weight:500;min-width:0;min-height:44px;padding:0 2px;color:var(--muted);background:none;border-radius:11px}
-.periods button[aria-pressed=true]{color:var(--ink);background:var(--raised);box-shadow:var(--shadow-seg)}
-.insight .figure{font-size:26px;font-weight:600;letter-spacing:-.03em}
-.spark{display:flex;align-items:stretch;gap:3px;height:112px}
-.spark button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;flex:1;min-width:0;border-radius:7px;padding:3px 0;background:none;color:var(--muted);font-size:11px}
-.spark button:is(:hover,[aria-pressed=true]){background:var(--accent-soft);color:var(--ink)}
-.spark i{width:72%;max-width:38px;border-radius:5px 5px 3px 3px;background:var(--accent);opacity:.62}
-.spark button[aria-pressed=true] i{opacity:1}
-.insight .advice{background:var(--inset);color:var(--ink);border-radius:12px;padding:12px}
-.insight .readout{min-height:40px;font-size:14px;line-height:1.4}
-.planbox summary{cursor:pointer;min-height:44px;line-height:1.4;font-weight:600;padding:11px 0}
-.planbox{padding-block:6px}
-.planbody{padding:8px 0 14px}
-.planbody label{font-size:14px;color:var(--muted);display:grid;min-width:0;gap:6px}
-.planbody :is(select,input){width:100%;min-width:0;font:inherit;font-size:16px;min-height:44px;padding:9px;color:var(--ink);background:var(--inset);border:1px solid var(--field-line);border-radius:12px;box-sizing:border-box}
-.planbody progress{width:100%;height:9px;accent-color:var(--accent)}
-.planbody .infoLine,.insight .infoLine{font-size:14px;line-height:1.4}
-.planbody .infoLine>*{min-width:0}
-.planbody h3{margin-top:5px}
-.planbody form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
-.planbody .primary,.planbody .ghost{min-height:44px}
-:root :is(.planbody,.insight,.quickHead,#recentBox) button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media(max-width:365px){
-  :root{--pad-card:13px}
-  .periods button{font-size:12px}
-  .spark{gap:1px}
-  :root #sumCard{padding:15px}
-  :root #recentBox h2{font-size:15px}
-}
-@media(min-width:950px){
-  .scroller>.wrap:has(:is(#viewLedger,#viewStats):not([hidden])){max-width:1100px;padding:30px 26px}
-  #viewLedger:not([hidden]),#viewStats:not([hidden]){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);align-items:start;gap:18px}
-  #viewLedger{grid-template-rows:auto auto auto 1fr}
-  #viewLedger>:is(#sumCard,#alerts,#addBox){grid-column:1;min-width:0}
-  #viewLedger>#recentBox{grid-column:2;grid-row:1/5;min-width:0}
-  #viewStats{grid-template-rows:auto auto auto auto 1fr}
-  #viewStats>.monthbar{grid-area:1/1/2/3}
-  #viewStats>.mcard{grid-area:2/1/3/3}
-  #insights{grid-area:3/1/6/2}
-  #statSeg{grid-area:3/2/4/3}
-  #statsViewport{grid-area:4/2/5/3;min-width:0}
-  #svEmpty{grid-area:4/2/5/3}
-  #yearOpen{grid-area:5/2/6/3}
-  :root{--pad-card:22px;--gap-stack:16px}
-  .tabs{max-width:620px}
-}
-:root :is(.periods,.spark) button,#repeatBuy{border:0;box-shadow:none}
-:root .periods button[aria-pressed=true]{box-shadow:0 1px 5px #14233b1a}
-:root #addBox #addH,:root #recentBox #recentH,:root #insights h2{font-size:16px;line-height:1.35;color:var(--ink);letter-spacing:-.02em}
 :root[data-theme=day] :is(#addBox .seg,#statSeg,#scopeFilter){background:var(--inset);box-shadow:none;border:0}
 :root[data-theme=day] .tabs{box-shadow:0 4px 20px #17314c1a}
 :root[data-theme=day] #addBox .submit{background:var(--accent-btn)}
 :root[data-theme=day] #addBox .submit.in{background:var(--good)}
 :root[data-theme=day] .tabs .badge{color:white;background:#9C4B13}
-:root .insight .advice details{margin-top:7px;color:var(--muted);font-size:13px}
-.insight .advice summary{cursor:pointer;color:var(--accent);padding-block:5px}
-:root #viewLedger #repeatBuy{font-size:14px}
-@media(min-width:950px){
-  .scroller>.wrap{width:100%}
-  #viewLedger:not([hidden]){grid-template-rows:min-content min-content min-content 1fr}
-  :root #viewLedger #addBox .form{grid-template-columns:minmax(0,1fr)}
-}
 :root[data-theme=day] :is(#statSeg,#scopeFilter,#addBox .seg) .sv-cap{background:white;box-shadow:0 1px 5px #14233b1a,inset 0 0 0 1px #dce5ef}
 :root[data-theme=day] .tabs .tab-cap{--cap-tint:#bddaff}
-:root #sumCard .lsp-t{text-transform:none;letter-spacing:0}
-.rangeDate{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:6px;flex-wrap:wrap}
-.rangeDate input{min-height:44px;background:var(--inset);color:var(--ink);font:inherit;font-size:16px;border:0;border-radius:12px;padding:4px 10px}
-.capTable{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-.capTable td,.capTable th{text-align:right;font-weight:500;border-bottom:1px solid var(--line);padding-block:10px}
-.capTable th,.capTable td:first-child{text-align:left;color:var(--muted);font-size:13px;font-weight:400}
-.capTable th:not(:first-child){text-align:right}
-.capTable tr:last-child td{border-bottom:0}
-@media(min-width:950px){:root #viewLedger #recent .item{min-height:60px}}
 </style>
 </head>
 <body>
@@ -2445,7 +2353,7 @@ const Guard=(()=>{
   <div class="alerts" id="alerts"></div>
 
   <section class="panel" id="addBox" aria-labelledby="addH">
-    <div class="quickHead"><h2 id="addH">Новая запись</h2><button class="linkbtn" type="button" id="quickTransfer" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-4-4M20 17H4l4 4"/></svg>Перевод</button></div>
+    <h2 id="addH">Новая запись</h2>
     <div class="segs">
       <div class="seg" role="group" aria-label="Тип записи"><span class="sv-cap" aria-hidden="true"></span>
         <button type="button" id="tOut" aria-pressed="true">Расход</button>
@@ -2463,7 +2371,6 @@ const Guard=(()=>{
       <p class="err" role="alert" id="formErr" hidden></p>
       <button class="submit" id="submitBtn" type="submit">Добавить расход</button>
     </form>
-    <button id="repeatBuy" type="button" aria-haspopup="dialog" hidden></button>
   </section>
 
   <section class="panel" aria-labelledby="recentH" id="recentBox">
@@ -2481,9 +2388,6 @@ const Guard=(()=>{
       <span class="big" id="moneyTotal">—</span>
       <span class="msub" id="moneyAsOf"></span>
     </section>
-    <details class="planbox" id="financePlan"><summary>Цель и ближайшие платежи</summary>
-      <div class="planbody" id="planBody"></div>
-    </details>
     <div class="wallets" id="wallets"></div>
     <button type="button" class="zline" id="zakatLine" hidden></button>
     <div class="mfoot"><button type="button" class="mrow" id="bkOpen" aria-haspopup="dialog" title="Настройки и копия"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span class="ml">Настройки<span id="bkLast"></span></span></button><div class="moneyacts" id="moneyActs"></div><button type="button" class="mrow" id="catSetOpen" aria-haspopup="dialog" aria-label="Категории: названия и значки"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span class="ml">Категории</span></button><button type="button" class="mrow" id="accSetOpen" aria-haspopup="dialog" aria-label="Настройки счетов"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="ml">Счета</span></button></div>
@@ -2616,7 +2520,6 @@ const Guard=(()=>{
       <div class="mcol mdiff" data-tone="neutral"><span>Разница</span><b id="balance">0 ₽</b></div>
       <div class="mcol mout"><span>Расходы</span><b class="neg" id="allOut">0 ₽</b></div>
     </section>
-    <section class="insight" id="insights" aria-label="Динамика личных расходов"></section>
     <div class="seg seg3" id="statSeg" role="group" aria-label="Что показать"></div>
     <p class="sv-empty" id="svEmpty" hidden></p>
     <div id="statsViewport" class="stats-viewport">
@@ -2962,9 +2865,7 @@ const pad=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Rubles in saved files, integer kopecks in totals. Round each posting once.
-const cents=v=>Math.round(r2(+v||0)*100);
-const sum=a=>a.reduce((s,i)=>s+cents(i.amount),0)/100;
+const sum=a=>a.reduce((s,i)=>s+(+i.amount||0),0);
 const isoToDate=s=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,(m||1)-1,d||1)};
 /* a day written as the app writes it (YYYY-MM-DD) that is a real calendar day */
 const isoOk=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&iso(isoToDate(s))===s;
@@ -3218,7 +3119,6 @@ function initStore(){
     /* a whole new set of data («Загрузить копию», «Очистить всё» — here or in another open copy): the «Отменить» of a change made on
        the old ones goes with them (store.onGen refuses it too) */
     const g=d.gen||'', rg=state.ready&&g!==state.gen, ud=rg&&!!document.querySelector('#toast [data-u]');state.gen=g;
-    if(rg){$('planBody').replaceChildren();$('financePlan').open=false}
     state.items=d.items||[];state.debts=d.debts||[];state.settings=d.settings||{};state.ready=true;
     /* «Изменить запись» open here on a record another open copy deleted: the window closes (renderItemEditor) — and says why */
     const ed=outer&&state.editItem&&!state.items.some(x=>x.id===state.editItem);
@@ -3471,33 +3371,11 @@ const futWatch=(f,d,er)=>['input','change'].forEach(t=>f.addEventListener(t,()=>
 const SAME_ERR='Выберите два разных счёта.';
 const sameWatch=(a,b,er)=>[a,b].forEach(x=>x.addEventListener('change',()=>{if(a.value===b.value)return;if(er.textContent===SAME_ERR)er.hidden=true;
   if(b.getAttribute('aria-describedby')===er.id){b.removeAttribute('aria-invalid');b.removeAttribute('aria-describedby')}}));
-function parseNum(s,dec=2){const t=String(s).trim().replace(/₽$/,'').replace(/\s+/g,' ').trim(), m=t.match(/^(\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d*))?$/);
+function parseNum(s,dec=2){const t=String(s).replace(/₽/g,'').replace(/\s+/g,' ').trim(), m=t.match(/^(\d{1,3}(?: \d{3})+|\d+)(?:[.,](\d*))?$/);
   if(!m||(m[2]||'').length>dec) return NaN;
   const v=+(m[1].replace(/ /g,'')+'.'+(m[2]||0));return v<1e10?r2(v):NaN}
 /* a sum put into a field to edit: with a comma, as it is typed; kopecks both digits — «26500,50», not «26500,5» (check 10.12.2026) */
 const vIn=n=>{const v=r2(n);return Number.isInteger(v)?String(v):v.toFixed(2).replace('.',',')};
-
-// Shortcuts open the same review and overdraft checks as manual entry.
-$('quickTransfer').onclick=()=>{setTab('money');$('xOpen')?.click()};
-function quickBuy(){
-  const b=$('repeatBuy');
-  const i=state.items.reduce((last,x)=>typeOf(x)==='out'&&!isTrip(x)&&x.amount>0&&x.amount<=MAX_ENTRY&&!x.debt&&!x.ev
-    &&CAT[x.cat]?.g==='daily'&&!CAT[x.cat].custom&&!catHidden(x.cat)&&!secOff(x.cat)
-    &&ACCS.some(([id])=>id===x.acc)&&(!last||x.created>last.created)?x:last,null);
-  b.hidden=!i||state.type!=='out'||state.scope==='trip'||!!$('amount').value.trim();
-  if(b.hidden)return;
-  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg><span>Повторить · '+esc(CAT[i.cat].name)+'</span><b>'+esc(money(i.amount))+'</b>';
-  b.onclick=()=>{
-    if($('amount').value.trim())return;
-    refreshToday();toastOff();
-    state.pend={type:'out',scope:'own',cat:i.cat,word:'',note:i.note||'',amount:i.amount,date:iso(now)};
-    stepAcc();
-    const tile=[...$('sheetBody').querySelectorAll('[data-acc]')].find(t=>t.dataset.acc===i.acc);
-    tile?.onclick();
-    $('sheetSub').textContent+=' · сегодня';
-  };
-}
-$('amount').addEventListener('input',quickBuy);
 
 /* ---------- render ---------- */
 /* the iPhone may throw the content area back to the top while what is in it is drawn anew (a record's «Изменить / Удалить», its form):
@@ -3602,7 +3480,6 @@ function renderLedger(){
   renderWallets();
   renderBreakdown(out,inc,tripShown().outs);
   renderList(items);
-  if(state.tab==="stats")renderInsights();
 }
 
 /* the three month sums share one line: the same font for all three — 16px, a bit smaller only while the text of one doesn't fit its column.
@@ -4205,7 +4082,7 @@ function renderBroker(inc,out){
   const back=id=>$(id)?.focus({preventScroll:true});
   if(state.editing==='pct'){
     box.innerHTML=`<form class="inline-edit" id="pForm" novalidate><input id="pInput" class="num" inputmode="decimal" placeholder="Например, 10" value="${vIn(pct)}" aria-label="Процент с дохода на брокер"><span>%</span><button class="ghost" type="submit">Сохранить</button><button class="linkbtn" type="button" id="pCancel">Отмена</button><p class="err" role="alert" id="pErr" hidden></p></form>`;
-    $('pForm').onsubmit=async e=>{e.preventDefault();const raw=$('pInput').value, v=parseNum(raw.trim().replace(/%$/,'')), er=$('pErr');
+    $('pForm').onsubmit=async e=>{e.preventDefault();const raw=$('pInput').value, v=parseNum(raw.replace('%','')), er=$('pErr');
       if(!(v>=0&&v<=100)){er.textContent=v>100?'Процент — не больше 100.':'Введите процент числом, например 10 (0 — не откладывать).';er.hidden=false;fieldErr($('pInput'),er);$('pInput').focus({preventScroll:true});return}
       state.editing=null;
       if(v===pct){render();back('pSet');return}
@@ -4471,13 +4348,13 @@ function walletValue(id,upTo,base){
   const w=base||(state.settings.wallets||{})[id];
   if(!w||typeof w.amount!=='number') return null;
   /* the balance's day once, not a new Date for every record (12 500 records: about 4 times faster, audit 27.11.2026) */
-  let v=cents(w.amount);const dy=anchorDay(w);
+  let v=w.amount;const dy=anchorDay(w);
   for(const i of state.items){
     if(inAnchor(i,w,dy)) continue;
     if(upTo&&!(typeof i.date==='string'&&i.date<=upTo)) continue;
-    v+=cents(walletDelta(i,id));
+    v+=walletDelta(i,id);
   }
-  return v/100;
+  return r2(v);
 }
 /* a record about to be saved (nw; old — what it was before a change): the first account it takes below zero, or null.
    What a typed balance already holds (dated before the day it was typed) takes nothing; the old version gives its money back */
@@ -4515,101 +4392,7 @@ const brokerIn=list=>sum(list.filter(i=>typeOf(i)==='out'&&catOf(i.cat).id==='br
 /* money taken out of it: transfers to another account, spending paid from it — owed to the broker again */
 const brokerOutOf=list=>sum(list.filter(i=>(typeOf(i)==='tr'&&i.from==='broker')||(typeOf(i)==='out'&&i.acc==='broker'&&catOf(i.cat).id!=='broker')));
 const toBroker=list=>brokerIn(list)-brokerOutOf(list);
-// Reconstruct month-ends only when every included account has a known opening balance.
-// Never infer a historical debt from its current remaining amount alone.
-function capitalHistory(accounts){
-  const anchors=accounts.map(w=>{
-    const a=state.settings.wallets[w.id];
-    return [...(Array.isArray(a.hist)?a.hist:[]),a].filter(x=>x&&Number.isFinite(x.amount)&&!x.reset)
-      .sort((a,b)=>b.at-a.at)});
-  const loans=state.debts.map(d=>{
-    const paid=debtRecs(d).filter(i=>typeOf(i)==='debt'&&['back','pay'].includes(i.dir));
-    return {d,paid,known:isoOk(d.date)&&cents(sum(paid))===cents(d.returned)&&(!d.forgiven||!!d.closedAt)}});
-  const rows=[];
-  for(let n=5;n>=0;n--){
-    const end=n?iso(new Date(now.getFullYear(),now.getMonth()+1-n,0)):iso(now);
-    let net=0,saved=0,ok=true;
-    for(const [j,w] of accounts.entries()){
-      const a=anchors[j].find(x=>(x.since?iso(new Date(x.since)):anchorDay(x))<=end);
-      if(!a&&n){ok=false;break}
-      const v=cents(n?walletValue(w.id,end,a):walletValue(w.id));
-      net+=v;if(w.g==='save')saved+=v}
-    if(!ok)continue;
-    for(const {d,paid,known} of loans){
-      if(n&&!known){ok=false;break}
-      if(n&&d.date>end)continue;
-      const left=n?Math.max(0,cents(d.amount)-cents(sum(paid.filter(i=>i.date<=end)))-
-        (d.closedAt&&iso(new Date(d.closedAt))<=end?cents(d.forgiven):0)):cents(debtLeft(d));
-      net+=d.mine?-left:left}
-    if(ok)rows.push({end,net:net/100,saved:saved/100});
-  }
-  return rows;
-}
-function capitalView(accounts){
-  if(!accounts.length)return '';
-  const rows=capitalHistory(accounts),last=rows.at(-1),first=rows[0];
-  const quote=rows.length>1?'Изменение с '+dayText(first.end)+' · '+signed(r2(last.net-first.net)):'История появится после первого полного месяца с известными остатками.';
-  return '<h3>Динамика капитала</h3><table class="capTable"><thead><tr><th>Дата</th><th>Накопления</th><th>Капитал</th></tr></thead><tbody>'+
-    rows.map(r=>'<tr><td>'+dayText(r.end)+'</td><td>'+moneyW(r.saved)+'</td><td>'+moneyW(r.net)+'</td></tr>').join('')+
-    '</tbody></table><p>'+quote+'</p><p>Накопления — счета из группы «Накопления». Капитал — видимые остатки по известным счетам, включая командировочные, плюс долги к получению минус свои долги. Без рыночной переоценки. До шести месяцев по доступным данным.</p>';
-}
-
-// One goal mirrors one actual account. It never writes a transaction or reserves money twice.
-const validGoal=g=>!!g&&typeof g.name==='string'&&g.name.trim()&&g.name.length<=40&&
-  typeof g.acc==='string'&&/^[a-z0-9]{1,24}$/.test(g.acc)&&Number.isFinite(g.target)&&g.target>0&&g.target<1e10&&isoOk(g.due);
-function renderPlan(){
-  const p=$('planBody'),goal=state.settings.savingsGoal;
-  if($('goalForm')&&$('goalForm').dataset.accounts===JSON.stringify(state.settings.accounts||{}))return;
-  const accounts=openAccounts();
-  const line=(t,v)=>'<div class="infoLine"><span>'+esc(t)+'</span><strong>'+esc(v)+'</strong></div>';
-  const list=evList().slice().sort((a,b)=>a.next.localeCompare(b.next));
-  const options=accounts.filter(w=>!accHidden(w.id));
-  const active=validGoal(goal),goalAcc=active&&options.find(w=>w.id===goal.acc);
-  let card='';
-  if(goalAcc){
-    const value=walletValue(goal.acc),missing=Math.max(0,cents(goal.target)-cents(value));
-    const d=isoToDate(goal.due),months=12*(d.getFullYear()-now.getFullYear())+d.getMonth()-now.getMonth()+1;
-    card=line(goal.name,money(value)+' из '+money(goal.target))+
-      '<progress aria-label="Накоплено" max="'+goal.target+'" value="'+Math.max(0,Math.min(value,goal.target))+'"></progress>'+
-      '<p>'+esc(goalAcc.name)+' · '+dayText(goal.due)+'<br>'+(!missing?'Цель достигнута':goal.due<iso(now)?'Срок прошёл. Осталось '+money(missing/100):
-      'Нужно по '+money(Math.ceil(missing/months)/100)+' в месяц, включая текущий.')+'</p>';
-  }else if(active)card='<p>Счёт цели недоступен или его сумма скрыта.</p>';
-  p.innerHTML='<h3>Накопления</h3>'+card+
-    (options.length?'<button type="button" class="ghost" id="goalEdit">'+(active?'Изменить цель':'Поставить цель')+'</button>':'<p>Для цели укажите остаток на счёте.</p>')+
-    '<h3>Ближайшие повторы</h3>'+(list.length?list.map(r=>line(dayText(r.next)+' · '+evShort(r),(r.type==='in'?'+':'−')+money(r.amount))).join('')+
-    '<p>Эти операции попадут в учёт после подтверждения.</p>':'<p>В изменении записи включите ежемесячный повтор.</p>')+
-    capitalView(accounts);
-  if(!$('goalEdit'))return;
-  $('goalEdit').onclick=()=>{
-    p.innerHTML='<form id="goalForm" novalidate><label>На что копите<input id="goalName" maxlength="40" placeholder="Например, поездка"></label>'+
-      '<label>Счёт<select id="goalAcc">'+options.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join('')+'</select></label>'+
-      '<p>Вся сумма этого счёта идёт в зачёт цели. Пополняйте его переводами.</p>'+
-      '<label>Цель, ₽<input id="goalAmount" inputmode="decimal" autocomplete="off"></label>'+
-      '<label>К какой дате<input type="date" id="goalDate"></label><p class="err" role="alert" id="goalError" hidden></p>'+
-      '<button class="primary" type="submit">Сохранить цель</button><button type="button" class="ghost" id="goalCancel">Отмена</button>'+
-      (active?'<button type="button" class="ghost danger" id="goalOff">Снять цель без изменения счёта</button>':'')+'</form>';
-    $('goalForm').dataset.accounts=JSON.stringify(state.settings.accounts||{});
-    if(active){$('goalName').value=goal.name;$('goalAmount').value=vIn(goal.target);$('goalDate').value=goal.due}
-    $('goalAcc').value=active?goal.acc:(options.find(w=>w.id==='piggy')||options.find(w=>w.g==='save')||options[0]).id;
-    const close=()=>{p.innerHTML='';renderPlan();$('goalEdit')?.focus({preventScroll:true})};
-    $('goalCancel').onclick=close;
-    const warn=t=>{$('goalError').textContent=t;$('goalError').hidden=false};
-    const save=async g=>{
-      if(await saveSettings({savingsGoal:g},true)){close();toast(g?'Цель сохранена':'Цель снята',g?null:()=>saveSettings({savingsGoal:goal}))}
-      else warn(saveErr(saveSettings.err))};
-    if(active)$('goalOff').onclick=()=>save(null);
-    $('goalForm').onsubmit=e=>{
-      e.preventDefault();
-      const g={name:$('goalName').value.trim(),acc:$('goalAcc').value,target:parseNum($('goalAmount').value),due:$('goalDate').value};
-      if(!validGoal(g)||g.due<iso(now)||!openAccounts().some(w=>w.id===g.acc))return warn('Укажите название, доступный счёт, сумму больше нуля и дату не раньше сегодняшней.');
-      save(g)};
-    $('goalName').focus();
-  };
-}
-$('financePlan').addEventListener('toggle',()=>{if($('financePlan').open)renderPlan()});
-
 function renderWallets(){
-  if(state.tab==="money"&&$("financePlan").open)renderPlan();
   const box=$('wallets'), ws=state.settings.wallets||{};
   /* each balance once per drawing (the total, its group and its row read it — it was worked out three times) */
   /* a hidden account that has money again (a record of it deleted or changed — audit 03.12.2026) comes back with «скрыт»:
@@ -4644,7 +4427,7 @@ function renderWallets(){
   const rc=state.recon;
   /* broker account and piggy bank: the difference is a change in value — only the new amount, no income or spending record */
   /* another open copy of the app may have changed this account since the question came up: the difference is from what it holds now */
-  if(rc){rc.from=walletValue(rc.id);const d=r2(rc.to-rc.from), sv=SAVE_ACCS.includes(rc.id), ok=d===0;
+  if(rc){rc.from=walletValue(rc.id);const d=r2(rc.to-rc.from), sv=SAVE_ACCS.includes(rc.id), ok=Math.abs(d)<1;
     html=`<div class="wmodal" role="dialog" aria-modal="true" aria-labelledby="rcT"><div class="sheet-bg" data-wclose></div><div class="recon"><div class="dp-head"><div class="dp-t"><b>Проверка остатка</b></div><button type="button" class="dp-x" data-wclose aria-label="Закрыть">✕</button></div><p id="rcT" tabindex="-1"><b>${esc(WNAME[rc.id])}</b>: в приложении ${money(rc.from)}, ${sv?'сейчас':'на самом деле'} ${money(rc.to)}.</p>
       <p>${ok?'Разницы больше нет: сумма уже сходится с записями.':`${sv?'Изменение':'Разница'} <b class="${d<0?'neg':'pos'}">${d>0?'+':''}${money(d)}</b> — ${sv?'изменилась стоимость. Это не доход и не трата: в лимит и в процент на брокер не попадёт':d<0?'похоже, какую-то трату не записали':'похоже, какой-то доход не записали'}.`}</p>
       <div class="row">${sv||ok?`<button class="primary" id="rcFix">${ok?'Сохранить сумму':'Обновить сумму (изменилась стоимость)'}</button>`:`<button class="primary" id="rcAdd">${d<0?'Записать как неучтённую трату':'Записать как неучтённый доход'}</button><button class="ghost" id="rcFix">Просто исправить сумму</button>`}<button class="linkbtn" id="rcCancel">Отмена</button></div></div></div>`+html}
@@ -4689,9 +4472,9 @@ function renderWallets(){
       /* zeros left by «Очистить всё» in older versions were never typed: the first real amount just becomes the balance */
       /* records saved after those zeros don't make them typed: what the tile shows was never checked — no «неучтённый доход» out of it */
       const first=cur===null||!!w0?.reset;
-      /* Reconcile even one kopeck instead of silently resetting the baseline. */
-      if(!first&&cents(v)!==cents(cur)){state.recon={id:ed.id,from:cur,to:v};render();return}
-      /* First known balance or an unchanged amount. */
+      /* a whole ruble off or more, in kopecks: 1.15−0.15 is 0.9999999999999999 in float */
+      if(!first&&Math.abs(r2(v-cur))>=1){state.recon={id:ed.id,from:cur,to:v};render();return}
+      /* kopecks off: a new typed balance, it holds every record saved up to now; the same sum: only checked (reAnchor) */
       const same=!first&&r2(v)===cur;
       if(await saveSettings({wallets:{...ws,[ed.id]:reAnchor(ws[ed.id],v,ed.id)}},true)) toast(`${ed.name}: ${money(v)}${same?' — сумма та же, сверено':''}`);
       else{reopen('w-'+ed.id,'#wInput',raw);const er=$('wErr');if(er){er.textContent=saveErr(saveSettings.err);er.hidden=false}else toast(saveErr(saveSettings.err))}};
@@ -5984,7 +5767,6 @@ function rgBind(root){root.querySelectorAll('[data-rg]').forEach(r=>r.onclick=()
   render();inView(onScreen(`[data-rg="${CSS.escape(k)}"]`))})}
 /* last seven records under the entry form, to check and undo right away */
 function renderRecent(){
-  quickBuy();
   /* a return of several debts in one go takes one of the seven places (rgRuns) */
   const box=$('recent'), last=rgRuns(state.items.filter(i=>!zeroEnd(i)).sort((a,b)=>(b.created||0)-(a.created||0)).slice(0,300)).slice(0,7);
   if(!state.ready){box.innerHTML='<div class="empty"><p>Загружаю записи…</p></div>';return}
@@ -6155,100 +5937,16 @@ const mLabel=DF({month:'long',year:'numeric'});
 const mShort=DF({month:'short'});
 const keyDate=k=>{const [y,m]=String(k).split('-').map(Number);return new Date(y,m-1,1)};
 const prevKey=k=>{const d=keyDate(k);d.setMonth(d.getMonth()-1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
-// The selected month stays the anchor. Seven-day intervals can span two years.
-let rangeMode='month',rangeDay='';
-function spendingWindow(mode){
-  const k=monthKey(),last=k===nowKey()?iso(now):iso(new Date(state.y,state.m+1,0));
-  const end=['day','week'].includes(mode)&&rangeDay.slice(0,7)===k&&rangeDay<=last?rangeDay:last;
-  const start=mode==='day'?end:mode==='week'?addDays(end,-6):mode==='year'?end.slice(0,4)+'-01-01':k+'-01';
-  const days=1+Math.round((Date.parse(end)-Date.parse(start))/864e5),previous=addDays(start,-days);
-  const all=state.items.filter(i=>typeOf(i)==='out'&&!isTrip(i)&&!zeroEnd(i));
-  for(const [month,[amount,date]] of Object.entries(tripOverBy()))all.push({cat:'trip_extra',amount,date,type:'out',tripOver:1});
-  const rows=all.filter(i=>i.date>=start&&i.date<=end),prior=all.filter(i=>i.date>=previous&&i.date<start);
-  const total=sum(rows),avg=r2(total/days),delta=r2(total-sum(prior));
-  const groups=new Map(),cats=new Map();
-  const add=(id,label,caption)=>groups.set(id,{label,caption,value:0,per:new Map()});
-  const update=(map,id,i)=>map.set(id,(map.get(id)||0)+cents(i.amount));
-  for(const i of rows)update(cats,catOf(i.cat).id,i);
-  const best=m=>[...m].sort((a,b)=>b[1]-a[1])[0];
-  const bucket=date=>mode==='year'?+date.slice(5,7):mode==='month'?Math.floor((+date.slice(-2)-1)/7):date;
-  if(mode==='day'){
-    for(const [id,n] of [...cats].sort((a,b)=>b[1]-a[1]).slice(0,6)){
-      add(id,String(groups.size+1),catOf(id).name);groups.get(id).value=n}
-    if(cats.size>6){add('rest','…','Остальные');groups.get('rest').value=cents(total)-[...groups.values()].reduce((a,b)=>a+b.value,0)}
-  }else{
-    for(let d=start;d<=end;d=addDays(d,1)){
-      const id=bucket(d);if(groups.has(id))continue;
-      const label=mode==='year'?String(id):mode==='week'?String(+d.slice(-2)):String(+d.slice(-2))+'–'+Math.min(+end.slice(-2),+d.slice(-2)+6);
-      add(id,label,mode==='year'?monthLbl(state.y,id-1):mode==='week'?dayText(d):label+' '+shortDate.format(isoToDate(d)).split(' ').slice(1).join(' '))}
-    for(const i of rows){const g=groups.get(bucket(i.date));g.value+=cents(i.amount);update(g.per,catOf(i.cat).id,i)}
-  }
-  const top=best(cats);
-  return {start,end,last,days,previous,total,avg,delta,comparable:all.some(i=>i.date<=previous),top,
-    groups:[...groups.values()].map(g=>({...g,top:best(g.per)}))};
-}
-function openAccounts(){
-  return ALL_ACCS.filter(w=>!veiled(w.id)&&walletValue(w.id)!==null&&(!accHidden(w.id)||walletValue(w.id)!==0));
-}
-function outlook(){
-  const k=nowKey(),day=now.getDate(),left=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-day;
-  const rows=state.items.filter(i=>i.date?.startsWith(k)&&i.date<=iso(now)&&typeOf(i)==='out'&&!isTrip(i));
-  const ov=tripOverRec(k);if(ov&&ov.date<=iso(now))rows.push(ov);
-  const planned=evList().filter(r=>r.type==='out'&&r.next.startsWith(k)&&!isTrip(r));
-  const regular=rows.filter(i=>!i.ev);
-  const project=a=>r2(sum(regular.filter(a))*left/day+sum(planned.filter(a)));
-  const overshoot=limitAt(k)?r2(sum(rows.filter(recInLim))+project(i=>inLim(catOf(i.cat).id,k))-limitAt(k)):null;
-  const cash=openAccounts().filter(w=>w.g!=='save');
-  return {cash:cash.length?r2(cash.reduce((n,w)=>n+cents(walletValue(w.id)),0)/100-project(()=>true)):null,overshoot,left,
-    sparse:day<3||!rows.length||!rows.some(i=>+i.date.slice(-2)<=3)};
-}
-function renderInsights(){
-  const root=$('insights'),s=spendingWindow(rangeMode), peak=Math.max(1,...s.groups.map(g=>g.value));
-  const dates=s.start===s.end?dayText(s.end):dayText(s.start)+' – '+dayText(s.end);
-  let advice='';
-  if(s.top)advice='Больше всего ушло на «'+esc(catOf(s.top[0]).name)+'» — '+money(s.top[1]/100)+'.';
-  if(rangeMode==='month'&&monthKey()===nowKey()){
-    const f=outlook();
-    if(f.left&&!f.sparse){
-      if(f.overshoot>0)advice+=' При таком темпе лимит будет превышен на '+money(f.overshoot)+'.';
-      if(f.cash!==null)advice+='<br>К концу месяца на картах и наличными ≈ <strong>'+money(f.cash)+'</strong>.'+
-        '<details><summary>Как рассчитан прогноз</summary>Из видимых остатков на картах и наличными вычтены средние траты без повторов за оставшиеся дни и ещё не записанные платежи месяца. Без будущих поступлений.</details>';
-    }else if(f.left)advice+=' Для прогноза нужны записи с первых дней месяца.';
-  }
-  const cmp=!s.comparable?'Нет полной истории для сравнения':!s.delta?'Столько же, сколько за предыдущий период':
-    'На '+money(Math.abs(s.delta))+(s.delta>0?' больше':' меньше')+' за такой же срок';
-  const legend=g=>g.caption+' · '+money(g.value/100)+(g.top?' · '+catOf(g.top[0]).name+' '+money(g.top[1]/100):'');
-  root.innerHTML='<div class="infoLine"><h2>Личные расходы</h2><p>'+esc(dates)+'</p></div>'+
-    '<div class="periods" role="group" aria-label="Интервал графика">'+['day','week','month','year'].map((m,i)=>
-    '<button type="button" data-range="'+m+'" aria-pressed="'+(rangeMode===m)+'">'+['День','7 дней','Месяц','Год'][i]+'</button>').join('')+'</div>'+
-    (['day','week'].includes(rangeMode)?'<label class="rangeDate">'+(rangeMode==='week'?'По дату':'Дата')+'<input type="date" id="rangeEnd" value="'+s.end+'" min="'+monthKey()+'-01" max="'+s.last+'"></label>':'')+
-    '<div><div class="figure">'+money(s.total)+'</div><p>'+esc(cmp)+(s.comparable?' ('+dayText(s.previous)+' – '+dayText(addDays(s.start,-1))+')':'')+'</p></div>'+
-    (s.total?'<div class="spark" role="group" aria-label="Расходы по '+(rangeMode==='day'?'категориям':'периодам')+'">'+s.groups.map((g,i)=>
-      '<button type="button" data-point="'+i+'" aria-pressed="false" aria-label="'+esc(legend(g))+'"><i style="height:'+(g.value?Math.max(3,78*g.value/peak):1)+'px"></i>'+g.label+'</button>').join('')+
-      '</div><div class="readout" aria-live="polite"></div>':'<p>За эти даты личных трат нет.</p>')+
-    (s.days>1?'<div class="infoLine"><span>В среднем за день</span><strong>'+money(s.avg)+'</strong></div>':'')+
-    (advice?'<div class="advice">'+advice+'</div>':'');
-  root.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{rangeMode=b.dataset.range;renderInsights();root.querySelector('[aria-pressed=true]').focus({preventScroll:true})});
-  if($('rangeEnd'))$('rangeEnd').onchange=e=>{
-    const x=e.target;
-    if(!isoOk(x.value)||x.value<x.min||x.value>x.max){x.value=s.end;return}
-    rangeDay=x.value;renderInsights();$('rangeEnd').focus({preventScroll:true})};
-  const points=[...root.querySelectorAll('[data-point]')];
-  const pick=b=>{points.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));root.querySelector('.readout').textContent=legend(s.groups[+b.dataset.point])};
-  points.forEach(b=>b.onclick=()=>pick(b));
-  if(points.length)pick(points[rangeMode==='day'?0:points.length-1]);
-}
-
 function monthStats(k){
   /* a trip result of 0 ₽ (zeroEnd) is not shown anywhere: a month with only it is an empty one */
   const it=state.items.filter(i=>typeof i.date==='string'&&i.date.startsWith(k)&&!zeroEnd(i));
   const own=it.filter(i=>!isTrip(i)), out=own.filter(i=>typeOf(i)==='out'), inc=own.filter(i=>typeOf(i)==='in'), lim=out.filter(recInLim);
-  const by=list=>{const m={};list.forEach(i=>{const c=catOf(i.cat).id;m[c]=(cents(m[c])+cents(i.amount))/100});return m};
+  const by=list=>{const m={};list.forEach(i=>{const c=catOf(i.cat).id;m[c]=(m[c]||0)+(+i.amount||0)});return m};
   /* the overspend of a trip not yet ended counts in the limit of the month of its spending, as on Учёт (renderLedger) — under «Добавлено на командировку», the record it becomes when the trip ends */
-  const ov=tripOverRec(k)?.amount||0, limBy=by(lim), sepBy=by(out.filter(i=>!recInLim(i)));if(ov)limBy.trip_extra=(cents(limBy.trip_extra)+cents(ov))/100;
+  const ov=tripOverRec(k)?.amount||0, limBy=by(lim), sepBy=by(out.filter(i=>!recInLim(i)));if(ov)limBy.trip_extra=(limBy.trip_extra||0)+ov
   /* any: a month with only trip, zakat or broker records is not an empty one.
      broker: what went in minus what came out — in kopecks, so 0,1 + 0,2 − 0,3 is 0 */
-  return {any:it.length>0,inc:sum(inc),incBy:by(inc),lim:r2(sum(lim)+ov),limBy,sepBy,
+  return {any:it.length>0,inc:sum(inc),incBy:by(inc),lim:sum(lim)+ov,limBy,sepBy,
     broker:r2(toBroker(own)),
     trip:sum(it.filter(i=>isTrip(i)&&typeOf(i)==='out'&&!isBack(i)))};
 }
@@ -7016,7 +6714,6 @@ function guessHit(word,type,scope){
 }
 /* the form's switches: Расход/Доход and Личное/Командировка pressed, the button, the sum's placeholder and the hint follow them */
 function renderChips(){
-  quickBuy();
   /* «Личное / Командировка» only while a trip is marked as begun (owner's choice, 24.10.2026): else every record is his own */
   const on=!!tripOn();if(!on)state.scope='own';
   const t=state.type,s=state.scope;
@@ -7534,7 +7231,7 @@ function tileSheet(t){
 }
 /* keepForm: paying from a reminder (zakat) leaves whatever is typed in the entry form alone */
 async function saveEntry(acc,opt={}){
-  const p=state.pend;if(!p||p.saving)return;
+  const p=state.pend;if(!p)return;
   /* confirmed past midnight, before the minute timer ran: today moves first. The record keeps the day it was started on, and the
      message says «· вчера» at once (it was silent for up to a minute); the next record starts on the new day */
   refreshToday();
@@ -7557,7 +7254,6 @@ async function saveEntry(acc,opt={}){
   const tc=px&&tripClosed(rec), tc0=tc&&{...tc}, ed=px?dayText(anchorDay({at:+state.settings.tripEnd})):'', pst=px?.tripPrev?.tripStart;
   $('sheetBody').querySelectorAll('button').forEach(b=>b.disabled=true);
   try{
-    p.saving=true;
     const [id,tn,did,rid]=await store.batch(o=>{const r=[o.add(rec),tc?tripCloseFix(o,tc,tripVal(rec)):''];
       /* the partner's part: a debt in «Мне должны» (trip:1 — paid on a trip) and its «Дал в долг» from the same account; his name is remembered */
       const did=pt?o.addDebt({name:pt.name,amount:pt.part,returned:0,date:p.date,note:'командировка: '+(label||CAT[cat].name),trip:1,created:rec.created}):null;
@@ -7583,7 +7279,7 @@ async function saveEntry(acc,opt={}){
     toast(`${what}${asTr?'':' · '+(WNAME[acc]||'')}`+(pt?` · ${pt.name} — долг ${money(pt.part)}`:'')+dn+zn+tq+heldNote(rec),
       id?()=>store.batch(o=>{o.remove(id);if(did){o.removeDebt(did,[rid]);o.patchSettings({partnerName:pn0})}if(tc0){closeBack(o,tc0);o.patchSettings({tripReports:rp0})}}):null,0,away?['Показать',()=>showMonth(p.date)]:null);
   /* not saved: the sheet stays, and says why right above «Записать» */
-  }catch(x){p.saving=false;$('sheetBody').querySelectorAll('button').forEach(b=>b.disabled=false);const w=$('sheetBody').querySelector('.accwarn');if(w&&!$('sheet').hidden){w.textContent=saveErr(x);w.hidden=false}else toast(saveErr(x))}
+  }catch(x){$('sheetBody').querySelectorAll('button').forEach(b=>b.disabled=false);const w=$('sheetBody').querySelector('.accwarn');if(w&&!$('sheet').hidden){w.textContent=saveErr(x);w.hidden=false}else toast(saveErr(x))}
 }
 $('form').onsubmit=e=>{
   e.preventDefault();
@@ -7747,7 +7443,7 @@ function renderDataBox(){
   /* three lines: where the records are, what to do once a week, when the last copy was */
   $('bkLast').textContent=lb?dShort.format(new Date(lb)).replace('.',''):'копии нет';$('bkLast').className=!lb||Date.now()-lb>7*864e5?'old':'';
   const mp=memPct();
-  $('storeNote').innerHTML=`<span>Данные только в этом браузере. Автосинхронизации нет.</span><span>Загрузка копии заменяет записи. Сначала сохраните текущую версию в Файлы.</span><span>${lb?'Последняя копия: '+esc(dayText(iso(new Date(lb)))):'Копию вы ещё не скачивали'}</span><span>Память для записей занята ${mp<1?'меньше чем на 1':'на '+mp} %</span>`;
+  $('storeNote').innerHTML=`<span>Записи хранятся только на этом телефоне.</span><span>${lb?'Последняя копия: '+esc(dayText(iso(new Date(lb)))):'Копию вы ещё не скачивали'}</span><span>Память для записей занята ${mp<1?'меньше чем на 1':'на '+mp} %</span>`;
   /* the reminder is one short line on «Учёт»: the way to keep the copy is spelled out in «Данные и копия» */
   return (mp>=60?`<div class="alert"><span>Память для записей занята на ${mp} % — когда она кончится, новые записи не сохранятся</span><button class="primary" id="memGo">Скачать копию</button></div>`:'')
     +(state.items.length>=10&&!(Date.now()-lb<7*864e5)?`<div class="alert"><span>${lb?'Резервной копии не было больше недели':'Резервной копии ещё нет'} — сохраните её в iCloud Drive</span><button class="primary" id="bkGo">Скачать</button></div>`:'');
@@ -7881,25 +7577,14 @@ function normBackup(d){
   const tm=(o,ks,w)=>ks.forEach(k=>set(o,k,v=>fut(N(v,w,'неверное время'),w)));
   const day=(v,w)=>isoOk(v)?v:no(w,'неверная дата',v);
   const amt=(v,w)=>r2(big(N(v,w,'неверная сумма'),w,v));
-  const uniqueIds=(rows,what)=>{const seen=new Set();for(const row of rows){
-    if(row?.id==null||row.id==='')continue;
-    const k=String(row.id);if(seen.has(k))no(what,'повторяется идентификатор. Проверьте копию');seen.add(k)}};
-  uniqueIds(d.items,'записей');if(Array.isArray(d.debts))uniqueIds(d.debts,'долгов');
   const items=d.items.map((x,n)=>{const w=`записи № ${n+1}`, i={...obj(x,w)};
-    i.date=day(i.date,w);if(i.date>soon)no(w,'дата в будущем',i.date);i.amount=amt(i.amount,w);T(i,['type','cat','acc','from','to','label','note','dir','scope','debt'],w);tm(i,['created'],w);
-    // Missing type is an expense in the original file format.
-    if(i.type&&!['in','out','transfer','tr','debt'].includes(i.type))no(w,'неизвестный тип',i.type);
-    if(i.type==='transfer'||i.type==='tr'){
-      if(!i.from?.trim()||!i.to?.trim()||i.from.trim()===i.to.trim())no(w,'для перевода нужны два разных счёта');
-      if(!i.amount)no(w,'сумма перевода меньше копейки');i.from=i.from.trim();i.to=i.to.trim()}
-    if(i.type==='debt'&&i.dir&&!['in','out','back','pay'].includes(i.dir))no(w,'неверное направление долга');
-    if(i.ev!=null&&!(typeof i.ev==='string'&&EV_ID.test(i.ev)))delete i.ev;delete i.id;return i});
+    i.date=day(i.date,w);if(i.date>soon)no(w,'дата в будущем',i.date);i.amount=amt(i.amount,w);T(i,['type','cat','acc','from','to','label','note','dir','scope','debt'],w);tm(i,['created'],w);if(i.ev!=null&&!(typeof i.ev==='string'&&EV_ID.test(i.ev)))delete i.ev;delete i.id;return i});
   const debts=(d.debts==null?[]:list(d.debts,'списка долгов')).map((x,n)=>{const w=`долга № ${n+1}`, o={...obj(x,w)};
     if(typeof o.name!=='string'||!o.name.trim()) no(w,'нет имени');o.name=cut(o.name);
     o.amount=amt(o.amount,w);set(o,'returned',v=>amt(v,w));set(o,'forgiven',v=>amt(v,w));
     if(o.date==='') delete o.date;set(o,'date',v=>day(v,w));if(o.date>soon)no(w,'дата в будущем',o.date);if(o.due==='')delete o.due;set(o,'due',v=>day(v,w));T(o,['note','id'],w);tm(o,['created','closedAt'],w);return o});
   const sw='настроек', st={...(d.settings==null?{}:obj(d.settings,sw))};
-  set(st,'budget',v=>big(N(v,sw,'неверный лимит'),sw,v));set(st,'brokerPct',v=>{const n=N(v,sw,'неверный процент на брокер');return n<=100?n:no(sw,'процент больше 100')});tm(st,['tripEnd'],sw);
+  set(st,'budget',v=>big(N(v,sw,'неверный лимит'),sw,v));set(st,'brokerPct',v=>N(v,sw,'неверный процент на брокер'));tm(st,['tripEnd'],sw);
   set(st,'budgetHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};if(!MON_RE.test(h.upTo))no(sw,'неверный месяц лимита',h.upTo);h.v=big(N(h.v,sw,'неверный лимит'),sw,h.v);return h}));
   /* a limit of his own in a copy without the mark that it was set (a copy made or changed by hand; the app's own always have it): marked
      here — else the next start takes these for data older than the mark and silently puts the default 30 000 in its place (migrate) */
@@ -7923,7 +7608,6 @@ function normBackup(d){
     set(a,'icons',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,x])=>(isB(k)||/^a[0-9a-z]{4,16}$/.test(k))&&ICONS.includes(x))));
     return a});
   /* names not to be offered as tiles: what doesn't read is left out */
-  if(st.savingsGoal!=null&&!validGoal(st.savingsGoal))no(sw,'неверная цель накоплений');
   set(st,'noTile',v=>list(v,sw).filter(x=>typeof x==='string'&&x).map(cut));
   /* the monthly payments: one that doesn't read is left out */
   set(st,'every',v=>list(v,sw).filter(evOk).map(r=>({id:r.id,type:r.type,cat:cut(r.cat),label:cut(String(r.label||'')),note:cut(String(r.note||'')),amount:amt(r.amount,sw),acc:cut(String(r.acc||'')),day:r.day,next:r.next})));
@@ -7938,7 +7622,7 @@ function normBackup(d){
     set(c,'max',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([k,l])=>ok(k)&&Array.isArray(l)).map(([k,l])=>[k,l.filter(x=>x&&MON_RE.test(x.from)&&Number.isFinite(x.v)&&x.v>=0&&x.v<=1e13).sort((x,y)=>x.from<y.from?-1:1).map(x=>({from:x.from,v:r2(x.v)}))]).filter(([,l])=>l.length)));
     set(c,'order',o=>Object.fromEntries(Object.entries(obj(o,w)).filter(([g])=>hasOwn(GH0,g)).map(([g,l])=>[g,list(l,w).filter(k=>typeof k==='string'&&ok(k))])));return c});
   set(st,'tripStart',v=>anc(v,'остатка командировочных'));set(st,'brokerOwed',v=>anc(v,'не отложенного на брокерский счёт'));
-  set(st,'brokerPctHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.pct=N(h.pct,sw,'неверный процент на брокер');if(h.pct>100)no(sw,'процент больше 100');tm(h,['from'],sw);return h}));
+  set(st,'brokerPctHist',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.pct=N(h.pct,sw,'неверный процент на брокер');tm(h,['from'],sw);return h}));
   set(st,'brokerSkip',v=>list(v,sw).map(x=>{const h={...obj(x,sw)};h.off=list(h.off,sw).filter(k=>typeof k==='string'&&k!=='trip_left').map(cut);tm(h,['from'],sw);return h}));
   set(st,'zakat',v=>{const w='настроек закята', z={...obj(v,w)};
     if(z.metal!=null&&z.metal!=='silver'&&z.metal!=='gold') no(w,'неверный металл',z.metal);
@@ -8049,7 +7733,7 @@ $('restoreFile').onchange=async e=>{
     /* his accounts and categories are lost with them too — one with nothing set is none */
     filled=o=>o&&Object.values(o).some(v=>v&&(typeof v!=='object'||Object.keys(v).length))?o:null;
   /* nothing to lose (a fresh start, or saved data that didn't read): no question. «Командировка началась» is data — «Очистить всё» takes it away */
-  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>s.brokerSkip?.length?s.brokerSkip:null)||own(s=>limHist(s).length?limHist(s):null)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))||own(s=>s.every?.length?s.every:null)||own(s=>s.savingsGoal||null)
+  if(!(state.items.length||state.debts.length||Object.keys(st.wallets||{}).length||st.zakat||st.tripStart||st.brokerOwed||own(s=>s.tripBegun||null)||own(pct)||own(s=>s.brokerSkip?.length?s.brokerSkip:null)||own(s=>limHist(s).length?limHist(s):null)||own(s=>filled(s.accounts))||own(s=>filled(s.cats))
     ||(st.budget!==undefined&&!st.limitDefault&&lim(st)!==lim(d.settings)))){applyRestore(d);return}
   /* picked from the banner: the question is asked in the window on «Деньги» — on a closed one it is neither seen nor answered */
   if($('bkModal').hidden){if(state.tab!=='money')setTab('money');$('bkModal').hidden=false;dlgSync()}
@@ -8080,19 +7764,25 @@ $('exportAll').onclick=()=>saveTable('','всё время','vse');
 (function(){
   const KEY='rashody-theme';
   const mq=matchMedia('(prefers-color-scheme: dark)');
-  const themes={dark:['Чёрная','day'],day:['Светлая','light'],light:['Тёмно-синяя','dark']};
+  const themes={
+    dark:{label:'чёрный',next:'day',icon:'☀️',bar:'#000000'},
+    day:{label:'белый',next:'light',icon:'🌓',bar:'#17243C'},
+    light:{label:'тёмно-синий',next:'dark',icon:'🌙',bar:'#0D1320'}
+  };
   const system=()=>mq.matches?'dark':'day';
   const applyTheme=t=>{
-    document.documentElement.dataset.theme=t;
-    document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=t==='dark'?'#000000':t==='day'?'#17243C':'#0D1320');
-    const b=$('themeToggle'),[label,next]=themes[t];
-    b.title=label+' тема. Следующая — '+themes[next][0].toLowerCase();
-    b.setAttribute('aria-label',b.title);
-    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+(t==='day'?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>':t==='dark'?'<path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/>':'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>')+'</svg>';
+    const theme=themes[t];
+    document.documentElement.setAttribute('data-theme',t);
+    document.querySelectorAll('meta[name=theme-color]').forEach(m=>m.content=theme.bar);
+    const b=$('themeToggle');
+    b.textContent=theme.icon;
+    b.setAttribute('aria-label','Вид: '+theme.label+'. Включить '+themes[theme.next].label);
   };
-  applyTheme(document.documentElement.dataset.theme||system());
-  mq.addEventListener('change',()=>{try{if(!localStorage.getItem(KEY))applyTheme(system())}catch(e){}});
-  $('themeToggle').onclick=()=>{const next=themes[document.documentElement.dataset.theme][1];
+  applyTheme(document.documentElement.getAttribute('data-theme')||system());
+  mq.addEventListener('change',()=>{try{if(!localStorage.getItem(KEY))applyTheme(system())}catch(x){}});
+  /* the view picked is the one the phone's look gives: the choice is not kept, the app follows the phone again (owner's choice, 11.11.2026) —
+     any press used to fix the view for good, with no way back to «как на телефоне». A different view is kept till he switches back */
+  $('themeToggle').onclick=()=>{const next=themes[document.documentElement.getAttribute('data-theme')].next;
     try{if(next===system())localStorage.removeItem(KEY);else localStorage.setItem(KEY,next)}catch(e){}applyTheme(next)};
 })();
 renderChips();
